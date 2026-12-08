@@ -361,6 +361,7 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("POST /api/v1/mobile/token", s.handleMobileToken)
 	mux.HandleFunc("GET /api/v1/me/access/requestable", s.protect(s.handleAccessRequestable))
 	mux.HandleFunc("GET /api/v1/me/access/grants", s.protect(s.handleAccessMyGrants))
+	mux.HandleFunc("GET /api/v1/me/access/standing", s.protect(s.handleMyStandingAccess))
 	mux.HandleFunc("POST /api/v1/me/access/requests", s.protect(s.handleAccessRequestV1))
 	mux.HandleFunc("POST /api/v1/me/access/grants/{id}/revoke", s.protect(s.handleAccessRevokeV1))
 	mux.HandleFunc("GET /api/v1/me/access/approvals", s.protect(s.handleAccessApprovals))
@@ -494,17 +495,21 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 // rows.
 func (s *Server) protect(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		fail := http.Error
+		if appRequest(r) {
+			fail = func(w http.ResponseWriter, msg string, status int) { writeProblem(w, status, msg) }
+		}
 		rec := s.session(r)
 		if rec == nil {
 			if strings.HasPrefix(r.URL.Path, "/api/") {
-				http.Error(w, "unauthorized", http.StatusUnauthorized)
+				fail(w, "unauthorized: no session, or the device token ran out or its device was disabled or unpaired", http.StatusUnauthorized)
 				return
 			}
 			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions && !sameOrigin(r) {
-			http.Error(w, "cross-origin request rejected", http.StatusForbidden)
+			fail(w, "cross-origin request rejected", http.StatusForbidden)
 			return
 		}
 		if rec.enroll && !setupPaths[r.URL.Path] {
@@ -533,11 +538,22 @@ func (s *Server) protect(next http.HandlerFunc) http.HandlerFunc {
 			}
 		}
 		if !ok {
-			http.Error(w, "forbidden: "+why, http.StatusForbidden)
+			fail(w, "forbidden: "+why, http.StatusForbidden)
 			return
 		}
 		next(w, r.WithContext(context.WithValue(r.Context(), sessionCtxKey, rec)))
 	}
+}
+
+// appRequest is a request of the Testudo app to one of its routes: it
+// gets its errors as Problem JSON (openapi.json). The console's pages that
+// share a route (overviews, alerts) keep their plain-text answers.
+func appRequest(r *http.Request) bool {
+	if !deviceRoutes[r.Pattern] {
+		return false
+	}
+	h := r.Header.Get("Authorization")
+	return strings.HasPrefix(r.URL.Path, "/api/v1/me") || (len(h) > 7 && strings.EqualFold(h[:7], "bearer "))
 }
 
 func hasPrefixAny(path string, prefixes []string) bool {

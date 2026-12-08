@@ -66,8 +66,8 @@ targets**, name hosts, host groups, aliases, or typed addresses and
 networks such as `10.20.0.0/24`. At Brightwater, `erp-data` opens both
 database hosts and the backup network on port 5432.
 
-- A grant opens all the targets together. For [one resource at a
-  time](#one-resource-at-a-time), the resource counts as one network.
+- A grant opens all the targets together. For [one at a
+  time](#several-grants-at-once), the resource counts as one.
 - Such a resource is reached at its targets' own addresses: it has no
   DNS names and no virtual address.
 - Only network resources have more targets. A brokered SSH or RDP
@@ -221,14 +221,21 @@ the *Holiday calendars* tab of *Zero-trust access*; several policies can share i
 - If the calendar is deleted, the step stays shut until you pick
   another one or remove it.
 
-### Exclusive resources
+### Resources that pause standing access
 
-A resource is exclusive unless you tick **May be combined**. While a
-person's grant to an exclusive resource is in force, their devices reach
-nothing else through Testudo: no other grant and no standing access, and
-the live connections of their standing access are cut. DNS, DHCP and the
-portal keep working. New resources are exclusive; resources from before
-the upgrade are combinable.
+Tick **Pauses standing access** on a resource, and while a person's grant
+to it is in force, their standing access is paused: the packet filter
+stops rendering it and its live connections are cut. Their other grants
+stay. DNS, DHCP and the portal keep working. New resources pause nothing;
+a resource that was exclusive before the upgrade (not **May be
+combined**) pauses standing access
+([ADR 0045](../decisions/0045-grants-in-force-together.md)).
+
+### One at a time
+
+The grant step of a policy can name resources under **One at a time
+with**. The policy's resource and those resources are then one at a time
+for each person: see [several grants at once](#several-grants-at-once).
 
 ### Where access is used from
 
@@ -285,24 +292,25 @@ requester's devices to the resource on every member of the cluster. The
 go and live connections are cut. With an active SSH grant the requester
 can **Sign SSH key** for exactly its window.
 
-## One resource at a time
+## Several grants at once
 
-Privileged access never combines networks, and every resource counts as
-a network of its own: a network, a host, a load balancer's destination,
-or an SSH, RDP or HTTPS target. Each person has one grant in force at a
-time:
+A person's grants are all in force at the same time: each opens its own
+resource for its own time, beside their standing access
+([ADR 0045](../decisions/0045-grants-in-force-together.md)).
 
-- When a second grant becomes active, the first one **waits**. Its rules
-  stop, its open connections are cut, and its brokered session ends.
-  **Grants** shows it as *waiting*, with no **Open session** and no
-  **Sign SSH key**.
-- When the newer grant ends (it expires or is revoked), the one before
-  it is back in force with a new brokered session, as long as its own
-  time has not run out.
-- Standing access from a policy without approval or a second factor is
-  not a grant, so this rule does not touch it.
+A policy can make resources **one at a time** (the grant step's **One at
+a time with**). Of a person's grants to those resources, the one in force
+first holds:
 
-The access-event log records each switch as `suspended` and `resumed`.
+- A later grant **waits**. It opens nothing, has no brokered session, and
+  **Grants** and the app show it as *waiting*, with the grant it waits
+  for and the policy.
+- Its time does not run while it waits. When the grant in its way ends
+  (it expires or is revoked), the waiting one comes into force, with its
+  full time from then and a brokered session.
+
+The access-event log records `waiting` when a grant has to wait and
+`started` when it comes into force.
 
 ## Revoke a grant
 
@@ -346,7 +354,7 @@ and the console says so. Each entry names the person who acted.
 | *No policy allows this request* on a working day | The time step's holiday calendar closes the day (the access log says *closed: …*), or the calendar is missing | Ask an administrator for an extra opening in the calendar, or to fix the step's calendar |
 | No **Approve** button | It is your own request | Ask another approver ([FAQ](../faq/can-i-approve-my-own-access-request.md)) |
 | Connections were cut; the grant shows *expired* | Its time ran out | Request access again |
-| Connections were cut; the grant shows *waiting* | You turned on another resource: one at a time | Revoke the newer grant, and this one is back ([FAQ](../faq/can-i-have-two-access-grants-at-once.md)) |
+| The grant shows *waiting* | A policy makes its resource one at a time with a grant of yours in force | End the other grant, and this one comes into force with its full time ([FAQ](../faq/can-i-have-two-access-grants-at-once.md)) |
 | No **Request access** card | Your role may not request | Ask an administrator for a role that may |
 
 More: [Troubleshooting](troubleshooting.md).

@@ -210,7 +210,7 @@ type mobileVPNView struct {
 func (s *Server) writeMobileVPN(w http.ResponseWriter, status int, st *confstore.State, p *model.WGPeer) {
 	c, err := wgrender.ClientFor(st, p.ID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusConflict)
+		writeProblem(w, http.StatusConflict, err.Error())
 		return
 	}
 	writeJSONStatus(w, status, mobileVPNView{PeerID: p.ID, Enabled: p.Enabled, PublicKey: p.PublicKey, Client: c})
@@ -225,7 +225,7 @@ func (s *Server) handleMyVPNGet(w http.ResponseWriter, r *http.Request) {
 		p = devicePeer(st, rec.device)
 	}
 	if p == nil {
-		http.Error(w, "this phone has no VPN peer yet", http.StatusNotFound)
+		writeProblem(w, http.StatusNotFound, "this phone has no VPN peer yet")
 		return
 	}
 	s.writeMobileVPN(w, http.StatusOK, st, p)
@@ -242,23 +242,23 @@ func (s *Server) handleMyVPNPut(w http.ResponseWriter, r *http.Request) {
 		PrivateKey string `json:"private_key"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		writeProblem(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	if in.PrivateKey != "" {
-		http.Error(w, "never send the private key: it stays on the phone", http.StatusBadRequest)
+		writeProblem(w, http.StatusBadRequest, "never send the private key: it stays on the phone")
 		return
 	}
 	in.PublicKey = strings.TrimSpace(in.PublicKey)
 	if !validWGPublicKey(in.PublicKey) {
-		http.Error(w, "public_key must be a WireGuard public key (32 bytes, base64)", http.StatusBadRequest)
+		writeProblem(w, http.StatusBadRequest, "public_key must be a WireGuard public key (32 bytes, base64)")
 		return
 	}
 	st := s.modelState()
 	u := s.myUser(rec)
 	dev, ok := s.mobileDevice(rec.device)
 	if st == nil || u == nil || !ok {
-		http.Error(w, "this phone is not paired", http.StatusForbidden)
+		writeProblem(w, http.StatusForbidden, "this phone is not paired")
 		return
 	}
 	// One registration at a time: the address is taken from the state.
@@ -267,17 +267,17 @@ func (s *Server) handleMyVPNPut(w http.ResponseWriter, r *http.Request) {
 	st = s.modelState()
 	t, err := s.mobileVPNTunnel(st)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusConflict)
+		writeProblem(w, http.StatusConflict, err.Error())
 		return
 	}
 	// Without an endpoint the phone could not use the peer: make none.
 	if t.Endpoint == "" {
-		http.Error(w, fmt.Sprintf("tunnel %q has no public endpoint; set one so phones know where to connect", t.Name), http.StatusConflict)
+		writeProblem(w, http.StatusConflict, fmt.Sprintf("tunnel %q has no public endpoint; set one so phones know where to connect", t.Name))
 		return
 	}
 	for _, e := range st.List(model.KindWGPeer) {
 		if p := e.(*model.WGPeer); p.PublicKey == in.PublicKey && p.Device.ID != rec.device {
-			http.Error(w, "this public key belongs to another peer", http.StatusConflict)
+			writeProblem(w, http.StatusConflict, "this public key belongs to another peer")
 			return
 		}
 	}
@@ -294,7 +294,7 @@ func (s *Server) handleMyVPNPut(w http.ResponseWriter, r *http.Request) {
 		next.PublicKey = in.PublicKey
 		if p.Tunnel.ID != t.ID {
 			if next.AllowedIPs, err = freeAddresses(st, t); err != nil {
-				http.Error(w, err.Error(), http.StatusConflict)
+				writeProblem(w, http.StatusConflict, err.Error())
 				return
 			}
 			next.Tunnel = model.Ref[model.WGTunnel]{ID: t.ID}
@@ -305,7 +305,7 @@ func (s *Server) handleMyVPNPut(w http.ResponseWriter, r *http.Request) {
 	} else {
 		addrs, err := freeAddresses(st, t)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusConflict)
+			writeProblem(w, http.StatusConflict, err.Error())
 			return
 		}
 		id := confstore.NewID()
@@ -322,17 +322,17 @@ func (s *Server) handleMyVPNPut(w http.ResponseWriter, r *http.Request) {
 	}
 	pend, err := apply.Apply(r.Context(), rec.user, title, []confstore.Op{op})
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusUnprocessableEntity)
+		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
 	if err := confirmOwn(apply, rec.user, pend); err != nil {
-		writeErr(w, err)
+		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
 	st = s.modelState()
 	e, ok := st.Get(model.KindWGPeer, op.ID)
 	if !ok {
-		http.Error(w, "the peer is gone again", http.StatusConflict)
+		writeProblem(w, http.StatusConflict, "the peer is gone again")
 		return
 	}
 	s.writeMobileVPN(w, status, st, e.(*model.WGPeer))
@@ -345,18 +345,18 @@ func (s *Server) handleMyVPNDelete(w http.ResponseWriter, r *http.Request) {
 	st := s.modelState()
 	apply := s.Engine.ConfigApply()
 	if st == nil || apply == nil {
-		http.Error(w, "the configuration model is not running", http.StatusServiceUnavailable)
+		writeProblem(w, http.StatusServiceUnavailable, "the configuration model is not running")
 		return
 	}
 	ops := devicePeerOps(st, rec.device)
 	if len(ops) > 0 {
 		pend, err := apply.Apply(r.Context(), rec.user, "No more VPN for this phone", ops)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusUnprocessableEntity)
+			writeProblem(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
 		if err := confirmOwn(apply, rec.user, pend); err != nil {
-			writeErr(w, err)
+			writeProblem(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
 	}

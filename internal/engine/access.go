@@ -326,6 +326,15 @@ func (c accessCatalog) PeerIPs(user, policyID string) (ips []string, fromZones b
 	return ips, false
 }
 
+// Exclusivity is the access policies' one at a time (ADR 0045).
+func (c accessCatalog) Exclusivity() model.Exclusivity {
+	st := c.state()
+	if st == nil {
+		return model.Exclusivity{}
+	}
+	return model.ExclusivityOf(policiesOf(st))
+}
+
 func (c accessCatalog) PeerUsers() map[string]string {
 	st := c.state()
 	out := map[string]string{}
@@ -350,10 +359,10 @@ func (m modelGrants) Grant(ctx context.Context, g storage.PAMGrant) error {
 	if u == nil {
 		return fmt.Errorf("%s is not a user of the model", g.User)
 	}
-	ends := g.EndsAt.UTC()
 	obj := &model.AccessGrant{Meta: model.Meta{ID: confstore.NewID(), Name: g.ID, Description: "Access for " + g.User},
-		Resource: model.Ref[model.AccessResource]{ID: g.ResourceID}, User: model.Ref[model.User]{ID: u.ID}, Ends: &ends,
+		Resource: model.Ref[model.AccessResource]{ID: g.ResourceID}, User: model.Ref[model.User]{ID: u.ID},
 		Reason: g.Justification, ApprovedBy: g.ApprovedBy, BreakGlass: g.BreakGlass, Request: g.ID}
+	setGrantTime(obj, g)
 	if _, ok := st.Get(model.KindAccessPolicy, g.PolicyID); ok {
 		obj.Policy = model.Ref[model.AccessPolicy]{ID: g.PolicyID}
 	}
@@ -362,6 +371,42 @@ func (m modelGrants) Grant(ctx context.Context, g storage.PAMGrant) error {
 		return err
 	}
 	return m.e.systemChange(ctx, "access grant "+g.ID, []confstore.Op{{Type: confstore.OpCreate, Kind: model.KindAccessGrant, ID: obj.ID, Object: raw}})
+}
+
+// setGrantTime gives a model grant the request's length and, once it has
+// come into force, its start and end; one that waits has none (ADR 0045).
+func setGrantTime(obj *model.AccessGrant, g storage.PAMGrant) {
+	d := time.Duration(g.TTL) * time.Second
+	if d <= 0 && !g.StartsAt.IsZero() {
+		d = g.EndsAt.Sub(g.StartsAt)
+	}
+	if d > 0 {
+		obj.Duration = d.String()
+	}
+	if !g.EndsAt.IsZero() {
+		start, ends := g.StartsAt.UTC(), g.EndsAt.UTC()
+		obj.Started, obj.Ends = &start, &ends
+	}
+}
+
+// Start moves the start and end of a grant that waited and came into
+// force into its model grant.
+func (m modelGrants) Start(ctx context.Context, g storage.PAMGrant) error {
+	for _, obj := range m.e.conf.store.Current().List(model.KindAccessGrant) {
+		cur := obj.(*model.AccessGrant)
+		if cur.Request != g.ID {
+			continue
+		}
+		c := *cur
+		setGrantTime(&c, g)
+		raw, err := json.Marshal(&c)
+		if err != nil {
+			return err
+		}
+		return m.e.systemChange(ctx, "access grant "+g.ID+" comes into force",
+			[]confstore.Op{{Type: confstore.OpUpdate, Kind: model.KindAccessGrant, ID: c.ID, IfMatch: c.Version, Object: raw}})
+	}
+	return nil
 }
 
 func (m modelGrants) Ungrant(ctx context.Context, request string) error {
@@ -470,7 +515,7 @@ func (e *Engine) grantLoop(ctx context.Context) {
 		targets []string
 	}
 	known := map[string]seen{}
-	exclusiveKnown := map[string]string{} // user -> exclusive resource of their grant in force
+	pausedKnown := map[string]string{} // user -> their grant in force that pauses standing access
 	var pruned time.Time
 	broken := map[string]int64{}
 	var configBroken int64
@@ -511,44 +556,58 @@ func (e *Engine) grantLoop(ctx context.Context) {
 		now := time.Now()
 		current := map[string]seen{}
 		var overdue []confstore.Op
-		// A grant that waits behind a newer one of its user (one network
-		// at a time) counts as gone: its connections are cut as well.
-		inForce := model.GrantsInForce(grantsOf(st))
-		for _, obj := range st.List(model.KindAccessGrant) {
-			g := obj.(*model.AccessGrant)
+		// A grant that waits for another one (a policy's one at a time,
+		// ADR 0045) counts as gone: its connections are cut as well. One
+		// that comes into force without an end gets it now, from its
+		// length: its clock starts here, not when it was made.
+		grants := grantsOf(st)
+		inForce := model.GrantsInForce(grants, policiesOf(st))
+		var starts []confstore.Op
+		for _, g := range grants {
 			u, _ := st.Get(model.KindUser, g.User.ID)
 			res, ok := cat.Resource(g.Resource.ID)
 			if u != nil && ok && inForce[g.ID] {
 				peers, _ := cat.PeerIPs(u.(*model.User).Username, g.Policy.ID)
 				current[g.ID] = seen{peers: peers, targets: res.Targets()}
 			}
+			if inForce[g.ID] && g.Ends == nil {
+				if op, ok := startGrantOp(g, now); ok {
+					starts = append(starts, op)
+				}
+			}
 			if g.Ends != nil && now.After(g.Ends.Add(grantGrace)) {
 				overdue = append(overdue, confstore.Op{Type: confstore.OpDelete, Kind: model.KindAccessGrant, ID: g.ID, IfMatch: g.Version})
+			}
+		}
+		if len(starts) > 0 && e.LeadsCluster() {
+			if err := e.systemChange(ctx, "access grants come into force", starts); err != nil {
+				log.Printf("access: starting grants that came into force: %v", err)
 			}
 		}
 		for id, s := range known {
 			if _, still := current[id]; !still {
 				if n := e.killGrantFlows(s.peers, s.targets); n > 0 {
-					log.Printf("access: grant %s ended or waits behind a newer one; %d connection(s) cut", id, n)
+					log.Printf("access: grant %s ended or waits for another one; %d connection(s) cut", id, n)
 				}
 			}
 		}
 		known = current
-		// A grant to an exclusive resource that comes into force ends its
-		// user's standing access (ADR 0043): the packet filter no longer
-		// renders it, and its live connections are cut here.
-		holders := exclusiveHolders(st)
-		for userID, resID := range holders {
-			if exclusiveKnown[userID] == resID {
+		// A grant to a resource that pauses standing access comes into
+		// force (ADR 0045): the packet filter no longer renders its user's
+		// standing access, and its live connections are cut here.
+		paused := map[string]string{}
+		for userID, g := range standingPausedBy(st) {
+			paused[userID] = g.ID
+			if pausedKnown[userID] == g.ID {
 				continue
 			}
-			for _, s := range standingReach(st, cat, userID, resID) {
+			for _, s := range standingReach(st, cat, userID, g.Resource.ID) {
 				if n := e.killGrantFlows(s.peers, s.targets); n > 0 {
-					log.Printf("access: a grant to an exclusive resource is in force; %d connection(s) of standing access cut", n)
+					log.Printf("access: a grant that pauses standing access is in force; %d connection(s) of standing access cut", n)
 				}
 			}
 		}
-		exclusiveKnown = holders
+		pausedKnown = paused
 		// Device and time steps are judged again on every tick (ADR
 		// 0043): reports age out, phones fall below the step and windows
 		// close while access lasts.
@@ -559,6 +618,23 @@ func (e *Engine) grantLoop(ctx context.Context) {
 			}
 		}
 	}
+}
+
+// startGrantOp gives a grant that came into force without an end its
+// start and end (ADR 0045); false when it has no length to end by.
+func startGrantOp(g *model.AccessGrant, now time.Time) (confstore.Op, bool) {
+	d := g.Length()
+	if d <= 0 {
+		return confstore.Op{}, false
+	}
+	c := *g
+	start, ends := now.UTC(), now.UTC().Add(d)
+	c.Started, c.Ends = &start, &ends
+	raw, err := json.Marshal(&c)
+	if err != nil {
+		return confstore.Op{}, false
+	}
+	return confstore.Op{Type: confstore.OpUpdate, Kind: model.KindAccessGrant, ID: g.ID, IfMatch: g.Version, Object: raw}, true
 }
 
 // standingReach is what a user's standing access reaches, but the
@@ -660,7 +736,7 @@ func (e *Engine) migratePAMCatalog(ctx context.Context) {
 		}
 		m := &model.AccessResource{Meta: model.Meta{ID: confstore.NewID(), Name: name, Description: "Moved from the access manager"},
 			Type: "network", Target: strings.TrimSuffix(strings.TrimSuffix(r.CIDR, "/32"), "/128"), Protocol: "any",
-			Login: r.Login, BrokerRef: r.BrokerRef, Combinable: true} // as it was: an upgrade cuts no sessions
+			Login: r.Login, BrokerRef: r.BrokerRef} // as it was: pauses no standing access, cuts no sessions
 		switch r.Kind {
 		case pam.KindSSH:
 			m.Type = "ssh"
@@ -776,7 +852,7 @@ func activeGrantOps(st *confstore.State, active []storage.PAMGrant, resID, polID
 	}
 	var ops []confstore.Op
 	for _, g := range active {
-		if have[g.ID] || !g.EndsAt.After(now) {
+		if have[g.ID] || (!g.EndsAt.IsZero() && !g.EndsAt.After(now)) {
 			continue
 		}
 		res := resID[g.ResourceID]
@@ -790,10 +866,10 @@ func activeGrantOps(st *confstore.State, active []storage.PAMGrant, resID, polID
 			log.Printf("access: active grant %s of %s has no resource or user in the model and ends now", g.ID, g.User)
 			continue
 		}
-		ends := g.EndsAt.UTC()
 		obj := &model.AccessGrant{Meta: model.Meta{ID: confstore.NewID(), Name: g.ID, Description: "Access for " + g.User},
-			Resource: model.Ref[model.AccessResource]{ID: res}, User: model.Ref[model.User]{ID: u.ID}, Ends: &ends,
+			Resource: model.Ref[model.AccessResource]{ID: res}, User: model.Ref[model.User]{ID: u.ID},
 			Reason: g.Justification, ApprovedBy: g.ApprovedBy, BreakGlass: g.BreakGlass, Request: g.ID}
+		setGrantTime(obj, g)
 		if id := polID[g.PolicyID]; id != "" {
 			obj.Policy = model.Ref[model.AccessPolicy]{ID: id}
 		}

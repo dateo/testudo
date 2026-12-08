@@ -2409,6 +2409,18 @@
           "format": "host-port"
         },
         {
+          "path": "group_resources",
+          "doc": "Per group of its users, resources whose addresses the clients of members always route into the tunnel, beside their standing access and grants in force; they only route, what a member may reach is still up to policies and grants."
+        },
+        {
+          "path": "group_resources.group",
+          "doc": "The group whose members get the routes."
+        },
+        {
+          "path": "group_resources.resources",
+          "doc": "The resources whose addresses the members' clients route into the tunnel."
+        },
+        {
           "path": "listen_port",
           "doc": "The UDP port the tunnel listens on.",
           "unit": "none",
@@ -3947,10 +3959,6 @@
           "doc": "For https: the certificate the proxy presents; it covers every name of the resource."
         },
         {
-          "path": "combinable",
-          "doc": "Off, the default, makes the resource exclusive: while a grant to it is in force, the person's devices reach nothing else through Testudo, no other grant and no standing access; DNS, DHCP and the portal stay. On, standing access stays beside it; one grant in force still applies (ADR 0040)."
-        },
-        {
           "path": "follow_lookups",
           "doc": "For names whose addresses cannot be listed in advance (a wildcard such as *.svc.corp.example, a service behind a CDN): when a person with access resolves one of the names through the tunnel's resolver, the answered addresses are opened for that person's peers for the answer's time to live (1 minute to 1 hour). The resource has no target and is reached directly; addresses shared with other services are opened at the network layer too. A person who asks another resolver gets nothing opened."
         },
@@ -4038,6 +4046,10 @@
         {
           "path": "names",
           "doc": "The DNS names users reach the resource by, such as db1.corp.example; the resolver that answers on the WireGuard interfaces answers them. A wildcard is not supported yet."
+        },
+        {
+          "path": "pauses_standing",
+          "doc": "While a grant to this resource is in force, the person's standing access is paused; their other grants stay."
         },
         {
           "path": "ports",
@@ -4310,6 +4322,10 @@
         {
           "path": "steps.everyone",
           "doc": "who: every signed-in user, besides the users and groups named."
+        },
+        {
+          "path": "steps.exclusive_with",
+          "doc": "grant: resources that are one at a time with this policy's and with each other: a person holds at most one grant in force of them, and a later one waits; its time starts when it comes into force. Empty: grants combine."
         },
         {
           "path": "steps.groups",
@@ -7623,8 +7639,12 @@
           "doc": "Set when the grant was taken as break-glass access without an approval (admins only, at most 4 hours)."
         },
         {
+          "path": "duration",
+          "doc": "How long the grant lasts once in force, such as 1h; its end is set when it comes into force."
+        },
+        {
           "path": "ends",
-          "doc": "When the grant ends: its firewall rules are removed and its open connections are cut.",
+          "doc": "When the grant ends: its firewall rules are removed and its open connections are cut. Empty while it waits to come into force.",
           "format": "datetime"
         },
         {
@@ -7711,6 +7731,11 @@
         {
           "path": "resource",
           "doc": "The resource the grant opens."
+        },
+        {
+          "path": "started",
+          "doc": "When the grant came into force; empty while it waits.",
+          "format": "datetime"
         },
         {
           "path": "user",

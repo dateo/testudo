@@ -21,6 +21,7 @@ import (
 	"log"
 	"net"
 	"net/netip"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -28,6 +29,7 @@ import (
 
 	"github.com/dateo/testudo/internal/auth"
 	"github.com/dateo/testudo/internal/counters"
+	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/netops"
 	"github.com/dateo/testudo/internal/storage"
 )
@@ -444,19 +446,21 @@ func (m *Manager) activateLocked(ctx context.Context, g *storage.PAMGrant, res s
 	}
 	sort.Strings(ips)
 	now := m.opts.Now()
-	// The user's newest grant is in force (one network at a time): a start
-	// after each of theirs, even within the store's millisecond.
-	for _, o := range m.activeOf(ctx, g.User) {
-		if o.ID != g.ID && !now.After(o.StartsAt) {
-			now = o.StartsAt.Add(time.Millisecond)
-		}
-	}
 	g.PeerIPs = ips
-	g.StartsAt = now
-	g.EndsAt = now.Add(time.Duration(g.TTL) * time.Second)
 	g.State = StateActive
+	g.StartsAt, g.EndsAt = time.Time{}, time.Time{}
+	// Grants combine (ADR 0045). One that a policy makes one at a time
+	// with a grant of the user's in force waits for it, and its time
+	// starts when it comes into force.
+	others := slices.DeleteFunc(m.activeOf(ctx, g.User), func(o storage.PAMGrant) bool { return o.ID == g.ID })
+	wait, waits := m.Waiting(append(others, *g))[g.ID]
+	if !waits {
+		g.StartsAt = now
+		g.EndsAt = now.Add(time.Duration(g.TTL) * time.Second)
+	}
 	if err := m.fw.Grant(ctx, *g); err != nil {
 		g.State = StatePending
+		g.StartsAt, g.EndsAt = time.Time{}, time.Time{}
 		m.event(ctx, g.User, "activation_failed", g.ID, err.Error())
 		return fmt.Errorf("grant: %w", err)
 	}
@@ -468,13 +472,8 @@ func (m *Manager) activateLocked(ctx context.Context, g *storage.PAMGrant, res s
 		}
 	}
 	brokered := ""
-	if m.opts.Broker != nil && (res.Kind == KindSSH || res.Kind == KindRDP) {
-		if ref, err := m.opts.Broker.Activate(ctx, *g, res); err != nil {
-			m.event(ctx, g.User, "broker_failed", g.ID, err.Error())
-		} else {
-			g.BrokerRef = ref
-			brokered = "; brokered session " + ref
-		}
+	if !waits {
+		brokered = m.brokerLocked(ctx, g, res, g.User)
 	}
 	if err := m.store.UpsertPAMGrant(ctx, *g); err != nil {
 		_ = m.fw.Ungrant(ctx, g.ID)
@@ -483,19 +482,51 @@ func (m *Manager) activateLocked(ctx context.Context, g *storage.PAMGrant, res s
 		}
 		return err
 	}
+	if waits {
+		m.event(ctx, "system", "waiting", g.ID, fmt.Sprintf("%s via %s waits while %s is in force (one at a time under %s); its %s start when it comes into force (peers %s)",
+			res.Name, m.device(), m.resourceName(others, wait.For), wait.Policy, time.Duration(g.TTL)*time.Second, strings.Join(ips, ",")))
+		return nil
+	}
 	m.event(ctx, g.User, "activated", g.ID, fmt.Sprintf("%s via %s until %s (peers %s)%s",
 		res.Name, m.device(), g.EndsAt.UTC().Format(time.RFC3339), strings.Join(ips, ","), brokered))
-	m.suspendOthersLocked(ctx, *g, res)
 	return nil
 }
 
-// One network at a time: privileged access never combines networks, and
-// every resource counts as one (model.GrantsInForce). A user's newest
-// active grant is in force; activating one cuts the others (their rules
-// stop rendering, their connections and brokered sessions end) until it
-// ends, and then the one before it is back.
+// brokerLocked makes an ssh or rdp grant's brokered session and says so
+// for the access log; "" when there is none. Caller holds mu.
+func (m *Manager) brokerLocked(ctx context.Context, g *storage.PAMGrant, res storage.PAMResource, actor string) string {
+	if m.opts.Broker == nil || g.BrokerRef != "" || (res.Kind != KindSSH && res.Kind != KindRDP) {
+		return ""
+	}
+	ref, err := m.opts.Broker.Activate(ctx, *g, res)
+	if err != nil {
+		m.event(ctx, actor, "broker_failed", g.ID, err.Error())
+		return ""
+	}
+	g.BrokerRef = ref
+	return "; brokered session " + ref
+}
 
-// activeOf is the user's active grants, the one in force last.
+// resourceName is the name of the resource of the grant with the id among
+// grants, or the id.
+func (m *Manager) resourceName(grants []storage.PAMGrant, id string) string {
+	for _, g := range grants {
+		if g.ID == id {
+			if r, ok := m.cat.Resource(g.ResourceID); ok {
+				return r.Name
+			}
+			return g.ResourceID
+		}
+	}
+	return id
+}
+
+// Grants in force (ADR 0045): a user's grants combine unless a policy
+// makes their resources one at a time (model.Exclusivity); then the one
+// in force first holds, and a later one waits with no end until it comes
+// into force.
+
+// activeOf is the user's active grants, in the order they came into force.
 func (m *Manager) activeOf(ctx context.Context, user string) []storage.PAMGrant {
 	all, err := m.store.ListPAMGrants(ctx, []string{StateActive}, 1000)
 	if err != nil {
@@ -519,63 +550,85 @@ func startedBefore(a, b storage.PAMGrant) bool {
 	return a.ID < b.ID
 }
 
-// InForce reports whether g is its user's grant in force; an active grant
-// that is not waits behind a newer one.
-func (m *Manager) InForce(ctx context.Context, g storage.PAMGrant) bool {
-	act := m.activeOf(ctx, g.User)
-	return len(act) > 0 && act[len(act)-1].ID == g.ID
+// exclusivity is the policies' one at a time, when the catalog knows it.
+func (m *Manager) exclusivity() model.Exclusivity {
+	if c, ok := m.cat.(interface{ Exclusivity() model.Exclusivity }); ok {
+		return c.Exclusivity()
+	}
+	return model.Exclusivity{}
 }
 
-// suspendOthersLocked cuts the user's other active grants now that g is in
-// force. Caller holds mu.
-func (m *Manager) suspendOthersLocked(ctx context.Context, g storage.PAMGrant, res storage.PAMResource) {
-	for _, o := range m.activeOf(ctx, g.User) {
-		if o.ID == g.ID {
+// slotOf is the grant as model.Exclusivity reads it: started once it has
+// a start; a waiting one ordered by when it was decided.
+func slotOf(g storage.PAMGrant) model.GrantSlot {
+	s := model.GrantSlot{ID: g.ID, User: g.User, Resource: g.ResourceID, Started: !g.StartsAt.IsZero(), Since: g.StartsAt}
+	if !s.Started {
+		s.Since = g.DecidedAt
+		if s.Since.IsZero() {
+			s.Since = g.RequestedAt
+		}
+	}
+	return s
+}
+
+// Waiting are the active grants among grants that wait for another one,
+// each with why: the grant in its way and the policy.
+func (m *Manager) Waiting(grants []storage.PAMGrant) map[string]model.Wait {
+	var slots []model.GrantSlot
+	for _, g := range grants {
+		if g.State == StateActive {
+			slots = append(slots, slotOf(g))
+		}
+	}
+	return m.exclusivity().Hold(slots)
+}
+
+// InForce reports whether g is an active grant that does not wait.
+func (m *Manager) InForce(ctx context.Context, g storage.PAMGrant) bool {
+	if g.State != StateActive {
+		return false
+	}
+	_, waits := m.Waiting(m.activeOf(ctx, g.User))[g.ID]
+	return !waits
+}
+
+// Starter moves a grant's start and end into the model when it comes into
+// force after waiting; an Enforcer may be one.
+type Starter interface {
+	Start(ctx context.Context, g storage.PAMGrant) error
+}
+
+// startWaitingLocked brings the user's grants that waited and are in force
+// now into force, after ended ended: their time starts now, and their
+// brokered session is made. Caller holds mu.
+func (m *Manager) startWaitingLocked(ctx context.Context, user, ended string) {
+	act := m.activeOf(ctx, user)
+	waits := m.Waiting(act)
+	now := m.opts.Now()
+	for i := range act {
+		g := &act[i]
+		if _, w := waits[g.ID]; w || !g.StartsAt.IsZero() {
 			continue
 		}
-		killed := 0
-		name := o.ResourceID
-		if r, ok := m.cat.Resource(o.ResourceID); ok {
-			killed, name = m.killFlows(o.PeerIPs, r.Targets()), r.Name
+		res, ok := m.cat.Resource(g.ResourceID)
+		if !ok {
+			continue
 		}
-		if m.opts.Broker != nil && o.BrokerRef != "" {
-			if err := m.opts.Broker.Deactivate(ctx, o.BrokerRef); err != nil {
-				m.event(ctx, "system", "broker_teardown_failed", o.ID, err.Error())
-			}
-			o.BrokerRef = ""
-			if err := m.store.UpsertPAMGrant(ctx, o); err != nil {
-				log.Printf("pam: suspend %s: %v", o.ID, err)
-			}
+		g.StartsAt = now
+		g.EndsAt = now.Add(time.Duration(g.TTL) * time.Second)
+		brokered := m.brokerLocked(ctx, g, res, "system")
+		if err := m.store.UpsertPAMGrant(ctx, *g); err != nil {
+			log.Printf("pam: start %s: %v", g.ID, err)
+			continue
 		}
-		m.event(ctx, "system", "suspended", o.ID, fmt.Sprintf("%s waits while %s is in use (one network at a time); %d live flow(s) killed", name, res.Name, killed))
-	}
-}
-
-// resumeLocked brings the user's grant that is in force now back after the
-// one before it ended: its brokered session is made again. Caller holds mu.
-func (m *Manager) resumeLocked(ctx context.Context, user, ended string) {
-	act := m.activeOf(ctx, user)
-	if len(act) == 0 {
-		return
-	}
-	g := act[len(act)-1]
-	res, ok := m.cat.Resource(g.ResourceID)
-	if !ok {
-		return
-	}
-	brokered := ""
-	if m.opts.Broker != nil && g.BrokerRef == "" && (res.Kind == KindSSH || res.Kind == KindRDP) {
-		if ref, err := m.opts.Broker.Activate(ctx, g, res); err != nil {
-			m.event(ctx, "system", "broker_failed", g.ID, err.Error())
-		} else {
-			g.BrokerRef = ref
-			brokered = "; brokered session " + ref
-			if err := m.store.UpsertPAMGrant(ctx, g); err != nil {
-				log.Printf("pam: resume %s: %v", g.ID, err)
+		if st, ok := m.fw.(Starter); ok {
+			if err := st.Start(ctx, *g); err != nil {
+				log.Printf("pam: start %s in the model: %v", g.ID, err)
 			}
 		}
+		m.event(ctx, "system", "started", g.ID, fmt.Sprintf("%s comes into force: %s ended; until %s%s",
+			res.Name, ended, g.EndsAt.UTC().Format(time.RFC3339), brokered))
 	}
-	m.event(ctx, "system", "resumed", g.ID, fmt.Sprintf("%s is back in force: %s ended%s", res.Name, ended, brokered))
 }
 
 // LaunchURL returns the brokered session's deep link for an active grant, or
@@ -584,7 +637,7 @@ func (m *Manager) LaunchURL(g storage.PAMGrant) string {
 	if m.opts.Broker == nil || g.BrokerRef == "" || g.State != StateActive {
 		return ""
 	}
-	// A grant that waits behind a newer one of its user opens nothing.
+	// A grant that waits for another one opens nothing.
 	if !m.InForce(context.Background(), g) {
 		return ""
 	}
@@ -595,7 +648,7 @@ func (m *Manager) LaunchURL(g storage.PAMGrant) string {
 // between the peers and the resource, stops the capture, and records the
 // end. Caller holds mu.
 func (m *Manager) deactivateLocked(ctx context.Context, g *storage.PAMGrant, state, reason, actor string) error {
-	wasInForce := g.State == StateActive && m.InForce(ctx, *g)
+	wasActive := g.State == StateActive
 	if err := m.fw.Ungrant(ctx, g.ID); err != nil {
 		return fmt.Errorf("end the grant: %w", err)
 	}
@@ -621,8 +674,8 @@ func (m *Manager) deactivateLocked(ctx context.Context, g *storage.PAMGrant, sta
 		return err
 	}
 	m.event(ctx, actor, state, g.ID, fmt.Sprintf("%s; grant removed, %d live flow(s) killed", reason, killed))
-	if wasInForce {
-		m.resumeLocked(ctx, g.User, g.ID)
+	if wasActive {
+		m.startWaitingLocked(ctx, g.User, g.ID)
 	}
 	return nil
 }
@@ -1022,25 +1075,4 @@ func firstOf(a, b string) string {
 		return a
 	}
 	return b
-}
-
-// Waiting are the active grants that wait behind a newer one of their user
-// (one network at a time), by ID.
-func Waiting(grants []storage.PAMGrant) map[string]bool {
-	newest := map[string]storage.PAMGrant{}
-	for _, g := range grants {
-		if g.State != StateActive {
-			continue
-		}
-		if cur, ok := newest[g.User]; !ok || startedBefore(cur, g) {
-			newest[g.User] = g
-		}
-	}
-	out := map[string]bool{}
-	for _, g := range grants {
-		if g.State == StateActive && newest[g.User].ID != g.ID {
-			out[g.ID] = true
-		}
-	}
-	return out
 }

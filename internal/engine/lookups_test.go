@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"crypto/x509"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"github.com/dateo/testudo/internal/posture"
 	"net/netip"
@@ -252,9 +253,10 @@ func TestLookupPairsToTheHAPartner(t *testing.T) {
 	}
 }
 
-// TestActiveGrantOneAtATime: a lookup follows only the user's grant in
-// force (one network at a time); the older grant gives nothing until the
-// newer one is gone.
+// TestActiveGrantOneAtATime: a lookup follows the user's grants in force:
+// both of them, as grants combine (ADR 0045); under a policy that makes
+// the two resources one at a time, only the one in force first, until it
+// is gone.
 func TestActiveGrantOneAtATime(t *testing.T) {
 	store, _, id := lookupFixture(t)
 	ctx := context.Background()
@@ -263,26 +265,40 @@ func TestActiveGrantOneAtATime(t *testing.T) {
 	for _, e := range []model.Entity{
 		&model.AccessResource{Meta: model.Meta{ID: id(40), Name: "git"}, Type: "network", Target: "10.50.0.40", Protocol: "tcp", Ports: "22"},
 		&model.AccessGrant{Meta: model.Meta{ID: id(50), Name: "alice-svc"}, Resource: model.Ref[model.AccessResource]{ID: id(30)}, User: model.Ref[model.User]{ID: id(10)}, Ends: &ends},
-		&model.AccessGrant{Meta: model.Meta{ID: id(51), Name: "alice-git"}, Resource: model.Ref[model.AccessResource]{ID: id(40)}, User: model.Ref[model.User]{ID: id(10)}, Ends: &ends},
 	} {
 		if _, err := store.Create(ctx, "test", e); err != nil {
 			t.Fatal(err)
 		}
 	}
-	st := store.Current()
-	if g := activeGrant(st, id(30), id(10), now); g != nil {
-		t.Errorf("the older grant counts while the newer is in force: %s", g.Name)
-	}
-	if g := activeGrant(st, id(40), id(10), now); g == nil || g.ID != id(51) {
-		t.Errorf("the grant in force: %v", g)
-	}
-	cur, _ := st.Get(model.KindAccessGrant, id(51))
-	if err := store.Delete(ctx, "test", model.KindAccessGrant, id(51), cur.GetMeta().Version); err != nil {
+	time.Sleep(10 * time.Millisecond) // the git grant is made later
+	if _, err := store.Create(ctx, "test", &model.AccessGrant{Meta: model.Meta{ID: id(51), Name: "alice-git"}, Resource: model.Ref[model.AccessResource]{ID: id(40)},
+		User: model.Ref[model.User]{ID: id(10)}, Ends: &ends}); err != nil {
 		t.Fatal(err)
 	}
-	if g := activeGrant(store.Current(), id(30), id(10), now); g == nil || g.ID != id(50) {
-		t.Errorf("the older grant is not back after the newer one is gone: %v", g)
+	st := store.Current()
+	if g := activeGrant(st, id(30), id(10), now); g == nil || g.ID != id(50) {
+		t.Errorf("grants combine, yet the svc grant does not count: %v", g)
 	}
+	if g := activeGrant(st, id(40), id(10), now); g == nil || g.ID != id(51) {
+		t.Errorf("grants combine, yet the git grant does not count: %v", g)
+	}
+	if _, err := store.Create(ctx, "test", &model.AccessPolicy{Meta: model.Meta{ID: id(60), Name: "git-alone"}, Resource: model.Ref[model.AccessResource]{ID: id(40)},
+		Steps: []model.AccessStep{{Type: model.StepWho, Everyone: true}, {Type: model.StepApproval},
+			{Type: model.StepGrant, MaxDuration: "1h", ExclusiveWith: []model.Ref[model.AccessResource]{{ID: id(30)}}}}}); err != nil {
+		t.Fatal(err)
+	}
+	st = store.Current()
+	if g := activeGrant(st, id(40), id(10), now); g != nil {
+		t.Errorf("the later grant counts while the one before is in force: %s", g.Name)
+	}
+	cur, _ := st.Get(model.KindAccessGrant, id(50))
+	if err := store.Delete(ctx, "test", model.KindAccessGrant, id(50), cur.GetMeta().Version); err != nil {
+		t.Fatal(err)
+	}
+	if g := activeGrant(store.Current(), id(40), id(10), now); g == nil || g.ID != id(51) {
+		t.Errorf("the later grant is not in force after the one before is gone: %v", g)
+	}
+
 }
 
 // A resource's more targets as addresses and networks (ADR 0041): what
@@ -375,10 +391,10 @@ func TestPoliciesByPath(t *testing.T) {
 	}
 }
 
-// TestExclusiveEndsStanding (ADR 0043): a grant in force to an exclusive
-// resource takes its user's standing access away, and standingReach names
-// what to cut; a combinable one leaves it.
-func TestExclusiveEndsStanding(t *testing.T) {
+// TestPausedStanding (ADR 0045): a grant in force to a resource that
+// pauses standing access takes its user's standing access away, and
+// standingReach names what to cut; any other resource leaves it.
+func TestPausedStanding(t *testing.T) {
 	store, e, id := lookupFixture(t)
 	ctx := context.Background()
 	ends := time.Now().Add(time.Hour)
@@ -386,7 +402,7 @@ func TestExclusiveEndsStanding(t *testing.T) {
 		&model.AccessResource{Meta: model.Meta{ID: id(40), Name: "wiki"}, Type: "network", Target: "10.50.0.11", Protocol: "tcp", Ports: "443"},
 		&model.AccessPolicy{Meta: model.Meta{ID: id(41), Name: "wiki-for-alice"}, Resource: model.Ref[model.AccessResource]{ID: id(40)}, Steps: []model.AccessStep{
 			{Type: model.StepWho, Users: []model.Ref[model.User]{{ID: id(10)}}}, {Type: model.StepGrant, MaxDuration: "8h"}}},
-		&model.AccessResource{Meta: model.Meta{ID: id(42), Name: "db"}, Type: "network", Target: "10.50.0.10", Protocol: "tcp", Ports: "5432"},
+		&model.AccessResource{Meta: model.Meta{ID: id(42), Name: "db"}, Type: "network", Target: "10.50.0.10", Protocol: "tcp", Ports: "5432", PausesStanding: true},
 		&model.AccessGrant{Meta: model.Meta{ID: id(43), Name: "db-alice"}, Resource: model.Ref[model.AccessResource]{ID: id(42)}, User: model.Ref[model.User]{ID: id(10)}, Ends: &ends},
 	} {
 		if _, err := store.Create(ctx, "test", ent); err != nil {
@@ -396,7 +412,7 @@ func TestExclusiveEndsStanding(t *testing.T) {
 	st := store.Current()
 	alice := modelUser(st, "alice")
 	if standingAccess(st, id(40), alice, &model.WGPeer{}) {
-		t.Error("standing access stays beside an exclusive grant")
+		t.Error("standing access stays beside a grant that pauses it")
 	}
 	reach := standingReach(st, accessCatalog{e}, id(10), id(42))
 	var targets []string
@@ -408,12 +424,12 @@ func TestExclusiveEndsStanding(t *testing.T) {
 	}
 	obj, _ := st.Get(model.KindAccessResource, id(42))
 	db := *obj.(*model.AccessResource)
-	db.Combinable = true
+	db.PausesStanding = false
 	if _, err := store.Update(ctx, "test", &db, db.Version); err != nil {
 		t.Fatal(err)
 	}
 	if !standingAccess(store.Current(), id(40), alice, &model.WGPeer{}) {
-		t.Error("a combinable grant took standing access away")
+		t.Error("a grant that does not pause standing access took it away")
 	}
 }
 
@@ -451,5 +467,23 @@ func TestPoliciesDeviceStep(t *testing.T) {
 	}
 	if !offered() {
 		t.Error("not offered with a phone that meets the step")
+	}
+}
+
+// TestStartGrantOp (ADR 0045): a grant that comes into force without an
+// end is given its start now and its end its length later; one without a
+// length is left alone.
+func TestStartGrantOp(t *testing.T) {
+	now := time.Date(2026, 12, 8, 18, 0, 0, 0, time.UTC)
+	op, ok := startGrantOp(&model.AccessGrant{Meta: model.Meta{ID: "g", Version: 3}, Duration: "90m"}, now)
+	if !ok || op.Type != confstore.OpUpdate || op.IfMatch != 3 {
+		t.Fatalf("op %+v %v", op, ok)
+	}
+	var g model.AccessGrant
+	if err := json.Unmarshal(op.Object, &g); err != nil || g.Started == nil || !g.Started.Equal(now) || g.Ends == nil || !g.Ends.Equal(now.Add(90*time.Minute)) {
+		t.Fatalf("started %v ends %v (%v)", g.Started, g.Ends, err)
+	}
+	if _, ok := startGrantOp(&model.AccessGrant{Meta: model.Meta{ID: "h"}}, now); ok {
+		t.Fatal("a grant without a length was started")
 	}
 }

@@ -42,7 +42,7 @@ var postureOSes = []string{"ios", "android", "macos", "windows", "linux"}
 func (s *Server) handleMyPosturePost(w http.ResponseWriter, r *http.Request) {
 	rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord)
 	if rec == nil || rec.device == "" {
-		http.Error(w, "posture comes from a paired device's Testudo app", http.StatusForbidden)
+		writeProblem(w, http.StatusForbidden, "posture comes from a paired device's Testudo app")
 		return
 	}
 	var in struct {
@@ -50,22 +50,22 @@ func (s *Server) handleMyPosturePost(w http.ResponseWriter, r *http.Request) {
 		Time      int64         `json:"time"`
 		Signature string        `json:"signature"`
 	}
-	if !readJSON(w, r, &in) {
+	if !readJSONProblem(w, r, &in) {
 		return
 	}
 	rep := in.Report
 	if !slices.Contains(postureOSes, rep.OS) || !postureText(rep.OSVersion) || !postureText(rep.AppVersion) || (rep.MDMSerial != "" && !model.ValidSerial(rep.MDMSerial)) {
-		http.Error(w, "report: os (ios, android, macos, windows or linux), os_version, screen_lock, disk_encrypted, managed, and mdm_serial as letters and digits", http.StatusBadRequest)
+		writeProblem(w, http.StatusBadRequest, "report: os (ios, android, macos, windows or linux), os_version, screen_lock, disk_encrypted, managed, and mdm_serial as letters and digits")
 		return
 	}
 	dev, ok := s.mobileDevice(rec.device)
 	if !ok {
-		http.Error(w, "no such device, or it is disabled", http.StatusUnauthorized)
+		writeProblem(w, http.StatusUnauthorized, "no such device, or it is disabled")
 		return
 	}
 	now := time.Now()
 	if d := now.Sub(time.Unix(in.Time, 0)); d > mobileClockSkew || d < -mobileClockSkew {
-		http.Error(w, "the device's clock is off by more than two minutes", http.StatusForbidden)
+		writeProblem(w, http.StatusForbidden, "the device's clock is off by more than two minutes")
 		return
 	}
 	pub, err := model.ParseDeviceKey(dev.PublicKey)
@@ -74,16 +74,16 @@ func (s *Server) handleMyPosturePost(w http.ResponseWriter, r *http.Request) {
 		DiskEncrypted: rep.DiskEncrypted, Managed: rep.Managed, AppVersion: rep.AppVersion, MDMSerial: rep.MDMSerial}
 	sum := sha256.Sum256(posture.Message(dev.ID, in.Time, p))
 	if err != nil || err2 != nil || !ecdsa.VerifyASN1(pub, sum[:], sig) {
-		http.Error(w, "bad signature", http.StatusForbidden)
+		writeProblem(w, http.StatusForbidden, "bad signature")
 		return
 	}
 	if !s.mobileReplay.first(dev.ID+"|"+in.Signature, now) {
-		http.Error(w, "this signature was used already", http.StatusForbidden)
+		writeProblem(w, http.StatusForbidden, "this signature was used already")
 		return
 	}
 	p.ReportedAt = now.UTC()
 	if err := posture.Write(s.Engine.LocalSecrets(), p); err != nil {
-		writeErr(w, err)
+		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
 	// Ask the MDM about the serial number; the answer counts from the

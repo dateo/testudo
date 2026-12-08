@@ -22,20 +22,19 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-
 package web
 
 import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"sort"
 	"time"
 
 	"github.com/dateo/testudo/internal/anomaly"
 	"github.com/dateo/testudo/internal/events"
 	"github.com/dateo/testudo/internal/identity"
 	"github.com/dateo/testudo/internal/pam"
-	"github.com/dateo/testudo/internal/storage"
 )
 
 // The app's overview (ADR 0042, M4): what is open for the caller in one
@@ -110,10 +109,13 @@ type statusGrant struct {
 // mobileStatus is what the app's overview and widget show.
 type mobileStatus struct {
 	Alerts statusAlerts `json:"alerts"`
-	// GrantInForce is the caller's grant in force, if any (one at a time,
-	// ADR 0040); Waiting counts the active ones behind it.
-	GrantInForce *statusGrant `json:"grant_in_force,omitempty"`
-	Waiting      int          `json:"waiting_grants"`
+	// GrantsInForce are the caller's grants in force, the one that ends
+	// first first (they combine, ADR 0045); GrantInForce is that one, for
+	// apps that show one. Waiting counts the active ones that wait for
+	// another under a policy's one at a time.
+	GrantInForce  *statusGrant  `json:"grant_in_force,omitempty"`
+	GrantsInForce []statusGrant `json:"grants_in_force"`
+	Waiting       int           `json:"waiting_grants"`
 	// Approvals counts the requests waiting for the caller; only for
 	// approvers.
 	Approvals *int `json:"approvals_waiting,omitempty"`
@@ -122,7 +124,7 @@ type mobileStatus struct {
 var severityRank = map[string]int{"warn": 1, "error": 2, "critical": 3}
 
 func (s *Server) statusFor(ctx context.Context, rec *sessionRecord, subj pam.Subject) mobileStatus {
-	var st mobileStatus
+	st := mobileStatus{GrantsInForce: []statusGrant{}}
 	for _, a := range s.visibleAnomalies(rec.principal, "") {
 		switch a.State {
 		case "open":
@@ -145,15 +147,12 @@ func (s *Server) statusFor(ctx context.Context, rec *sessionRecord, subj pam.Sub
 		for _, r := range ov.Resources {
 			names[r.ID] = r.Name
 		}
-		waiting := pam.Waiting(ov.Grants)
-		var mine []storage.PAMGrant
+		waiting := m.Waiting(ov.Grants)
 		for _, g := range ov.Grants {
-			if g.User == subj.Name && g.State == pam.StateActive {
-				mine = append(mine, g)
+			if g.User != subj.Name || g.State != pam.StateActive {
+				continue
 			}
-		}
-		for _, g := range mine {
-			if waiting[g.ID] {
+			if _, w := waiting[g.ID]; w || g.EndsAt.IsZero() {
 				st.Waiting++
 				continue
 			}
@@ -161,7 +160,12 @@ func (s *Server) statusFor(ctx context.Context, rec *sessionRecord, subj pam.Sub
 			if name == "" {
 				name = g.ResourceID
 			}
-			st.GrantInForce = &statusGrant{ID: g.ID, Resource: name, EndsAt: g.EndsAt.UTC()}
+			st.GrantsInForce = append(st.GrantsInForce, statusGrant{ID: g.ID, Resource: name, EndsAt: g.EndsAt.UTC()})
+		}
+		sort.SliceStable(st.GrantsInForce, func(i, j int) bool { return st.GrantsInForce[i].EndsAt.Before(st.GrantsInForce[j].EndsAt) })
+		if len(st.GrantsInForce) > 0 {
+			first := st.GrantsInForce[0]
+			st.GrantInForce = &first
 		}
 	}
 	if rec.role.CanApprove() {

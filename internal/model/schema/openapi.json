@@ -693,11 +693,19 @@
             "title": "Description",
             "type": "string"
           },
+          "duration": {
+            "description": "How long the grant lasts once in force, such as 1h; its end is set when it comes into force.",
+            "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+            "title": "Lasts",
+            "type": "string",
+            "x-rule": "duration"
+          },
           "ends": {
-            "description": "When the grant ends: its firewall rules are removed and its open connections are cut.",
+            "description": "When the grant ends: its firewall rules are removed and its open connections are cut. Empty while it waits to come into force.",
             "format": "date-time",
             "title": "Ends",
-            "type": "string"
+            "type": "string",
+            "x-required-without": "Duration"
           },
           "id": {
             "description": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
@@ -820,6 +828,13 @@
             "type": "string",
             "x-rule": "scope"
           },
+          "started": {
+            "description": "When the grant came into force; empty while it waits.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "In force since",
+            "type": "string"
+          },
           "updated_at": {
             "description": "When the object last changed; set by the server.",
             "format": "date-time",
@@ -850,7 +865,6 @@
           }
         },
         "required": [
-          "ends",
           "id",
           "name",
           "resource",
@@ -1084,6 +1098,18 @@
                   "description": "who: every signed-in user, besides the users and groups named.",
                   "title": "Every authenticated user",
                   "type": "boolean"
+                },
+                "exclusive_with": {
+                  "description": "grant: resources that are one at a time with this policy's and with each other: a person holds at most one grant in force of them, and a later one waits; its time starts when it comes into force. Empty: grants combine.",
+                  "items": {
+                    "format": "uuid",
+                    "type": "string",
+                    "x-ref": "access_resource"
+                  },
+                  "maxItems": 32,
+                  "title": "One at a time with",
+                  "type": "array",
+                  "x-role": "one_at_a_time_with"
                 },
                 "groups": {
                   "description": "who: groups whose members may ask for the resource.",
@@ -1334,11 +1360,6 @@
             "x-ref": "certificate",
             "x-role": "signs_with"
           },
-          "combinable": {
-            "description": "Off, the default, makes the resource exclusive: while a grant to it is in force, the person's devices reach nothing else through Testudo, no other grant and no standing access; DNS, DHCP and the portal stay. On, standing access stays beside it; one grant in force still applies (ADR 0040).",
-            "title": "May be combined",
-            "type": "boolean"
-          },
           "created_at": {
             "description": "When the object was created; set by the server.",
             "format": "date-time",
@@ -1481,6 +1502,11 @@
             },
             "title": "Overrides",
             "type": "array"
+          },
+          "pauses_standing": {
+            "description": "While a grant to this resource is in force, the person's standing access is paused; their other grants stay.",
+            "title": "Pauses standing access",
+            "type": "boolean"
           },
           "ports": {
             "description": "The ports opened to the target, such as 22 or 8000-8100; empty means all ports of the protocol.",
@@ -21601,6 +21627,43 @@
             "type": "string",
             "x-rule": "hostport"
           },
+          "group_resources": {
+            "description": "Per group of its users, resources whose addresses the clients of members always route into the tunnel, beside their standing access and grants in force; they only route, what a member may reach is still up to policies and grants.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "group": {
+                  "description": "The group whose members get the routes.",
+                  "format": "uuid",
+                  "title": "Group",
+                  "type": "string",
+                  "x-ref": "group",
+                  "x-role": "routes_for_members_of"
+                },
+                "resources": {
+                  "description": "The resources whose addresses the members' clients route into the tunnel.",
+                  "items": {
+                    "format": "uuid",
+                    "type": "string",
+                    "x-ref": "access_resource"
+                  },
+                  "maxItems": 64,
+                  "minItems": 1,
+                  "title": "Resources",
+                  "type": "array",
+                  "x-role": "routed_by"
+                }
+              },
+              "required": [
+                "group",
+                "resources"
+              ],
+              "type": "object"
+            },
+            "maxItems": 32,
+            "title": "Routes per group",
+            "type": "array"
+          },
           "id": {
             "description": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
             "format": "uuid",
@@ -23285,6 +23348,20 @@
           "site",
           "node"
         ]
+      }
+    },
+    "securitySchemes": {
+      "consoleSession": {
+        "description": "A signed-in console session",
+        "in": "cookie",
+        "name": "testudo_sid",
+        "type": "apiKey"
+      },
+      "deviceToken": {
+        "bearerFormat": "tmd_…",
+        "description": "A paired phone's device token from /api/v1/mobile/token, good for fifteen minutes",
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -26132,8 +26209,23 @@
               }
             },
             "description": "Alerts"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "Open and recent alerts and anomalies of the areas the caller may view, newest first",
         "tags": [
           "mobile"
@@ -26239,6 +26331,16 @@
             },
             "description": "Alert"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "404": {
             "content": {
               "application/json": {
@@ -26250,6 +26352,11 @@
             "description": "No such alert, or not one the caller may see."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "One alert or anomaly with its chart, if the caller may view its area",
         "tags": [
           "mobile"
@@ -27332,7 +27439,6 @@
                     "type": "string"
                   }
                 },
-                "required": null,
                 "type": "object"
               }
             }
@@ -27400,7 +27506,6 @@
                       "type": "string"
                     }
                   },
-                  "required": null,
                   "type": "object"
                 }
               }
@@ -31801,7 +31906,6 @@
                     "type": "boolean"
                   }
                 },
-                "required": null,
                 "type": "object"
               }
             }
@@ -50219,8 +50323,26 @@
                     },
                     "grants": {
                       "items": {
-                        "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (one network at a time: another grant is in force) and launch_url for an active brokered session",
+                        "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (a policy makes it one at a time with a grant in force, ADR 0045: wait_reason says why, waits_for and waits_for_resource for what; it has no starts_at or ends_at until it comes into force) and launch_url for an active brokered session",
                         "properties": {
+                          "approved_by": {
+                            "description": "Who decided the request (approved or denied it): a user name, or policy:<name> for a grant no approver had to decide",
+                            "type": "string"
+                          },
+                          "decided_at": {
+                            "description": "When the request was decided; absent while it waits",
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "end_reason": {
+                            "description": "Why the grant ended or was denied: the decider's reason, or what ended it (expired, withdrawn, …)",
+                            "type": "string"
+                          },
+                          "ended_at": {
+                            "description": "When the grant ended; absent while it has not",
+                            "format": "date-time",
+                            "type": "string"
+                          },
                           "ends_at": {
                             "format": "date-time",
                             "type": "string"
@@ -50241,11 +50363,27 @@
                           "resource_name": {
                             "type": "string"
                           },
+                          "starts_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
                           "state": {
+                            "type": "string"
+                          },
+                          "ttl_sec": {
+                            "type": "integer"
+                          },
+                          "wait_reason": {
                             "type": "string"
                           },
                           "waiting": {
                             "type": "boolean"
+                          },
+                          "waits_for": {
+                            "type": "string"
+                          },
+                          "waits_for_resource": {
+                            "type": "string"
                           }
                         },
                         "type": "object"
@@ -50294,8 +50432,23 @@
               }
             },
             "description": "The caller"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "The caller: name, source, permissions, whether they may request and approve access, their paired phones, the device of the token and their own grants",
         "tags": [
           "mobile"
@@ -50352,6 +50505,26 @@
             },
             "description": "Pending requests"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The pending requests could not be read."
+          },
           "503": {
             "content": {
               "application/json": {
@@ -50363,6 +50536,11 @@
             "description": "Privileged access is not running on this node."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "The pending requests the caller may decide, oldest first; never the caller's own, and none for a role that cannot approve",
         "tags": [
           "mobile"
@@ -50379,8 +50557,26 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (one network at a time: another grant is in force) and launch_url for an active brokered session",
+                    "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (a policy makes it one at a time with a grant in force, ADR 0045: wait_reason says why, waits_for and waits_for_resource for what; it has no starts_at or ends_at until it comes into force) and launch_url for an active brokered session",
                     "properties": {
+                      "approved_by": {
+                        "description": "Who decided the request (approved or denied it): a user name, or policy:<name> for a grant no approver had to decide",
+                        "type": "string"
+                      },
+                      "decided_at": {
+                        "description": "When the request was decided; absent while it waits",
+                        "format": "date-time",
+                        "type": "string"
+                      },
+                      "end_reason": {
+                        "description": "Why the grant ended or was denied: the decider's reason, or what ended it (expired, withdrawn, …)",
+                        "type": "string"
+                      },
+                      "ended_at": {
+                        "description": "When the grant ended; absent while it has not",
+                        "format": "date-time",
+                        "type": "string"
+                      },
                       "ends_at": {
                         "format": "date-time",
                         "type": "string"
@@ -50401,11 +50597,27 @@
                       "resource_name": {
                         "type": "string"
                       },
+                      "starts_at": {
+                        "format": "date-time",
+                        "type": "string"
+                      },
                       "state": {
+                        "type": "string"
+                      },
+                      "ttl_sec": {
+                        "type": "integer"
+                      },
+                      "wait_reason": {
                         "type": "string"
                       },
                       "waiting": {
                         "type": "boolean"
+                      },
+                      "waits_for": {
+                        "type": "string"
+                      },
+                      "waits_for_resource": {
+                        "type": "string"
                       }
                     },
                     "type": "object"
@@ -50415,6 +50627,16 @@
               }
             },
             "description": "Grants"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           },
           "503": {
             "content": {
@@ -50427,6 +50649,11 @@
             "description": "Privileged access is not running on this node."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "The caller's own grants, newest first",
         "tags": [
           "mobile"
@@ -50480,8 +50707,26 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (one network at a time: another grant is in force) and launch_url for an active brokered session",
+                  "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (a policy makes it one at a time with a grant in force, ADR 0045: wait_reason says why, waits_for and waits_for_resource for what; it has no starts_at or ends_at until it comes into force) and launch_url for an active brokered session",
                   "properties": {
+                    "approved_by": {
+                      "description": "Who decided the request (approved or denied it): a user name, or policy:<name> for a grant no approver had to decide",
+                      "type": "string"
+                    },
+                    "decided_at": {
+                      "description": "When the request was decided; absent while it waits",
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "end_reason": {
+                      "description": "Why the grant ended or was denied: the decider's reason, or what ended it (expired, withdrawn, …)",
+                      "type": "string"
+                    },
+                    "ended_at": {
+                      "description": "When the grant ended; absent while it has not",
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "ends_at": {
                       "format": "date-time",
                       "type": "string"
@@ -50502,11 +50747,27 @@
                     "resource_name": {
                       "type": "string"
                     },
+                    "starts_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "state": {
+                      "type": "string"
+                    },
+                    "ttl_sec": {
+                      "type": "integer"
+                    },
+                    "wait_reason": {
                       "type": "string"
                     },
                     "waiting": {
                       "type": "boolean"
+                    },
+                    "waits_for": {
+                      "type": "string"
+                    },
+                    "waits_for_resource": {
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -50524,6 +50785,16 @@
               }
             },
             "description": "Decision is not approve or deny."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           },
           "403": {
             "content": {
@@ -50548,6 +50819,16 @@
             },
             "description": "The request is no longer pending."
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The access manager refused it for another reason."
+          },
           "503": {
             "content": {
               "application/json": {
@@ -50559,6 +50840,11 @@
             "description": "Privileged access is not running on this node."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "Approve or deny a pending grant from a paired phone: signature is base64 of the ASN.1 ECDSA signature (SHA-256) with the device key over \"testudo-mobile-decision\\n<device_id>\\n<grant_id>\\n<decision>\\n<time>\", time in Unix seconds within two minutes of the server's clock; each signature is taken once. The access log names the device",
         "tags": [
           "mobile"
@@ -50583,7 +50869,6 @@
                     "type": "string"
                   }
                 },
-                "required": null,
                 "type": "object"
               }
             }
@@ -50594,8 +50879,26 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (one network at a time: another grant is in force) and launch_url for an active brokered session",
+                  "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (a policy makes it one at a time with a grant in force, ADR 0045: wait_reason says why, waits_for and waits_for_resource for what; it has no starts_at or ends_at until it comes into force) and launch_url for an active brokered session",
                   "properties": {
+                    "approved_by": {
+                      "description": "Who decided the request (approved or denied it): a user name, or policy:<name> for a grant no approver had to decide",
+                      "type": "string"
+                    },
+                    "decided_at": {
+                      "description": "When the request was decided; absent while it waits",
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "end_reason": {
+                      "description": "Why the grant ended or was denied: the decider's reason, or what ended it (expired, withdrawn, …)",
+                      "type": "string"
+                    },
+                    "ended_at": {
+                      "description": "When the grant ended; absent while it has not",
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "ends_at": {
                       "format": "date-time",
                       "type": "string"
@@ -50616,11 +50919,27 @@
                     "resource_name": {
                       "type": "string"
                     },
+                    "starts_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "state": {
+                      "type": "string"
+                    },
+                    "ttl_sec": {
+                      "type": "integer"
+                    },
+                    "wait_reason": {
                       "type": "string"
                     },
                     "waiting": {
                       "type": "boolean"
+                    },
+                    "waits_for": {
+                      "type": "string"
+                    },
+                    "waits_for_resource": {
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -50628,6 +50947,26 @@
               }
             },
             "description": "The grant"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not the JSON object expected."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           },
           "403": {
             "content": {
@@ -50641,8 +50980,43 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The grant is not active or pending any more (it ended already)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The access manager refused it for another reason."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Privileged access is not running on this node."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "End a grant now: the caller's own, or any as an approver; its flows are cut",
         "tags": [
           "mobile"
@@ -50688,6 +51062,16 @@
             },
             "description": "Resources"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "503": {
             "content": {
               "application/json": {
@@ -50699,6 +51083,11 @@
             "description": "Privileged access is not running on this node."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "The resources an access policy lets the caller request, with the longest duration and whether approval and a second factor are needed",
         "tags": [
           "mobile"
@@ -50742,8 +51131,26 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (one network at a time: another grant is in force) and launch_url for an active brokered session",
+                  "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (a policy makes it one at a time with a grant in force, ADR 0045: wait_reason says why, waits_for and waits_for_resource for what; it has no starts_at or ends_at until it comes into force) and launch_url for an active brokered session",
                   "properties": {
+                    "approved_by": {
+                      "description": "Who decided the request (approved or denied it): a user name, or policy:<name> for a grant no approver had to decide",
+                      "type": "string"
+                    },
+                    "decided_at": {
+                      "description": "When the request was decided; absent while it waits",
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "end_reason": {
+                      "description": "Why the grant ended or was denied: the decider's reason, or what ended it (expired, withdrawn, …)",
+                      "type": "string"
+                    },
+                    "ended_at": {
+                      "description": "When the grant ended; absent while it has not",
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "ends_at": {
                       "format": "date-time",
                       "type": "string"
@@ -50764,11 +51171,27 @@
                     "resource_name": {
                       "type": "string"
                     },
+                    "starts_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "state": {
+                      "type": "string"
+                    },
+                    "ttl_sec": {
+                      "type": "integer"
+                    },
+                    "wait_reason": {
                       "type": "string"
                     },
                     "waiting": {
                       "type": "boolean"
+                    },
+                    "waits_for": {
+                      "type": "string"
+                    },
+                    "waits_for_resource": {
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -50778,7 +51201,24 @@
             "description": "The grant"
           },
           "400": {
-            "$ref": "#/components/responses/Invalid"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not the JSON object expected."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           },
           "403": {
             "content": {
@@ -50788,7 +51228,27 @@
                 }
               }
             },
-            "description": "No policy allows it, or a second factor is needed."
+            "description": "The caller may not request access, or a second factor is needed."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No such resource."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No policy allows it, no justification, the caller has no WireGuard peer, or another refusal of the access manager."
           },
           "503": {
             "content": {
@@ -50801,7 +51261,165 @@
             "description": "Privileged access is not running on this node."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "Request access to a resource; without approval the grant is active at once, otherwise it waits for an approver",
+        "tags": [
+          "mobile"
+        ],
+        "x-served-by": "console"
+      }
+    },
+    "/api/v1/me/access/standing": {
+      "get": {
+        "operationId": "access_my_standing",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "paused_by": {
+                      "properties": {
+                        "grant_id": {
+                          "type": "string"
+                        },
+                        "resource": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "grant_id",
+                        "resource"
+                      ],
+                      "type": "object"
+                    },
+                    "standing": {
+                      "items": {
+                        "properties": {
+                          "device": {
+                            "properties": {
+                              "compliant": {
+                                "type": "boolean"
+                              },
+                              "disk_encrypted": {
+                                "type": "boolean"
+                              },
+                              "managed": {
+                                "type": "boolean"
+                              },
+                              "min_os_version": {
+                                "type": "string"
+                              },
+                              "not_jailbroken": {
+                                "type": "boolean"
+                              },
+                              "os": {
+                                "type": "string"
+                              },
+                              "require_mdm": {
+                                "type": "boolean"
+                              },
+                              "screen_lock": {
+                                "type": "boolean"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "from_zones": {
+                            "description": "Used from the caller's devices in these zones, not through the VPN",
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "names": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "open_now": {
+                            "description": "Whether the time step lets it be used now",
+                            "type": "boolean"
+                          },
+                          "policy": {
+                            "type": "string"
+                          },
+                          "policy_id": {
+                            "type": "string"
+                          },
+                          "ports": {
+                            "type": "string"
+                          },
+                          "protocol": {
+                            "type": "string"
+                          },
+                          "resource": {
+                            "type": "string"
+                          },
+                          "resource_id": {
+                            "type": "string"
+                          },
+                          "schedule": {
+                            "description": "The time step's window, such as mon, tue 08:00-18:00 Europe/Berlin; absent without one",
+                            "type": "string"
+                          },
+                          "targets": {
+                            "description": "The addresses the client reaches it at",
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "open_now",
+                          "policy",
+                          "policy_id",
+                          "protocol",
+                          "resource",
+                          "resource_id",
+                          "targets",
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "standing"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Standing access"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "The caller's standing access (ADR 0043): the resources policies let them reach without asking, with target, ports, policy and device or time conditions, and the grant in force that pauses it, if any (ADR 0045)",
         "tags": [
           "mobile"
         ],
@@ -50847,8 +51465,23 @@
               }
             },
             "description": "Devices"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "The caller's paired phones",
         "tags": [
           "mobile"
@@ -50982,6 +51615,16 @@
             },
             "description": "Not a report."
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -50993,6 +51636,11 @@
             "description": "Not a device token, a bad or reused signature, or a clock off by more than two minutes."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "Report the calling device's posture: its OS and version, screen lock, encrypted storage and management, signed by the device key over testudo-mobile-posture, the device id, the unix time, os, os_version, screen_lock, disk_encrypted, managed (true or false) and app_version (empty when not sent), one per line, then mdm_serial on a line of its own when sent. The node keeps the newest report per device, stamped with its own clock; access policies with a device step open only to devices whose report meets them. A report with mdm_serial (the serial number an MDM pushed to the app as testudo.mdm_serial) lets the node look the device up in its MDM connections (ADR 0044)",
         "tags": [
           "mobile"
@@ -51007,6 +51655,16 @@
           "204": {
             "description": "Not registered"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -51018,6 +51676,11 @@
             "description": "Not a device token."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "End the calling phone's push registration; works with push off too",
         "tags": [
           "mobile"
@@ -51065,6 +51728,16 @@
             },
             "description": "Not a hex token, or environment is not sandbox or production."
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -51086,6 +51759,11 @@
             "description": "Push is off on this node; the app polls instead."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "Register the calling phone for push notices with its APNs device token (hex); the token is kept in the node's secret store, never in the model, logs or SQLite. A notice says only that something is new",
         "tags": [
           "mobile"
@@ -51100,6 +51778,16 @@
           "204": {
             "description": "No peer"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -51111,6 +51799,11 @@
             "description": "Not a device token."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "Remove the calling phone's own VPN peer; works with VPN for phones off too",
         "tags": [
           "mobile"
@@ -51193,6 +51886,16 @@
             },
             "description": "Tunnel configuration"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -51224,6 +51927,11 @@
             "description": "The tunnel has no public endpoint."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "The calling phone's tunnel configuration: its own WireGuard peer, without any private key",
         "tags": [
           "mobile"
@@ -51407,6 +52115,16 @@
             },
             "description": "Not a WireGuard public key, or a private key was sent."
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -51428,6 +52146,11 @@
             "description": "VPN for phones is off, no tunnel for phones, no free address, or the key belongs to another peer."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "Register the calling phone's WireGuard public key: creates the phone's own peer (the phone's user's, removed when the phone is unpaired) on the tunnel for phones with a free address, or changes the key of the one it has. The private key stays on the phone; a body with private_key is refused. What the peer reaches is up to access grants and the filter rules",
         "tags": [
           "mobile"
@@ -51477,17 +52200,18 @@
             },
             "description": "Pairing code"
           },
+          "401": {
+            "description": "No console session (text/plain)."
+          },
           "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "No user object for the caller, not a person's session, or the console does not serve HTTPS."
+            "description": "No user object for the caller, not a person's session, or the console does not serve HTTPS (text/plain: a route of the console, not of the app)."
           }
         },
+        "security": [
+          {
+            "consoleSession": []
+          }
+        ],
         "summary": "A pairing code for a phone, good once for five minutes, from a signed-in console session; uri is what the console shows as a QR code (server, code, and the SHA-256 pins of the console's certificate chain)",
         "tags": [
           "mobile"
@@ -51502,10 +52226,25 @@
           "204": {
             "description": "Unpaired"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "Unpair one of the caller's phones: the device object goes and its tokens end",
         "tags": [
           "mobile"
@@ -51584,8 +52323,23 @@
               }
             },
             "description": "since is not a notice id."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, paused (a device step no longer met), resumed, ending in ten minutes and ended for the caller's own grants; WARN and worse alerts of the node whose area the caller may view. A push says only that something is new; the app fetches this",
         "tags": [
           "mobile"
@@ -51644,8 +52398,31 @@
                       ],
                       "type": "object"
                     },
+                    "grants_in_force": {
+                      "description": "The caller's grants in force, the one that ends first first; grant_in_force is that one (ADR 0045)",
+                      "items": {
+                        "properties": {
+                          "ends_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "resource": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "resource"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "waiting_grants": {
-                      "description": "The caller's active grants waiting behind the one in force (ADR 0040)",
+                      "description": "The caller's active grants that wait for another one under a policy's one at a time (ADR 0045)",
                       "type": "integer"
                     }
                   },
@@ -51658,9 +52435,24 @@
               }
             },
             "description": "Status"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           }
         },
-        "summary": "The caller's status for the app's overview and widget: open and seen alerts of the areas they may view with the worst severity, their grant in force and the waiting ones, and requests for an approver",
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "The caller's status for the app's overview and widget: open and seen alerts of the areas they may view with the worst severity, their grants in force and the waiting ones, and requests for an approver",
         "tags": [
           "mobile"
         ],
@@ -51680,8 +52472,23 @@
               }
             },
             "description": "An event stream"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "Server-sent events while the app is open: \"status\" (a my_status object) first and whenever it changes, \"alert\" (an alerts item) for each new alert the caller may see, and \"end\" when the session or device token ends; the app reconnects with a new token",
         "tags": [
           "mobile"
@@ -52637,7 +53444,7 @@
                 }
               }
             },
-            "description": "Paired"
+            "description": "Paired, or paired before with this key"
           },
           "400": {
             "content": {
@@ -52657,7 +53464,27 @@
                 }
               }
             },
-            "description": "No such code, or it was used or ran out."
+            "description": "No such code, it ran out, or another key claimed it."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "This key claimed the code and its device is still being applied; try again."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The device could not be added to the model; the code stays usable."
           },
           "429": {
             "content": {
@@ -52668,10 +53495,20 @@
               }
             },
             "description": "Too many attempts from this address."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The configuration model is not running."
           }
         },
         "security": [],
-        "summary": "A phone claims a pairing code with the public half of its device key (EC P-256, base64 of the SubjectPublicKeyInfo); no session needed, attempts are rate-limited",
+        "summary": "A phone claims a pairing code with the public half of its device key (EC P-256, base64 of the SubjectPublicKeyInfo); no session needed, attempts are rate-limited. The code is the first key's: a retry with the same key within the code's five minutes gets the same device (and counts as no failed attempt), another key gets 404; a failed apply leaves the code usable",
         "tags": [
           "mobile"
         ],
@@ -57982,8 +58819,23 @@
               }
             },
             "description": "Overviews"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "The overviews the caller may open (the same check as each overview's own route)",
         "tags": [
           "mobile"
@@ -58038,7 +58890,6 @@
                                 "type": "string"
                               }
                             },
-                            "required": null,
                             "type": "object"
                           },
                           "context": {
@@ -58181,6 +59032,16 @@
             },
             "description": "Overview"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -58202,6 +59063,11 @@
             "description": "No such overview."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "One area's overview: its attention line, figures and panels, for the caller's view of the area",
         "tags": [
           "mobile"

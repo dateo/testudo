@@ -4,14 +4,14 @@ title: "Access resource (access_resource)"
 description: "AccessResource is something a just-in-time grant can open: a network target, optionally reached through a brokered ssh or rdp session, or a web application behind the proxy (https); the kind's fields, validation, references and permissions."
 tags: [model, configuration, access-resource]
 status: stable
-timestamp: "2026-12-07T12:49:52Z"
+timestamp: "2026-12-08T18:25:23Z"
 resource: "testudo:model/access_resource"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-07T12:49:52Z }
+generated: { by: process:docgen, at: 2026-12-08T18:25:23Z }
 ---
 
 # Access resource
@@ -36,7 +36,6 @@ AccessResource is something a just-in-time grant can open: a network target, opt
 | `backend_tls` | string | omitempty,oneof=verify skip_verify | none | general | read | For https: how the proxy speaks to the backend: empty is plain HTTP, verify is HTTPS with its certificate checked against the backend authority (or the system's) and the backend name, skip_verify is HTTPS without the check (self-signed appliances). |
 | `broker_ref` | string | max=128 | none | general | read | The broker holds the credentials; none are stored here. |
 | `certificate` | Ref[Certificate] | - | none | general | read | For https: the certificate the proxy presents; it covers every name of the resource. |
-| `combinable` | bool | - | none | general | read | Off, the default, makes the resource exclusive: while a grant to it is in force, the person's devices reach nothing else through Testudo, no other grant and no standing access; DNS, DHCP and the portal stay. On, standing access stays beside it; one grant in force still applies (ADR 0040). |
 | `follow_lookups` | bool | - | none | general | read | For names whose addresses cannot be listed in advance (a wildcard such as *.svc.corp.example, a service behind a CDN): when a person with access resolves one of the names through the tunnel's resolver, the answered addresses are opened for that person's peers for the answer's time to live (1 minute to 1 hour). The resource has no target and is reached directly; addresses shared with other services are opened at the network layer too. A person who asks another resolver gets nothing opened. |
 | `host_key` | string | max=4096 | none | general | read | For ssh: the target's public host key in authorized_keys form (such as /etc/ssh/ssh_host_ed25519_key.pub). The host CA signs it for the resource's names and addresses; installed as the target's HostCertificate, clients that trust the host CA connect by name without a prompt. A public key: nothing secret. |
 | `listeners` | []Ref[LBService] | max=8 | none | general | read | For https: the proxy services (protocol https, proxy mode) the resource is offered on. Their zones decide where it is exposed: a service in the VPN zone, one in the WAN zone, or both. The resource's names are routed there, behind a check of the person's grant. |
@@ -58,6 +57,7 @@ AccessResource is something a just-in-time grant can open: a network target, opt
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `names` | []string | max=16,dive,fqdn_or_wildcard | none | general | read | The DNS names users reach the resource by, such as db1.corp.example; the resolver that answers on the WireGuard interfaces answers them. A wildcard is not supported yet. |
+| `pauses_standing` | bool | - | none | general | read | While a grant to this resource is in force, the person's standing access is paused; their other grants stay. |
 | `ports` | string | omitempty,portrange | none | general | read | The ports opened to the target, such as 22 or 8000-8100; empty means all ports of the protocol. |
 | `protocol` | string | required,oneof=any tcp udp | none | general | read | The transport protocol opened to the target: any, tcp or udp. |
 | `reach` | string | omitempty,oneof=virtual direct | none | general | read | How users reach the resource: virtual (an address of the access settings' virtual pool, translated to the target on the tunnel's members) or direct (the target itself). Empty is virtual when the resource has names and direct when it has none. Not used by https resources, which are reached through the proxy. |

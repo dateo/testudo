@@ -28,8 +28,9 @@ Administrators should reach a server only when they need to, approved by someone
 
 1. An operator requests access to a resource; an approver approves (never their own).
 2. The grant opens firewall rules for the requester's devices on every member and ends on its own: their WireGuard peers, or their devices in the policy's **Used from zones**.
-3. One resource at a time: a person's newest grant is in force, and the
-   others wait until it ends. Privileged access never combines networks.
+3. A person's grants combine; a policy can make resources one at a time,
+   and then a later grant waits, its time starting when it comes into force
+   (ADR 0045).
 4. Break-glass is for admins only, at most 4 h, and raises a warning.
 
 # Where

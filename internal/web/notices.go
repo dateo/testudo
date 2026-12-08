@@ -113,7 +113,14 @@ func accessNotices(a pam.Activity, subj pam.Subject, now time.Time) []notice {
 				body += ": " + r
 			}
 			add(ev.TS, key, "denied", "Request denied", body, g.ID)
-		case ev.Action == "suspended":
+		case ev.Action == "waiting":
+			// It waits for another grant under a policy's one at a time
+			// (ADR 0045); its time starts when it comes into force.
+			add(ev.TS, key, "waiting", "Access waiting", fmt.Sprintf("%s waits while another grant is in force; its %s start then", name(g),
+				shortDuration(time.Duration(g.TTL)*time.Second)), g.ID)
+		case ev.Action == "started":
+			add(ev.TS, key, "granted", "Access granted", fmt.Sprintf("%s is open for you now, for %s", name(g), shortDuration(time.Duration(g.TTL)*time.Second)), g.ID)
+		case ev.Action == "suspended": // before ADR 0045
 			add(ev.TS, key, "waiting", "Access waiting", name(g)+" waits while another grant is in force", g.ID)
 		case ev.Action == "paused":
 			// The phone fell below the policy's device step, or its time
@@ -127,13 +134,19 @@ func accessNotices(a pam.Activity, subj pam.Subject, now time.Time) []notice {
 			add(ev.TS, key, "resumed", "Access back", name(g)+" is in force again", g.ID)
 		case ev.Action == pam.StateExpired:
 			add(ev.TS, key, "ended", "Access ended", name(g)+" ran out", g.ID)
-		case ev.Action == pam.StateRevoked && ev.Actor != subj.Name:
-			add(ev.TS, key, "ended", "Access ended", fmt.Sprintf("%s was ended by %s", name(g), ev.Actor), g.ID)
+		case ev.Action == pam.StateRevoked:
+			// One's own revoke is news too: the phone learns of an end made
+			// in the browser and drops the routes (#145).
+			by := ev.Actor
+			if by == subj.Name {
+				by = "you"
+			}
+			add(ev.TS, key, "ended", "Access ended", fmt.Sprintf("%s was ended by %s", name(g), by), g.ID)
 		}
 	}
-	waiting := pam.Waiting(a.Grants)
 	for _, g := range a.Grants {
-		if g.User != subj.Name || g.State != pam.StateActive || waiting[g.ID] || g.EndsAt.IsZero() {
+		// A grant that waits has no end yet (ADR 0045).
+		if g.User != subj.Name || g.State != pam.StateActive || g.EndsAt.IsZero() {
 			continue
 		}
 		if left := g.EndsAt.Sub(now); left > 0 && left <= noticeEndingSoon {
@@ -169,7 +182,7 @@ func (s *Server) handleMyNotices(w http.ResponseWriter, r *http.Request) {
 	if since != "" {
 		ms, _, ok := strings.Cut(since, "-")
 		if _, err := strconv.ParseInt(ms, 10, 64); err != nil || !ok {
-			http.Error(w, "since must be a notice id", http.StatusBadRequest)
+			writeProblem(w, http.StatusBadRequest, "since must be a notice id")
 			return
 		}
 	}

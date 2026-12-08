@@ -86,7 +86,7 @@ func lookupPeer(st *confstore.State, client netip.Addr) (*model.WGPeer, *model.U
 // activeGrant is the user's grant for the resource that has not ended.
 func activeGrant(st *confstore.State, res, user string, now time.Time) *model.AccessGrant {
 	var out *model.AccessGrant
-	inForce := model.GrantsInForce(grantsOf(st))
+	inForce := model.GrantsInForce(grantsOf(st), policiesOf(st))
 	for _, e := range st.List(model.KindAccessGrant) {
 		g := e.(*model.AccessGrant)
 		if g.Resource.ID == res && g.User.ID == user && g.Ends != nil && now.Before(*g.Ends) && inForce[g.ID] && (out == nil || g.ID < out.ID) {
@@ -102,8 +102,8 @@ func activeGrant(st *confstore.State, res, user string, now time.Time) *model.Ac
 // packet filter renders it); nil when none. The one with the lowest id
 // when several do.
 func standingPolicy(st *confstore.State, res string, user *model.User, peer *model.WGPeer) *model.AccessPolicy {
-	if exclusiveHolders(st)[user.ID] != "" {
-		return nil // a grant to an exclusive resource is in force (ADR 0043)
+	if standingPausedBy(st)[user.ID] != nil {
+		return nil // a grant that pauses standing access is in force (ADR 0045)
 	}
 	groups := map[string]bool{}
 	for _, g := range user.Groups {
@@ -130,10 +130,10 @@ func standingPolicy(st *confstore.State, res string, user *model.User, peer *mod
 	return out
 }
 
-// exclusiveHolders are the users whose grant in force opens an exclusive
-// resource (ADR 0043), mapped to it.
-func exclusiveHolders(st *confstore.State) map[string]string {
-	return model.ExclusiveHolders(grantsOf(st), func(id string) *model.AccessResource {
+// standingPausedBy are the users whose grant in force opens a resource
+// that pauses standing access (ADR 0045), mapped to that grant.
+func standingPausedBy(st *confstore.State) map[string]*model.AccessGrant {
+	return model.StandingPausedBy(grantsOf(st), policiesOf(st), func(id string) *model.AccessResource {
 		if obj, ok := st.Get(model.KindAccessResource, id); ok {
 			return obj.(*model.AccessResource)
 		}
@@ -512,8 +512,18 @@ func (e *Engine) recordLookup(ctx context.Context, actor, grantID, detail string
 	}
 }
 
-// grantsOf are the model's access grants. A user holds one at a time
-// (model.GrantsInForce).
+// policiesOf are the model's access policies.
+func policiesOf(st *confstore.State) []*model.AccessPolicy {
+	list := st.List(model.KindAccessPolicy)
+	out := make([]*model.AccessPolicy, 0, len(list))
+	for _, e := range list {
+		out = append(out, e.(*model.AccessPolicy))
+	}
+	return out
+}
+
+// grantsOf are the model's access grants; which are in force is
+// model.GrantsInForce.
 func grantsOf(st *confstore.State) []*model.AccessGrant {
 	list := st.List(model.KindAccessGrant)
 	out := make([]*model.AccessGrant, 0, len(list))

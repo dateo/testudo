@@ -63,7 +63,10 @@ type AccessStep struct {
 	Calendar  Ref[HolidayCalendar] `json:"calendar,omitzero" yaml:"calendar,omitempty" validate:"-" ui:"label=Holiday calendar,widget=ref-picker,ref=holiday_calendar,role=closes_on,order=62" ref:"role=closes_on" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"time: a holiday calendar whose closed days keep the window shut and whose extra openings open it."`
 	TimeZone  string               `json:"time_zone,omitempty" yaml:"time_zone,omitempty" validate:"omitempty,tzname" ui:"label=Time zone,order=61,help=Such as Europe/Berlin" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"time: the IANA time zone the days and hours are in, such as Europe/Berlin."`
 	// grant
-	MaxDuration string `json:"max_duration,omitempty" yaml:"max_duration,omitempty" validate:"omitempty,duration" ui:"label=Longest grant,order=60,help=For example 4h" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"grant: the longest a grant lasts, for example 4h."`
+	// ExclusiveWith (ADR 0045): resources that are one at a time with
+	// the policy's own and with each other, for each person.
+	ExclusiveWith []Ref[AccessResource] `json:"exclusive_with,omitempty" yaml:"exclusive_with,omitempty" validate:"max=32" ui:"label=One at a time with,widget=ref-picker,ref=access_resource,role=one_at_a_time_with,order=61,help=A person holds one grant at a time of this resource and these; a later one waits and its time starts when it comes into force" ref:"role=one_at_a_time_with" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"grant: resources that are one at a time with this policy's and with each other: a person holds at most one grant in force of them, and a later one waits; its time starts when it comes into force. Empty: grants combine."`
+	MaxDuration   string                `json:"max_duration,omitempty" yaml:"max_duration,omitempty" validate:"omitempty,duration" ui:"label=Longest grant,order=60,help=For example 4h" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"grant: the longest a grant lasts, for example 4h."`
 }
 
 // StepGuard says when a step applies. Its conditions join with AND; a
@@ -116,6 +119,15 @@ func (p *AccessPolicy) Who() (users []Ref[User], groups []Ref[Group], everyone b
 func (p *AccessPolicy) FromZones() []Ref[Zone] {
 	if s := p.step(StepFrom); s != nil {
 		return s.Zones
+	}
+	return nil
+}
+
+// ExclusiveWith are the resources the grant step makes one at a time with
+// the policy's own (ADR 0045).
+func (p *AccessPolicy) ExclusiveWith() []Ref[AccessResource] {
+	if s := p.step(StepGrant); s != nil {
+		return s.ExclusiveWith
 	}
 	return nil
 }
@@ -359,6 +371,7 @@ func (p *AccessPolicy) workflowRules() []FieldError {
 		unused(s.Type != StepSignedInThrough && len(s.Sources) > 0, "sources")
 		unused(s.Type != StepFrom && len(s.Zones) > 0, "zones")
 		unused(s.Type != StepGrant && s.MaxDuration != "", "max_duration")
+		unused(s.Type != StepGrant && len(s.ExclusiveWith) > 0, "exclusive_with")
 		unused(s.Type != StepTime && (len(s.Days) > 0 || s.StartTime != "" || s.EndTime != "" || s.TimeZone != "" || s.Calendar.ID != ""), "days")
 		unused(s.Type != StepDevice && (s.OS != "" || s.MinOSVersion != "" || s.ScreenLock || s.DiskEncrypted || s.Managed || s.MaxReportAge != "" || s.RequireMDM || s.Compliant || s.NotJailbroken), "os")
 		switch s.Type {

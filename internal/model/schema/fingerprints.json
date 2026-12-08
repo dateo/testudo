@@ -1,8 +1,8 @@
 {
   "kinds": {
-    "access_grant": "3309930997adfd40b36ed4f2df037d2bb71e7c00aa46433d4766bc286221392e",
-    "access_policy": "33e24650ae43c7d94a3849098e4e705fdfce53a1f4454a6c949b5184555c9398",
-    "access_resource": "0c961a91398cb49a557acf5dc61549419a9ca6cb91d038977345185a7bd0ca83",
+    "access_grant": "079b4041c422c380183503d2362266f8461ceff1e279cab5f121ec808d2c07d8",
+    "access_policy": "9eb3d154b31647af42a7f831ae56ab37fd62ff71086e994233968ea6d72f81bd",
+    "access_resource": "ab51b382323e15b43cb745f5705537b18f692355ded3187aee06f98b353d2c0b",
     "access_settings": "e5e5ffa26d3ab827567fbbe99496245f35f72a4c8e66930352c102c11cf205a4",
     "ai_endpoint": "8d4ded09dd9034e05d0c8ed7a24d07c8feadf4ccc2caef94dfab2d7ec9c41e94",
     "alias": "416355801ef6e9e860449fb64f7200f8ea3aeed93abd3d3c31c09f42e1bafbcc",
@@ -92,7 +92,7 @@
     "vrf": "617ef5047dd158a46530edca227a2d0ade2ffaa42028de6c00819b63aa27dba6",
     "wall_display": "a681d0356e1753b4ad4e5f967ba794ebed99e55c719095d0744850ef12baba05",
     "wg_peer": "014d4f9f4ae9a0e8ffc162db98bf3545faee29c6e67c115ffd87c037337d551f",
-    "wg_tunnel": "3c6a65edfbd83dbb966d3dbfee02212daca32589cbea4dd001468f4fafd37c87",
+    "wg_tunnel": "93156ea83a5b94821e8a24b934f10406a00e5db2611148d4de8fc8f5e7fde978",
     "wifi_network": "a00b88072ce7f51d2a0a688e878363ca386932a8d8a445995cf6423410147ad7",
     "wifi_radio": "d64b8bd62ffe1686d9f5f11d6d1ddfc011bb9ea7a8a01763166e9c5a449976c3",
     "wifi_roaming_group": "e0465b4826355d0f3f988c3ebc60dfd866c1edfe8f1bf386212f4cdb0d955449",
@@ -100,5 +100,5 @@
     "xdp_filter": "983e2ea9fbd41515c5015130430791a02497dead0d6947e23ad4411799ccb669",
     "zone": "6c86dfe8a232546c4f86af9a0daf1da4ffc4358086972237b61d58ec187069cd"
   },
-  "schema_version": 7
+  "schema_version": 8
 }

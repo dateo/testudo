@@ -99,7 +99,7 @@ func TestMobileOverviewNeedToKnow(t *testing.T) {
 }
 
 // TestMobileStatusAndAlerts: the status counts the alerts the caller may
-// see and names their grant in force and the waiting ones; the anomaly
+// see and names their grants in force and counts the waiting ones; the anomaly
 // routes answer only the anomalies of areas the caller may view.
 func TestMobileStatusAndAlerts(t *testing.T) {
 	s, _ := mobileServer(t)
@@ -127,6 +127,8 @@ func TestMobileStatusAndAlerts(t *testing.T) {
 		{ID: "g1", User: "alice", ResourceID: "db1", State: pam.StateActive, RequestedAt: now.Add(-20 * time.Minute), EndsAt: now.Add(30 * time.Minute), TTL: 3600},
 		{ID: "g2", User: "alice", ResourceID: "db1", State: pam.StateActive, RequestedAt: now.Add(-5 * time.Minute), EndsAt: ends, TTL: 3600},
 		{ID: "g3", User: "bob", ResourceID: "db1", State: pam.StatePending, RequestedAt: now.Add(-time.Minute), TTL: 600},
+		// Waits for another grant (ADR 0045): no end yet.
+		{ID: "g4", User: "alice", ResourceID: "db1", State: pam.StateActive, RequestedAt: now.Add(-time.Minute), TTL: 3600},
 	} {
 		if err := db.UpsertPAMGrant(ctx, g); err != nil {
 			t.Fatal(err)
@@ -151,8 +153,10 @@ func TestMobileStatusAndAlerts(t *testing.T) {
 		t.Fatalf("an access reader opens an anomaly: %d", c)
 	}
 
-	// One grant in force (the newer, ADR 0040), the older waiting.
-	if st.GrantInForce == nil || st.GrantInForce.ID != "g2" || st.GrantInForce.Resource != "prod-db" || !st.GrantInForce.EndsAt.Equal(ends) || st.Waiting != 1 {
+	// Both grants with an end are in force (ADR 0045), the one that ends
+	// first first; the one without an end waits.
+	if len(st.GrantsInForce) != 2 || st.GrantsInForce[0].ID != "g1" || st.GrantsInForce[1].ID != "g2" || !st.GrantsInForce[1].EndsAt.Equal(ends) ||
+		st.GrantInForce == nil || st.GrantInForce.ID != "g1" || st.GrantInForce.Resource != "prod-db" || st.Waiting != 1 {
 		t.Fatalf("grants in the status: %+v", st)
 	}
 

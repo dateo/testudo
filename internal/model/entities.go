@@ -573,9 +573,21 @@ type WGTunnel struct {
 	DNS          []string  `json:"dns,omitempty" yaml:"dns,omitempty" validate:"max=4,dive,ip" ui:"label=DNS servers pushed to clients,widget=list,list=address,ordered=yes,order=90" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"ip" doc:"The DNS servers given to clients in their configuration."`
 	Endpoint     string    `json:"endpoint,omitempty" yaml:"endpoint,omitempty" validate:"omitempty,hostport" ui:"label=Public endpoint,order=95,help=host:port that clients connect to; written into client configurations" doc:"Host:port that clients connect to; written into client configurations." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"host-port"`
 	ClientRoutes []string  `json:"client_routes,omitempty" yaml:"client_routes,omitempty" validate:"max=64,dive,cidr" ui:"label=Networks reachable through the tunnel,widget=list,list=address,order=96,help=Pushed to split-tunnel clients; full-tunnel clients route everything" doc:"Pushed to split-tunnel clients; full-tunnel clients route everything." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"cidr"`
+	// GroupResources (#145): per group of its users, resources whose
+	// addresses the clients of members always route into the tunnel,
+	// beside their standing access and grants in force. They only route:
+	// what a member may reach is still up to policies and grants.
+	GroupResources []TunnelGroupResources `json:"group_resources,omitempty" yaml:"group_resources,omitempty" validate:"max=32,dive" ui:"label=Routes per group,widget=table,order=97,help=Resources whose addresses the members of a group always route into the tunnel; what they may reach is still up to policies and grants" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Per group of its users, resources whose addresses the clients of members always route into the tunnel, beside their standing access and grants in force; they only route, what a member may reach is still up to policies and grants."`
 }
 
 func (WGTunnel) Kind() Kind { return KindWGTunnel }
+
+// TunnelGroupResources are the resources a group's members always route
+// into a tunnel (#145).
+type TunnelGroupResources struct {
+	Group     Ref[Group]            `json:"group" yaml:"group" validate:"required" ui:"label=Group,widget=ref-picker,ref=group,role=routes_for_members_of,order=10" ref:"role=routes_for_members_of" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The group whose members get the routes."`
+	Resources []Ref[AccessResource] `json:"resources" yaml:"resources" validate:"required,min=1,max=64" ui:"label=Resources,widget=ref-picker,ref=access_resource,role=routed_by,order=20" ref:"role=routed_by" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The resources whose addresses the members' clients route into the tunnel."`
+}
 
 // WGPeer is one peer of a tunnel, optionally bound to an identity.
 type WGPeer struct {
@@ -909,13 +921,10 @@ type AccessResource struct {
 	Ports       string           `json:"ports,omitempty" yaml:"ports,omitempty" validate:"omitempty,portrange" ui:"label=Ports,order=40" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"port-range" doc:"The ports opened to the target, such as 22 or 8000-8100; empty means all ports of the protocol."`
 	Login       string           `json:"login,omitempty" yaml:"login,omitempty" validate:"max=64" ui:"label=Login name,order=50" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The account name a brokered session logs in with; empty asks the person at connection time."`
 	BrokerRef   string           `json:"broker_ref,omitempty" yaml:"broker_ref,omitempty" validate:"max=128" ui:"label=Broker connection,order=60,help=The broker holds the credentials; none are stored here" doc:"The broker holds the credentials; none are stored here." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
-	// Combinable (ADR 0043): a resource is exclusive unless it is
-	// combinable. While a person's device holds a grant to an exclusive
-	// resource, it reaches nothing else through Testudo, standing access
-	// included. The zero value is exclusive, so new resources are; the
-	// upgrade to schema 7 makes existing resources combinable, so it cuts
-	// no sessions.
-	Combinable bool `json:"combinable,omitempty" yaml:"combinable,omitempty" validate:"-" ui:"label=May be combined,order=70,help=Off (exclusive): while a grant to it is in force the person's devices reach nothing else through Testudo (no other grant and no standing access); DNS and DHCP and the portal stay. On: standing access stays beside it" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Off, the default, makes the resource exclusive: while a grant to it is in force, the person's devices reach nothing else through Testudo, no other grant and no standing access; DNS, DHCP and the portal stay. On, standing access stays beside it; one grant in force still applies (ADR 0040)."`
+	// PausesStanding (ADR 0045; before, a resource that was not
+	// combinable, ADR 0043): while a person's grant to it is in force,
+	// their standing access is paused. Their other grants stay.
+	PausesStanding bool `json:"pauses_standing,omitempty" yaml:"pauses_standing,omitempty" validate:"-" ui:"label=Pauses standing access,order=70,help=While a grant to it is in force the person's standing access is paused; their other grants stay. DNS and DHCP and the portal stay" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"While a grant to this resource is in force, the person's standing access is paused; their other grants stay."`
 }
 
 func (AccessResource) Kind() Kind { return KindAccessResource }
@@ -940,16 +949,22 @@ func (AccessPolicy) Kind() Kind { return KindAccessPolicy }
 // reach the resource while the grant exists; the grant is removed when it
 // ends, and the connections it allowed are cut.
 type AccessGrant struct {
-	_          KindDesc `kind:"name=access_grant,label=Access grant,group=access,perm=access.access_grant,actions=session.kill,ai=read,risk=high" doc:"AccessGrant is access to a resource that one user has for a limited time: what an approved request, a policy without approval or a break-glass becomes. The packet filter lets the user's WireGuard peers reach the resource while the grant exists; the grant is removed when it ends, and the connections…"`
-	Meta       `yaml:",inline"`
-	Resource   Ref[AccessResource] `json:"resource" yaml:"resource" validate:"required" ui:"label=Resource,widget=ref-picker,ref=access_resource,role=gives_access,order=10" ref:"role=gives_access" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The resource the grant opens."`
-	User       Ref[User]           `json:"user" yaml:"user" validate:"required" ui:"label=User,widget=ref-picker,ref=user,role=granted_to,order=20" ref:"role=granted_to" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The person the grant is for; their VPN peers get the access."`
-	Ends       *time.Time          `json:"ends" yaml:"ends" validate:"required" ui:"label=Ends,widget=datetime,order=30" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"datetime" doc:"When the grant ends: its firewall rules are removed and its open connections are cut."`
-	Policy     Ref[AccessPolicy]   `json:"policy,omitzero" yaml:"policy,omitempty" validate:"-" ui:"label=Policy,widget=ref-picker,ref=access_policy,role=granted_under,order=40" ref:"role=granted_under" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The access policy the grant was given under; empty for a break-glass grant."`
-	Reason     string              `json:"reason,omitempty" yaml:"reason,omitempty" validate:"max=512" ui:"label=Justification,order=50" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Why the access was asked for, as the requester wrote it."`
-	ApprovedBy string              `json:"approved_by,omitempty" yaml:"approved_by,omitempty" validate:"max=128" ui:"label=Approved by,widget=readonly,order=60" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" readonly:"true" generated:"server" doc:"The person who approved the request this grant came from; empty for a break-glass grant."`
-	BreakGlass bool                `json:"break_glass,omitempty" yaml:"break_glass,omitempty" validate:"-" ui:"label=Break-glass,widget=readonly,order=70" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" readonly:"true" generated:"server" doc:"Set when the grant was taken as break-glass access without an approval (admins only, at most 4 hours)."`
-	Request    string              `json:"request,omitempty" yaml:"request,omitempty" validate:"max=64" ui:"label=Request,widget=readonly,order=80,help=The request in the access log" doc:"The request in the access log." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" readonly:"true" generated:"server"`
+	_        KindDesc `kind:"name=access_grant,label=Access grant,group=access,perm=access.access_grant,actions=session.kill,ai=read,risk=high" doc:"AccessGrant is access to a resource that one user has for a limited time: what an approved request, a policy without approval or a break-glass becomes. The packet filter lets the user's WireGuard peers reach the resource while the grant exists; the grant is removed when it ends, and the connections…"`
+	Meta     `yaml:",inline"`
+	Resource Ref[AccessResource] `json:"resource" yaml:"resource" validate:"required" ui:"label=Resource,widget=ref-picker,ref=access_resource,role=gives_access,order=10" ref:"role=gives_access" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The resource the grant opens."`
+	User     Ref[User]           `json:"user" yaml:"user" validate:"required" ui:"label=User,widget=ref-picker,ref=user,role=granted_to,order=20" ref:"role=granted_to" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The person the grant is for; their VPN peers get the access."`
+	// Ends is set when the grant comes into force: at once, or for a
+	// grant that waits for another one (ADR 0045), when that one ends.
+	Ends *time.Time `json:"ends,omitempty" yaml:"ends,omitempty" validate:"required_without=Duration" ui:"label=Ends,widget=datetime,order=30,help=Set when the grant comes into force" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"datetime" doc:"When the grant ends: its firewall rules are removed and its open connections are cut. Empty while it waits to come into force."`
+	// Duration is how long the grant lasts once in force (ADR 0045).
+	Duration string `json:"duration,omitempty" yaml:"duration,omitempty" validate:"omitempty,duration" ui:"label=Lasts,order=31,help=How long it lasts once in force; its end is set then" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"How long the grant lasts once in force, such as 1h; its end is set when it comes into force."`
+	// Started is when the grant came into force.
+	Started    *time.Time        `json:"started,omitempty" yaml:"started,omitempty" validate:"-" ui:"label=In force since,widget=readonly,order=32" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"datetime" readonly:"true" generated:"server" doc:"When the grant came into force; empty while it waits."`
+	Policy     Ref[AccessPolicy] `json:"policy,omitzero" yaml:"policy,omitempty" validate:"-" ui:"label=Policy,widget=ref-picker,ref=access_policy,role=granted_under,order=40" ref:"role=granted_under" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The access policy the grant was given under; empty for a break-glass grant."`
+	Reason     string            `json:"reason,omitempty" yaml:"reason,omitempty" validate:"max=512" ui:"label=Justification,order=50" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Why the access was asked for, as the requester wrote it."`
+	ApprovedBy string            `json:"approved_by,omitempty" yaml:"approved_by,omitempty" validate:"max=128" ui:"label=Approved by,widget=readonly,order=60" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" readonly:"true" generated:"server" doc:"The person who approved the request this grant came from; empty for a break-glass grant."`
+	BreakGlass bool              `json:"break_glass,omitempty" yaml:"break_glass,omitempty" validate:"-" ui:"label=Break-glass,widget=readonly,order=70" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" readonly:"true" generated:"server" doc:"Set when the grant was taken as break-glass access without an approval (admins only, at most 4 hours)."`
+	Request    string            `json:"request,omitempty" yaml:"request,omitempty" validate:"max=64" ui:"label=Request,widget=readonly,order=80,help=The request in the access log" doc:"The request in the access log." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" readonly:"true" generated:"server"`
 }
 
 func (AccessGrant) Kind() Kind { return KindAccessGrant }
