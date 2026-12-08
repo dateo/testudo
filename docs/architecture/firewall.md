@@ -41,6 +41,17 @@ the operator's own tables; a drop in either is final. The tables of older
 builds (`inet testudo_filter`, `ip testudo_nat`) are removed in the same
 transaction that loads the model's table.
 
+The input chain drops packets that connection tracking calls invalid, with
+one exception just before that drop (`defaults:local-session`): TCP that
+belongs to a connected socket of this node (`socket wildcard 0`). Such a
+session has no tracking entry when it started before the first ruleset with
+a ct expression, or when conntrackd flushed its entry after a failover. With
+the SYN proxy `nf_conntrack_tcp_loose` is off, so tracking never picks it up
+again and every packet of it would be dropped: an operator's ssh session cut
+during an install, for example. The node's TCP stack still checks these
+packets; a stray packet to a listening socket is dropped as before. The
+forward chain has no such exception.
+
 ## Editing
 
 Every change is a change of the model: in the Web UI's Firewall and NAT

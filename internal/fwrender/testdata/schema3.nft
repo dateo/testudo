@@ -1,7 +1,7 @@
 table inet testudo
 delete table inet testudo
 table inet testudo {
-	set gen_2699a71c108d56a4 {
+	set gen_0cdbee3498c775ee {
 		type ifname
 	}
 	set z_lan_000000 {
@@ -82,6 +82,7 @@ table inet testudo {
 	chain input {
 		type filter hook input priority filter; policy drop;
 		ct state established,related counter accept comment "defaults:established"
+		ct state invalid meta l4proto tcp socket wildcard 0 counter accept comment "defaults:local-session"
 		ct state invalid counter drop comment "defaults:invalid"
 		iifname @z_wan_000000 fib saddr . iif oif missing counter drop comment "zone:00000000-0000-4000-8000-000000000011:anti-spoof"
 		meta l4proto { icmp, icmpv6 } counter accept comment "defaults:icmp"
