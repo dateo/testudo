@@ -38,7 +38,10 @@ const (
 type shared struct {
 	sec kvStore
 	// local takes a write the replicated store refused: a member cut off
-	// from its cluster keeps working for whoever logs in on it.
+	// from its cluster keeps working for whoever logs in on it. Reads look
+	// there too, so what put kept there is found again. In a node the two
+	// are one directory (secrets.Store.Local), so this costs nothing there;
+	// it keeps put, get, has and del agreeing for any pair of stores.
 	local kvStore
 
 	mu  sync.Mutex
@@ -71,7 +74,12 @@ func (s *shared) get(name string, out any) bool {
 	if s.sec != nil {
 		var err error
 		if b, err = s.sec.Get(name); err != nil {
-			return false
+			if s.local == nil {
+				return false
+			}
+			if b, err = s.local.Get(name); err != nil {
+				return false
+			}
 		}
 	} else {
 		s.mu.Lock()
@@ -86,7 +94,7 @@ func (s *shared) get(name string, out any) bool {
 
 func (s *shared) has(name string) bool {
 	if s.sec != nil {
-		return s.sec.Has(name)
+		return s.sec.Has(name) || (s.local != nil && s.local.Has(name))
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -96,10 +104,11 @@ func (s *shared) has(name string) bool {
 
 func (s *shared) del(name string) {
 	if s.sec != nil {
-		if s.sec.Has(name) {
-			if err := s.sec.Delete(name); err != nil && s.local != nil {
-				_ = s.local.Delete(name)
-			}
+		if s.sec.Has(name) && s.sec.Delete(name) == nil {
+			return
+		}
+		if s.local != nil {
+			_ = s.local.Delete(name)
 		}
 		return
 	}
@@ -112,6 +121,10 @@ func (s *shared) names(prefix string) []string {
 	var all []string
 	if s.sec != nil {
 		all, _ = s.sec.List()
+		if s.local != nil {
+			more, _ := s.local.List()
+			all = append(all, more...)
+		}
 	} else {
 		s.mu.Lock()
 		for n := range s.mem {
@@ -120,8 +133,10 @@ func (s *shared) names(prefix string) []string {
 		s.mu.Unlock()
 	}
 	var out []string
+	seen := map[string]bool{}
 	for _, n := range all {
-		if strings.HasPrefix(n, prefix) {
+		if strings.HasPrefix(n, prefix) && !seen[n] {
+			seen[n] = true
 			out = append(out, n)
 		}
 	}
