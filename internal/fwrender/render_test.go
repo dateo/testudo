@@ -1046,3 +1046,23 @@ func TestBridgeFilterPorts(t *testing.T) {
 		t.Errorf("a bridge without filtering renders a rule")
 	}
 }
+
+// TCP of a connected local socket that tracking does not know (a session
+// older than the first policy, or one conntrackd flushed) is accepted on
+// the input chain just before invalid packets are dropped; forwarded
+// traffic gets no such exception.
+func TestUntrackedLocalSessionsAreAccepted(t *testing.T) {
+	out := full(t).render(opts())
+	input := out[strings.Index(out, "chain input {"):]
+	input = input[:strings.Index(input, "\n\t}")]
+	local := strings.Index(input, localSessionLine)
+	invalid := strings.Index(input, `"defaults:invalid"`)
+	if local < 0 || invalid < 0 || local > invalid {
+		t.Errorf("input chain: the local-session accept must come right before the invalid drop:\n%s", input)
+	}
+	forward := out[strings.Index(out, "chain forward {"):]
+	forward = forward[:strings.Index(forward, "\n\t}")]
+	if strings.Contains(forward, "socket wildcard") {
+		t.Errorf("forward chain accepts by local socket:\n%s", forward)
+	}
+}

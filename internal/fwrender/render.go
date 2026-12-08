@@ -730,6 +730,16 @@ const (
 	LogDropPrefix = "t:drop:"
 )
 
+// localSessionLine accepts, before invalid packets are dropped, TCP that
+// belongs to a connected socket of this node although connection tracking
+// has no entry for it: a session older than tracking (no table before
+// Testudo's first policy), or one whose entry conntrackd flushed. With
+// nf_conntrack_tcp_loose off (the SYN proxy) such a session is never picked
+// up again, and every packet of it is invalid. The node's TCP stack checks
+// these packets itself; a stray packet to a listening socket (a wildcard
+// one) is still dropped.
+const localSessionLine = `ct state invalid meta l4proto tcp socket wildcard 0 counter accept comment "defaults:local-session"`
+
 const synFloodLine = `tcp flags & (fin | syn | rst | ack) == syn limit rate over 200/second burst 400 packets counter drop comment "defaults:syn-flood"`
 
 // Assemble combines the model's fragments with the running side into the
@@ -805,7 +815,12 @@ func assembleBody(f Fragments) string {
 			w(f.Offload...)
 		}
 		if chain != "output" {
-			w(f.Policy.Stateful...)
+			for _, l := range f.Policy.Stateful {
+				if chain == "input" && strings.Contains(l, `"defaults:invalid"`) {
+					w(localSessionLine)
+				}
+				w(l)
+			}
 			if chain == "input" {
 				// Loopback first, then the guards, then the rest of the
 				// baseline, so anti-spoofing sees traffic before ICMP and
