@@ -15,14 +15,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	js, err := os.ReadFile("designtokens/dateo/tokens.json")
-	if err != nil {
-		log.Fatal(err)
-	}
-	out, err := designtokens.Generate(css, js)
-	if err != nil {
-		log.Fatal(err)
-	}
+	out := designtokens.Generate(css)
 	if err := os.WriteFile("assets/tokens.css", out, 0o644); err != nil {
 		log.Fatal(err)
 	}

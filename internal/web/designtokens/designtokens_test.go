@@ -13,14 +13,7 @@ func TestTokensCSSCurrent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	js, err := os.ReadFile("dateo/tokens.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	want, err := Generate(css, js)
-	if err != nil {
-		t.Fatal(err)
-	}
+	want := Generate(css)
 	got, err := os.ReadFile("../assets/tokens.css")
 	if err != nil {
 		t.Fatal(err)
