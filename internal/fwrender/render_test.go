@@ -183,11 +183,24 @@ func TestWireGuardListenPortIsOpen(t *testing.T) {
 	}
 }
 
-func TestNoPolicyRendersAnInertRuleset(t *testing.T) {
+// Without a firewall policy the table filters nothing, but it has the
+// kernel track connections, so sessions opened before the first policy
+// (which may turn loose pickup off) are known to it.
+func TestNoPolicyRendersATrackOnlyRuleset(t *testing.T) {
 	f := base(t)
-	want := "table inet testudo\ndelete table inet testudo\n"
-	if got := f.render(opts()); got != want {
-		t.Errorf("without a firewall policy:\n%s", got)
+	got := f.render(opts())
+	for _, want := range []string{"delete table inet testudo\n", "policy accept;", `ct state established,related accept comment "defaults:track"`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("without a firewall policy, %q is missing:\n%s", want, got)
+		}
+	}
+	for _, banned := range []string{"policy drop", " drop", " reject", " queue", "synproxy", "hook forward", "hook prerouting"} {
+		if strings.Contains(got, banned) {
+			t.Errorf("without a firewall policy the table filters (%q):\n%s", banned, got)
+		}
+	}
+	if gen := Generation(Fragments{}); !strings.Contains(got, "set "+gen+" {") {
+		t.Errorf("the table lacks its generation set %s:\n%s", gen, got)
 	}
 }
 

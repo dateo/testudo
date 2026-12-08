@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/fwrender"
 	"github.com/dateo/testudo/internal/model"
 )
 
@@ -62,6 +63,33 @@ func TestAModelWithoutPolicyNeedsNoPrivileges(t *testing.T) {
 		}
 		if err := s.Apply(ctx, policy); err == nil {
 			t.Errorf("writes=%v: a firewall policy was applied without nftables", writes)
+		}
+	}
+}
+
+// listingRunner holds one table whose generation set the test names.
+type listingRunner struct{ gen string }
+
+func (listingRunner) WritesAllowed() bool   { return true }
+func (listingRunner) NftCheck(string) error { return nil }
+func (listingRunner) NftApply(string) error { return nil }
+func (r listingRunner) NftListTable(string, string) ([]byte, error) {
+	return []byte(`{"nftables":[{"set":{"name":"` + r.gen + `"}}]}`), nil
+}
+
+// Without a firewall policy the stage loads a table that only tracks
+// connections: that table is healthy, one that filters is not.
+func TestAModelWithoutPolicyKeepsATrackOnlyTable(t *testing.T) {
+	ctx := context.Background()
+	track := fwrender.Generation(fwrender.Fragments{})
+	for gen, healthy := range map[string]bool{track: true, "gen_0123456789abcdef": false} {
+		s := &Stage{Runner: listingRunner{gen: gen}}
+		empty := render(t, s, false)
+		if err := s.Apply(ctx, empty); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.Healthy(ctx); (err == nil) != healthy {
+			t.Errorf("table %s: health %v, want healthy %v", gen, err, healthy)
 		}
 	}
 }

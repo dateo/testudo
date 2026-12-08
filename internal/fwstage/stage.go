@@ -196,10 +196,10 @@ func (s *Stage) Healthy(context.Context) error {
 		return nil // a table left behind is reported by the reconciler
 	}
 	if !s.hasPolicy() {
-		// Without a firewall policy the model filters nothing and loads no
-		// table.
-		if st.exists {
-			return errors.New("a table of Testudo is in the kernel although the model has no firewall policy")
+		// Without a firewall policy the model filters nothing; its table
+		// only has the kernel track connections (fwrender.Assemble).
+		if st.exists && !st.current {
+			return errors.New("the kernel holds a table of Testudo that filters, although the model has no firewall policy")
 		}
 		return nil
 	}

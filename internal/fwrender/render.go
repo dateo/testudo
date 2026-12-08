@@ -215,8 +215,8 @@ func isV6(s string) bool {
 }
 
 // Render returns the complete ruleset for the node from the model alone. A
-// model without a firewall policy for this node renders to a ruleset that
-// only removes the table, so the stage is inert until one is defined.
+// model without a firewall policy for this node renders to a table that
+// filters nothing and only has the kernel track connections (trackOnly).
 func Render(st *confstore.State, opt Options) ([]byte, error) {
 	f, err := Build(st, opt)
 	if err != nil {
@@ -744,11 +744,12 @@ func Assemble(f Fragments, run *Running) string {
 	// Replace-the-table idiom: create (no-op if present), delete, define.
 	// nft applies one file as a single transaction.
 	fmt.Fprintf(&b, "table inet %s\ndelete table inet %s\n", Table, Table)
-	if !f.HasPolicy {
-		return b.String()
-	}
 	body := assembleBody(f)
 	sum := sha256.Sum256([]byte(body))
+	if !f.HasPolicy {
+		fmt.Fprintf(&b, "table inet %s {\n\tset %s {\n\t\ttype ifname\n\t}\n%s}\n", Table, GenerationSet(sum), body)
+		return b.String()
+	}
 	// The generation set carries a hash of the content, which is how a later
 	// check tells whether the kernel still holds exactly this ruleset.
 	fmt.Fprintf(&b, "table inet %s {\n\tset %s {\n\t\ttype ifname\n\t}\n%s}\n", Table, GenerationSet(sum), body)
@@ -764,7 +765,18 @@ func Generation(f Fragments) string {
 	return GenerationSet(sha256.Sum256([]byte(assembleBody(f))))
 }
 
+// trackOnly is the table of a model without a firewall policy: it filters
+// nothing, but its ct rule has the kernel track connections from the start.
+// A policy that later turns nf_conntrack_tcp_loose off (the SYN proxy) then
+// finds the sessions already open (an administrator's SSH) in the table;
+// untracked, their next packet would be invalid and dropped.
+const trackOnly = "\tchain input {\n\t\ttype filter hook input priority filter; policy accept;\n" +
+	"\t\tct state established,related accept comment \"defaults:track\"\n\t}\n"
+
 func assembleBody(f Fragments) string {
+	if !f.HasPolicy {
+		return trackOnly
+	}
 	var b strings.Builder
 	b.WriteString(f.Sets)
 	b.WriteString(f.Flowtable)
