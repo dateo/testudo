@@ -528,6 +528,10 @@ type grantView struct {
 	Resource  string `json:"resource_name"`
 	Waiting   bool   `json:"waiting,omitempty"`
 	LaunchURL string `json:"launch_url,omitempty"`
+	// Shadow the grant's own times: absent until the grant is decided or
+	// ends, not the zero time.
+	DecidedAt *time.Time `json:"decided_at,omitempty"`
+	EndedAt   *time.Time `json:"ended_at,omitempty"`
 }
 
 // myGrants are the caller's own grants, newest first.
@@ -561,13 +565,20 @@ func grantContext(ov pam.Overview) (names map[string]string, waiting map[string]
 // viewGrant is a grant as the app's routes answer it; the launch URL is
 // only ever the requester's.
 func viewGrant(m *pam.Manager, subj pam.Subject, g storage.PAMGrant, names map[string]string, waiting map[string]bool) grantView {
-	v := grantView{PAMGrant: g, Resource: names[g.ResourceID], Waiting: waiting[g.ID]}
+	v := grantView{PAMGrant: g, Resource: names[g.ResourceID], Waiting: waiting[g.ID], DecidedAt: timeOrNil(g.DecidedAt), EndedAt: timeOrNil(g.EndedAt)}
 	// Recorded flows and the capture are the approvers' business.
 	v.PeerIPs, v.CaptureID, v.BrokerRef = nil, "", ""
 	if g.User == subj.Name && g.State == pam.StateActive && !v.Waiting {
 		v.LaunchURL = m.LaunchURL(g)
 	}
 	return v
+}
+
+func timeOrNil(t time.Time) *time.Time {
+	if t.IsZero() {
+		return nil
+	}
+	return &t
 }
 
 // writeGrantView answers a grant the caller just changed, as the grant
