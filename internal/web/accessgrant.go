@@ -62,23 +62,17 @@ func accessUnder(st *confstore.State, rec *sessionRecord, res *model.AccessResou
 	}
 	grants := st.List(model.KindAccessGrant)
 	slices.SortFunc(grants, func(a, b model.Entity) int { return strings.Compare(a.GetMeta().ID, b.GetMeta().ID) })
-	// One grant at a time (no combinations of networks): only the user's
-	// grant in force lets them in.
-	inForce := model.GrantsInForce(accessGrants(grants))
+	// A grant that waits for another one (ADR 0045) lets nobody in.
+	policies := accessPolicies(st)
+	inForce := model.GrantsInForce(accessGrants(grants), policies)
 	for _, e := range grants {
 		g := e.(*model.AccessGrant)
 		if g.Resource.ID == res.ID && g.User.ID == user.ID && g.Ends != nil && now.Before(*g.Ends) && inForce[g.ID] && proxyGateOpen(st, g.Policy.ID, now) {
 			return g.ID
 		}
 	}
-	exclusive := model.ExclusiveHolders(accessGrants(grants), func(id string) *model.AccessResource {
-		if obj, ok := st.Get(model.KindAccessResource, id); ok {
-			return obj.(*model.AccessResource)
-		}
-		return nil
-	})
-	if exclusive[user.ID] != "" {
-		return "" // a grant to another, exclusive resource is in force (ADR 0043)
+	if standingPausedBy(st)[user.ID] != nil {
+		return "" // a grant that pauses standing access is in force (ADR 0045)
 	}
 	for _, e := range st.List(model.KindAccessPolicy) {
 		p := e.(*model.AccessPolicy)
@@ -110,6 +104,27 @@ func proxyGateOpen(st *confstore.State, policyID string, now time.Time) bool {
 }
 
 // accessGrants are the grants of a list of the model.
+// accessPolicies are the model's access policies.
+func accessPolicies(st *confstore.State) []*model.AccessPolicy {
+	list := st.List(model.KindAccessPolicy)
+	out := make([]*model.AccessPolicy, 0, len(list))
+	for _, e := range list {
+		out = append(out, e.(*model.AccessPolicy))
+	}
+	return out
+}
+
+// standingPausedBy are the users whose grant in force pauses their
+// standing access (ADR 0045), mapped to that grant.
+func standingPausedBy(st *confstore.State) map[string]*model.AccessGrant {
+	return model.StandingPausedBy(accessGrants(st.List(model.KindAccessGrant)), accessPolicies(st), func(id string) *model.AccessResource {
+		if obj, ok := st.Get(model.KindAccessResource, id); ok {
+			return obj.(*model.AccessResource)
+		}
+		return nil
+	})
+}
+
 func accessGrants(list []model.Entity) []*model.AccessGrant {
 	out := make([]*model.AccessGrant, 0, len(list))
 	for _, e := range list {

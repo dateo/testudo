@@ -4,14 +4,14 @@ title: "Access policy (access_policy)"
 description: "AccessPolicy says who may request access to a resource and under which conditions; the kind's fields, validation, references and permissions."
 tags: [model, configuration, access-policy]
 status: stable
-timestamp: "2026-12-07T17:28:04Z"
+timestamp: "2026-12-08T18:25:23Z"
 resource: "testudo:model/access_policy"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-07T17:28:04Z }
+generated: { by: process:docgen, at: 2026-12-08T18:25:23Z }
 ---
 
 # Access policy
@@ -59,6 +59,7 @@ AccessPolicy says who may request access to a resource and under which condition
 | `steps.else.type` | string | required,oneof=signed_in_through second_factor approval | none | general | read | The check instead: signed_in_through (an identity source), second_factor or approval. |
 | `steps.end_time` | string | max=5 | none | general | read | time: when the window closes, HH:MM; empty is midnight at the end of the day, and a time before start_time runs into the next day. |
 | `steps.everyone` | bool | - | none | general | read | who: every signed-in user, besides the users and groups named. |
+| `steps.exclusive_with` | []Ref[AccessResource] | max=32 | none | general | read | grant: resources that are one at a time with this policy's and with each other: a person holds at most one grant in force of them, and a later one waits; its time starts when it comes into force. Empty: grants combine. |
 | `steps.groups` | []Ref[Group] | max=64 | none | general | read | who: groups whose members may ask for the resource. |
 | `steps.managed` | bool | - | none | general | read | device: the device must be under management (MDM), as the app sees it. |
 | `steps.max_duration` | string | omitempty,duration | none | general | read | grant: the longest a grant lasts, for example 4h. |
@@ -81,6 +82,7 @@ AccessPolicy says who may request access to a resource and under which condition
 
 - `resource` (gives_access: gives access to)
 - `steps.calendar` (closes_on: closes on the days of)
+- `steps.exclusive_with` (one_at_a_time_with: is one at a time with)
 - `steps.groups` (lets_in: lets in)
 - `steps.users` (lets_in: lets in)
 - `steps.zones` (matches_from: matches traffic from)

@@ -163,10 +163,9 @@ func (e *Engine) IssueSSHCert(ctx context.Context, actor string, grantID, userPu
 	if g.State != pam.StateActive {
 		return "", nil, fmt.Errorf("grant is %s, not active", g.State)
 	}
-	// One network at a time: a grant waiting behind a newer one signs
-	// nothing.
-	if !e.pam.InForce(ctx, g) {
-		return "", nil, errors.New("this grant waits while another of yours is in use: end that one first")
+	// A grant that waits for another one (ADR 0045) signs nothing.
+	if !e.pam.InForce(ctx, g) || g.EndsAt.IsZero() {
+		return "", nil, errors.New("this grant waits while another of yours is in force: it signs once it comes into force")
 	}
 	res, err := e.store.GetPAMResource(ctx, g.ResourceID)
 	if err != nil {

@@ -11139,12 +11139,12 @@
           "perm_group": "general"
         },
         {
-          "name": "combinable",
-          "label": "May be combined",
+          "name": "pauses_standing",
+          "label": "Pauses standing access",
           "type": "boolean",
           "order": 70,
-          "help": "Off (exclusive): while a grant to it is in force the person's devices reach nothing else through Testudo (no other grant and no standing access); DNS and DHCP and the portal stay. On: standing access stays beside it",
-          "doc": "Off, the default, makes the resource exclusive: while a grant to it is in force, the person's devices reach nothing else through Testudo, no other grant and no standing access; DNS, DHCP and the portal stay. On, standing access stays beside it; one grant in force still applies (ADR 0040).",
+          "help": "While a grant to it is in force the person's standing access is paused; their other grants stay. DNS and DHCP and the portal stay",
+          "doc": "While a grant to this resource is in force, the person's standing access is paused; their other grants stay.",
           "perm_group": "general"
         },
         {
@@ -11942,6 +11942,19 @@
               "rules": [
                 "tzname"
               ]
+            },
+            {
+              "name": "exclusive_with",
+              "label": "One at a time with",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "access_resource",
+              "role": "one_at_a_time_with",
+              "order": 61,
+              "help": "A person holds one grant at a time of this resource and these; a later one waits and its time starts when it comes into force",
+              "doc": "grant: resources that are one at a time with this policy's and with each other: a person holds at most one grant in force of them, and a later one waits; its time starts when it comes into force. Empty: grants combine.",
+              "perm_group": "general",
+              "list": true
             },
             {
               "name": "calendar",
@@ -21347,10 +21360,33 @@
           "type": "datetime",
           "widget": "datetime",
           "order": 30,
-          "doc": "When the grant ends: its firewall rules are removed and its open connections are cut.",
+          "help": "Set when the grant comes into force",
+          "doc": "When the grant ends: its firewall rules are removed and its open connections are cut. Empty while it waits to come into force.",
           "format": "datetime",
+          "perm_group": "general"
+        },
+        {
+          "name": "duration",
+          "label": "Lasts",
+          "type": "string",
+          "order": 31,
+          "help": "How long it lasts once in force; its end is set then",
+          "doc": "How long the grant lasts once in force, such as 1h; its end is set when it comes into force.",
           "perm_group": "general",
-          "required": true
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "started",
+          "label": "In force since",
+          "type": "datetime",
+          "widget": "readonly",
+          "order": 32,
+          "doc": "When the grant came into force; empty while it waits.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "general"
         },
         {
           "name": "policy",

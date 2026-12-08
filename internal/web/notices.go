@@ -113,7 +113,14 @@ func accessNotices(a pam.Activity, subj pam.Subject, now time.Time) []notice {
 				body += ": " + r
 			}
 			add(ev.TS, key, "denied", "Request denied", body, g.ID)
-		case ev.Action == "suspended":
+		case ev.Action == "waiting":
+			// It waits for another grant under a policy's one at a time
+			// (ADR 0045); its time starts when it comes into force.
+			add(ev.TS, key, "waiting", "Access waiting", fmt.Sprintf("%s waits while another grant is in force; its %s start then", name(g),
+				shortDuration(time.Duration(g.TTL)*time.Second)), g.ID)
+		case ev.Action == "started":
+			add(ev.TS, key, "granted", "Access granted", fmt.Sprintf("%s is open for you now, for %s", name(g), shortDuration(time.Duration(g.TTL)*time.Second)), g.ID)
+		case ev.Action == "suspended": // before ADR 0045
 			add(ev.TS, key, "waiting", "Access waiting", name(g)+" waits while another grant is in force", g.ID)
 		case ev.Action == "paused":
 			// The phone fell below the policy's device step, or its time
@@ -131,9 +138,9 @@ func accessNotices(a pam.Activity, subj pam.Subject, now time.Time) []notice {
 			add(ev.TS, key, "ended", "Access ended", fmt.Sprintf("%s was ended by %s", name(g), ev.Actor), g.ID)
 		}
 	}
-	waiting := pam.Waiting(a.Grants)
 	for _, g := range a.Grants {
-		if g.User != subj.Name || g.State != pam.StateActive || waiting[g.ID] || g.EndsAt.IsZero() {
+		// A grant that waits has no end yet (ADR 0045).
+		if g.User != subj.Name || g.State != pam.StateActive || g.EndsAt.IsZero() {
 			continue
 		}
 		if left := g.EndsAt.Sub(now); left > 0 && left <= noticeEndingSoon {

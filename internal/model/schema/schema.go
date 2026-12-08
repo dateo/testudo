@@ -969,8 +969,10 @@ func OpenAPI() ([]byte, error) {
 	app := func(o map[string]any) map[string]any { o["x-served-by"] = "console"; return tagged(o, "mobile") }
 	device := obj(map[string]any{"id": str, "name": str, "platform": str, "disabled": map[string]any{"type": "boolean"},
 		"current": map[string]any{"type": "boolean", "description": "The device the token belongs to"}}, "id", "name", "platform")
-	grant := map[string]any{"type": "object", "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (one network at a time: another grant is in force) and launch_url for an active brokered session",
+	grant := map[string]any{"type": "object", "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (a policy makes it one at a time with a grant in force, ADR 0045: wait_reason says why, waits_for and waits_for_resource for what; it has no starts_at or ends_at until it comes into force) and launch_url for an active brokered session",
 		"properties": map[string]any{"id": str, "resource_id": str, "resource_name": str, "state": str, "waiting": map[string]any{"type": "boolean"},
+			"wait_reason": str, "waits_for": str, "waits_for_resource": str, "ttl_sec": map[string]any{"type": "integer"},
+			"starts_at": map[string]any{"type": "string", "format": "date-time"},
 			"requested_at": map[string]any{"type": "string", "format": "date-time"}, "ends_at": map[string]any{"type": "string", "format": "date-time"}, "launch_url": str}}
 	paths["/api/v1/me"] = map[string]any{"get": app(op("me", "The caller: name, source, permissions, whether they may request and approve access, their paired phones, the device of the token and their own grants",
 		ok("The caller", obj(map[string]any{"name": str, "user_id": str, "source": str, "permissions": strArr,
@@ -1066,10 +1068,11 @@ func OpenAPI() ([]byte, error) {
 		"alerts": obj(map[string]any{"open": map[string]any{"type": "integer"}, "seen": map[string]any{"type": "integer"},
 			"worst": map[string]any{"type": "string", "description": "warn, error or critical; absent without an open or seen alert"}}, "open", "seen"),
 		"grant_in_force":    obj(map[string]any{"id": str, "resource": str, "ends_at": dt}, "id", "resource"),
-		"waiting_grants":    map[string]any{"type": "integer", "description": "The caller's active grants waiting behind the one in force (ADR 0040)"},
+		"grants_in_force":   map[string]any{"type": "array", "description": "The caller's grants in force, the one that ends first first; grant_in_force is that one (ADR 0045)", "items": obj(map[string]any{"id": str, "resource": str, "ends_at": dt}, "id", "resource")},
+		"waiting_grants":    map[string]any{"type": "integer", "description": "The caller's active grants that wait for another one under a policy's one at a time (ADR 0045)"},
 		"approvals_waiting": map[string]any{"type": "integer", "description": "Requests waiting for the caller's decision; only for approvers"}},
 		"alerts", "waiting_grants")
-	paths["/api/v1/me/status"] = map[string]any{"get": app(op("my_status", "The caller's status for the app's overview and widget: open and seen alerts of the areas they may view with the worst severity, their grant in force and the waiting ones, and requests for an approver",
+	paths["/api/v1/me/status"] = map[string]any{"get": app(op("my_status", "The caller's status for the app's overview and widget: open and seen alerts of the areas they may view with the worst severity, their grants in force and the waiting ones, and requests for an approver",
 		map[string]any{"200": resp("Status", status)}))}
 	paths["/api/v1/me/stream"] = map[string]any{"get": app(op("my_stream", "Server-sent events while the app is open: \"status\" (a my_status object) first and whenever it changes, \"alert\" (an alerts item) for each new alert the caller may see, and \"end\" when the session or device token ends; the app reconnects with a new token",
 		map[string]any{"200": map[string]any{"description": "An event stream", "content": map[string]any{"text/event-stream": map[string]any{"schema": str}}}}))}

@@ -140,9 +140,9 @@ type renderer struct {
 	services      map[string]*model.Service
 	serviceGroups map[string]*model.ServiceGroup
 	zoneIfs       map[string][]string // zone id -> device names
-	// exclusive maps users with a grant in force to an exclusive resource
-	// to it (ADR 0043); filled on first use.
-	exclusive map[string]string
+	// paused maps users with a grant in force to a resource that pauses
+	// standing access to that grant (ADR 0045); filled on first use.
+	paused map[string]*model.AccessGrant
 	// vips are an enabled HA pair's virtual addresses (CIDR): a
 	// reflection leaves out those not on the forward's own interfaces.
 	vips []string
@@ -2115,7 +2115,7 @@ func (r *renderer) access() (out, pre []string) {
 			groups[g.ID] = true
 		}
 		emit(res, func(p *model.WGPeer, member map[string]bool) bool {
-			if !sources[userSource[p.User.ID]] || r.exclusiveHolders()[p.User.ID] != "" {
+			if !sources[userSource[p.User.ID]] || r.standingPaused()[p.User.ID] != nil {
 				return false
 			}
 			allowed := everyone || named[p.User.ID]
@@ -2130,11 +2130,12 @@ func (r *renderer) access() (out, pre []string) {
 	}
 	// Grants: what a request was given, for one user, until it ends. The
 	// grant is removed when it ends; until then it is a rule like any other.
-	// A user holds one at a time (no combinations of networks): only the
-	// grant in force renders, the others wait until it ends.
+	// A user's grants combine (ADR 0045); a grant that waits for another
+	// under a policy's "one at a time" does not render until it comes
+	// into force.
 	grants := effective[*model.AccessGrant](r, model.KindAccessGrant)
 	sort.SliceStable(grants, func(i, j int) bool { return grants[i].ID < grants[j].ID })
-	inForce := model.GrantsInForce(grants)
+	inForce := model.GrantsInForce(grants, effective[*model.AccessPolicy](r, model.KindAccessPolicy))
 	for _, g := range grants {
 		res := resources[g.Resource.ID]
 		if res == nil || !inForce[g.ID] {
@@ -2164,26 +2165,28 @@ func policyIdentities(pol *model.AccessPolicy) []model.ObjRef {
 	return out
 }
 
-// exclusiveHolders are the users whose grant in force opens an exclusive
-// resource (ADR 0043): they have no standing access while it lasts.
-func (r *renderer) exclusiveHolders() map[string]string {
-	if r.exclusive == nil {
+// standingPaused are the users whose grant in force opens a resource that
+// pauses standing access (ADR 0045): they have no standing access while
+// it lasts.
+func (r *renderer) standingPaused() map[string]*model.AccessGrant {
+	if r.paused == nil {
 		resources := map[string]*model.AccessResource{}
 		for _, res := range effective[*model.AccessResource](r, model.KindAccessResource) {
 			resources[res.ID] = res
 		}
-		r.exclusive = model.ExclusiveHolders(effective[*model.AccessGrant](r, model.KindAccessGrant),
+		r.paused = model.StandingPausedBy(effective[*model.AccessGrant](r, model.KindAccessGrant),
+			effective[*model.AccessPolicy](r, model.KindAccessPolicy),
 			func(id string) *model.AccessResource { return resources[id] })
 	}
-	return r.exclusive
+	return r.paused
 }
 
 // standingPeople are the people a policy gives standing access to, as an
 // identity selection, and the identity sources it gives it for (ADR 0043).
-// When every source gets it and nobody holds an exclusive grant, the
+// When every source gets it and nobody's standing access is paused, the
 // selection is the policy's people as they are named; otherwise it is the
 // users of the model the policy names who sign in through one of those
-// sources and hold no exclusive grant. No sources, no people.
+// sources and whose standing access is not paused. No sources, no people.
 func (r *renderer) standingPeople(pol *model.AccessPolicy) ([]model.ObjRef, map[string]bool) {
 	sources := map[string]bool{}
 	for _, src := range model.IdentitySources {
@@ -2191,11 +2194,11 @@ func (r *renderer) standingPeople(pol *model.AccessPolicy) ([]model.ObjRef, map[
 			sources[src] = true
 		}
 	}
-	exclusive := r.exclusiveHolders()
+	paused := r.standingPaused()
 	switch {
 	case len(sources) == 0:
 		return nil, sources
-	case len(sources) == len(model.IdentitySources) && len(exclusive) == 0:
+	case len(sources) == len(model.IdentitySources) && len(paused) == 0:
 		return policyIdentities(pol), sources
 	}
 	users, groups, everyone := pol.Who()
@@ -2212,7 +2215,7 @@ func (r *renderer) standingPeople(pol *model.AccessPolicy) ([]model.ObjRef, map[
 		for _, g := range u.Groups {
 			ok = ok || named[g.ID]
 		}
-		if ok && !u.Disabled && sources[u.Source] && exclusive[u.ID] == "" {
+		if ok && !u.Disabled && sources[u.Source] && paused[u.ID] == nil {
 			out = append(out, model.ObjRef{ID: u.ID})
 		}
 	}
@@ -2247,7 +2250,7 @@ func (r *renderer) accessIdentities() [][]model.ObjRef {
 		}
 	}
 	grants := effective[*model.AccessGrant](r, model.KindAccessGrant)
-	inForce := model.GrantsInForce(grants)
+	inForce := model.GrantsInForce(grants, effective[*model.AccessPolicy](r, model.KindAccessPolicy))
 	for _, g := range grants {
 		if inForce[g.ID] && len(r.grantZones(g)) > 0 {
 			out = append(out, []model.ObjRef{{ID: g.User.ID}})

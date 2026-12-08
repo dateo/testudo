@@ -693,11 +693,19 @@
             "title": "Description",
             "type": "string"
           },
+          "duration": {
+            "description": "How long the grant lasts once in force, such as 1h; its end is set when it comes into force.",
+            "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+            "title": "Lasts",
+            "type": "string",
+            "x-rule": "duration"
+          },
           "ends": {
-            "description": "When the grant ends: its firewall rules are removed and its open connections are cut.",
+            "description": "When the grant ends: its firewall rules are removed and its open connections are cut. Empty while it waits to come into force.",
             "format": "date-time",
             "title": "Ends",
-            "type": "string"
+            "type": "string",
+            "x-required-without": "Duration"
           },
           "id": {
             "description": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
@@ -820,6 +828,13 @@
             "type": "string",
             "x-rule": "scope"
           },
+          "started": {
+            "description": "When the grant came into force; empty while it waits.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "In force since",
+            "type": "string"
+          },
           "updated_at": {
             "description": "When the object last changed; set by the server.",
             "format": "date-time",
@@ -850,7 +865,6 @@
           }
         },
         "required": [
-          "ends",
           "id",
           "name",
           "resource",
@@ -1084,6 +1098,18 @@
                   "description": "who: every signed-in user, besides the users and groups named.",
                   "title": "Every authenticated user",
                   "type": "boolean"
+                },
+                "exclusive_with": {
+                  "description": "grant: resources that are one at a time with this policy's and with each other: a person holds at most one grant in force of them, and a later one waits; its time starts when it comes into force. Empty: grants combine.",
+                  "items": {
+                    "format": "uuid",
+                    "type": "string",
+                    "x-ref": "access_resource"
+                  },
+                  "maxItems": 32,
+                  "title": "One at a time with",
+                  "type": "array",
+                  "x-role": "one_at_a_time_with"
                 },
                 "groups": {
                   "description": "who: groups whose members may ask for the resource.",
@@ -1334,11 +1360,6 @@
             "x-ref": "certificate",
             "x-role": "signs_with"
           },
-          "combinable": {
-            "description": "Off, the default, makes the resource exclusive: while a grant to it is in force, the person's devices reach nothing else through Testudo, no other grant and no standing access; DNS, DHCP and the portal stay. On, standing access stays beside it; one grant in force still applies (ADR 0040).",
-            "title": "May be combined",
-            "type": "boolean"
-          },
           "created_at": {
             "description": "When the object was created; set by the server.",
             "format": "date-time",
@@ -1481,6 +1502,11 @@
             },
             "title": "Overrides",
             "type": "array"
+          },
+          "pauses_standing": {
+            "description": "While a grant to this resource is in force, the person's standing access is paused; their other grants stay.",
+            "title": "Pauses standing access",
+            "type": "boolean"
           },
           "ports": {
             "description": "The ports opened to the target, such as 22 or 8000-8100; empty means all ports of the protocol.",
@@ -50219,7 +50245,7 @@
                     },
                     "grants": {
                       "items": {
-                        "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (one network at a time: another grant is in force) and launch_url for an active brokered session",
+                        "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (a policy makes it one at a time with a grant in force, ADR 0045: wait_reason says why, waits_for and waits_for_resource for what; it has no starts_at or ends_at until it comes into force) and launch_url for an active brokered session",
                         "properties": {
                           "ends_at": {
                             "format": "date-time",
@@ -50241,11 +50267,27 @@
                           "resource_name": {
                             "type": "string"
                           },
+                          "starts_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
                           "state": {
+                            "type": "string"
+                          },
+                          "ttl_sec": {
+                            "type": "integer"
+                          },
+                          "wait_reason": {
                             "type": "string"
                           },
                           "waiting": {
                             "type": "boolean"
+                          },
+                          "waits_for": {
+                            "type": "string"
+                          },
+                          "waits_for_resource": {
+                            "type": "string"
                           }
                         },
                         "type": "object"
@@ -50379,7 +50421,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (one network at a time: another grant is in force) and launch_url for an active brokered session",
+                    "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (a policy makes it one at a time with a grant in force, ADR 0045: wait_reason says why, waits_for and waits_for_resource for what; it has no starts_at or ends_at until it comes into force) and launch_url for an active brokered session",
                     "properties": {
                       "ends_at": {
                         "format": "date-time",
@@ -50401,11 +50443,27 @@
                       "resource_name": {
                         "type": "string"
                       },
+                      "starts_at": {
+                        "format": "date-time",
+                        "type": "string"
+                      },
                       "state": {
+                        "type": "string"
+                      },
+                      "ttl_sec": {
+                        "type": "integer"
+                      },
+                      "wait_reason": {
                         "type": "string"
                       },
                       "waiting": {
                         "type": "boolean"
+                      },
+                      "waits_for": {
+                        "type": "string"
+                      },
+                      "waits_for_resource": {
+                        "type": "string"
                       }
                     },
                     "type": "object"
@@ -50480,7 +50538,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (one network at a time: another grant is in force) and launch_url for an active brokered session",
+                  "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (a policy makes it one at a time with a grant in force, ADR 0045: wait_reason says why, waits_for and waits_for_resource for what; it has no starts_at or ends_at until it comes into force) and launch_url for an active brokered session",
                   "properties": {
                     "ends_at": {
                       "format": "date-time",
@@ -50502,11 +50560,27 @@
                     "resource_name": {
                       "type": "string"
                     },
+                    "starts_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "state": {
+                      "type": "string"
+                    },
+                    "ttl_sec": {
+                      "type": "integer"
+                    },
+                    "wait_reason": {
                       "type": "string"
                     },
                     "waiting": {
                       "type": "boolean"
+                    },
+                    "waits_for": {
+                      "type": "string"
+                    },
+                    "waits_for_resource": {
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -50594,7 +50668,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (one network at a time: another grant is in force) and launch_url for an active brokered session",
+                  "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (a policy makes it one at a time with a grant in force, ADR 0045: wait_reason says why, waits_for and waits_for_resource for what; it has no starts_at or ends_at until it comes into force) and launch_url for an active brokered session",
                   "properties": {
                     "ends_at": {
                       "format": "date-time",
@@ -50616,11 +50690,27 @@
                     "resource_name": {
                       "type": "string"
                     },
+                    "starts_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "state": {
+                      "type": "string"
+                    },
+                    "ttl_sec": {
+                      "type": "integer"
+                    },
+                    "wait_reason": {
                       "type": "string"
                     },
                     "waiting": {
                       "type": "boolean"
+                    },
+                    "waits_for": {
+                      "type": "string"
+                    },
+                    "waits_for_resource": {
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -50742,7 +50832,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (one network at a time: another grant is in force) and launch_url for an active brokered session",
+                  "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (a policy makes it one at a time with a grant in force, ADR 0045: wait_reason says why, waits_for and waits_for_resource for what; it has no starts_at or ends_at until it comes into force) and launch_url for an active brokered session",
                   "properties": {
                     "ends_at": {
                       "format": "date-time",
@@ -50764,11 +50854,27 @@
                     "resource_name": {
                       "type": "string"
                     },
+                    "starts_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "state": {
+                      "type": "string"
+                    },
+                    "ttl_sec": {
+                      "type": "integer"
+                    },
+                    "wait_reason": {
                       "type": "string"
                     },
                     "waiting": {
                       "type": "boolean"
+                    },
+                    "waits_for": {
+                      "type": "string"
+                    },
+                    "waits_for_resource": {
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -51644,8 +51750,31 @@
                       ],
                       "type": "object"
                     },
+                    "grants_in_force": {
+                      "description": "The caller's grants in force, the one that ends first first; grant_in_force is that one (ADR 0045)",
+                      "items": {
+                        "properties": {
+                          "ends_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "resource": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "resource"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "waiting_grants": {
-                      "description": "The caller's active grants waiting behind the one in force (ADR 0040)",
+                      "description": "The caller's active grants that wait for another one under a policy's one at a time (ADR 0045)",
                       "type": "integer"
                     }
                   },
@@ -51660,7 +51789,7 @@
             "description": "Status"
           }
         },
-        "summary": "The caller's status for the app's overview and widget: open and seen alerts of the areas they may view with the worst severity, their grant in force and the waiting ones, and requests for an approver",
+        "summary": "The caller's status for the app's overview and widget: open and seen alerts of the areas they may view with the worst severity, their grants in force and the waiting ones, and requests for an approver",
         "tags": [
           "mobile"
         ],

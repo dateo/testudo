@@ -142,26 +142,81 @@ func TestBackendTLSRules(t *testing.T) {
 	}
 }
 
-// A user holds one grant at a time: the newest is in force, the others
-// wait; another user's grant is not touched.
-func TestGrantsInForce(t *testing.T) {
+// Grants combine by default: a person's grants to different resources
+// are all in force (ADR 0045).
+func TestGrantsInForceTogether(t *testing.T) {
 	at := func(m int) time.Time { return time.Date(2026, 12, 5, 10, m, 0, 0, time.UTC) }
-	g := func(id, user string, made time.Time) *AccessGrant {
-		return &AccessGrant{Meta: Meta{ID: id, CreatedAt: made}, User: Ref[User]{ID: user}}
+	ends := at(60)
+	g := func(id, user, res string, made time.Time) *AccessGrant {
+		return &AccessGrant{Meta: Meta{ID: id, CreatedAt: made}, User: Ref[User]{ID: user}, Resource: Ref[AccessResource]{ID: res}, Ends: &ends}
 	}
-	netA, netB := g("b-net-a", "ana", at(5)), g("a-net-b", "ana", at(1))
-	ssh := g("c-ssh", "ana", at(3))
-	tie1, tie2 := g("t1", "tom", at(2)), g("t2", "tom", at(2))
-	bob := g("x-bob", "bob", at(0))
-	got := GrantsInForce([]*AccessGrant{netB, ssh, netA, tie1, tie2, bob})
-	want := map[string]bool{"b-net-a": true, "a-net-b": false, "c-ssh": false, "t2": true, "t1": false, "x-bob": true}
-	for id, w := range want {
-		if got[id] != w {
-			t.Errorf("%s in force: %v, want %v", id, got[id], w)
+	got := GrantsInForce([]*AccessGrant{g("g1", "ana", "web1", at(1)), g("g2", "ana", "db", at(2)), g("g3", "bob", "web1", at(0))}, nil)
+	for _, id := range []string{"g1", "g2", "g3"} {
+		if !got[id] {
+			t.Errorf("%s waits; grants combine", id)
 		}
 	}
-	// When the newest ends and is removed, the one before it is back.
-	if !GrantsInForce([]*AccessGrant{netB, ssh})["c-ssh"] {
-		t.Error("the grant before the newest is not back in force")
+}
+
+// A policy that makes resources one at a time: of a person's grants to
+// them, the one in force first holds and a later one waits for it, with
+// no end until it comes into force; a started grant holds over an older
+// waiting one; other people and other resources are not touched.
+func TestGrantsOneAtATime(t *testing.T) {
+	at := func(m int) time.Time { return time.Date(2026, 12, 5, 10, m, 0, 0, time.UTC) }
+	pol := &AccessPolicy{Meta: Meta{ID: "p", Name: "web-one-at-a-time"}, Resource: Ref[AccessResource]{ID: "A"},
+		Steps: []AccessStep{{Type: StepWho, Everyone: true}, {Type: StepGrant, MaxDuration: "1h", ExclusiveWith: []Ref[AccessResource]{{ID: "B"}, {ID: "C"}}}}}
+	started := func(id, user, res string, m int) *AccessGrant {
+		s, e := at(m), at(m+60)
+		return &AccessGrant{Meta: Meta{ID: id, CreatedAt: s}, User: Ref[User]{ID: user}, Resource: Ref[AccessResource]{ID: res}, Started: &s, Ends: &e, Duration: "1h"}
+	}
+	waiting := func(id, user, res string, m int) *AccessGrant {
+		return &AccessGrant{Meta: Meta{ID: id, CreatedAt: at(m)}, User: Ref[User]{ID: user}, Resource: Ref[AccessResource]{ID: res}, Duration: "1h"}
+	}
+	a := started("a", "ana", "A", 10)
+	b := waiting("b", "ana", "B", 5) // made earlier, but A came into force first
+	c := waiting("c", "ana", "C", 12)
+	d := started("d", "ana", "D", 11) // not in the set
+	bobB := started("bob-b", "bob", "B", 1)
+	all := []*AccessGrant{a, b, c, d, bobB}
+	waits := GrantsWaiting(all, []*AccessPolicy{pol})
+	if w := waits["b"]; w.For != "a" || w.Policy != "web-one-at-a-time" {
+		t.Errorf("b waits %+v, want for a under web-one-at-a-time", w)
+	}
+	if w := waits["c"]; w.For != "a" {
+		t.Errorf("c waits %+v, want for a", w)
+	}
+	for _, id := range []string{"a", "d", "bob-b"} {
+		if _, ok := waits[id]; ok {
+			t.Errorf("%s waits", id)
+		}
+	}
+	// A ends and is removed: B, the older of the two waiting, comes into
+	// force; C waits for B now.
+	waits = GrantsWaiting([]*AccessGrant{b, c, d, bobB}, []*AccessPolicy{pol})
+	if _, ok := waits["b"]; ok || waits["c"].For != "b" {
+		t.Errorf("after A: %+v, want b in force and c waiting for it", waits)
+	}
+	// Its clock starts when it comes into force, not when it was made.
+	if b.Ends != nil || b.Length() != time.Hour {
+		t.Errorf("waiting grant: ends %v, lasts %v", b.Ends, b.Length())
+	}
+	// Without the policy everything is in force.
+	if w := GrantsWaiting(all, nil); len(w) != 0 {
+		t.Errorf("no policy, yet waiting: %+v", w)
+	}
+}
+
+// A resource that pauses standing access does so for the holder of a
+// grant in force only.
+func TestStandingPausedBy(t *testing.T) {
+	ends := time.Now().Add(time.Hour)
+	res := map[string]*AccessResource{"A": {Meta: Meta{ID: "A"}, PausesStanding: true}, "B": {Meta: Meta{ID: "B"}}}
+	g := func(id, user, r string) *AccessGrant {
+		return &AccessGrant{Meta: Meta{ID: id}, User: Ref[User]{ID: user}, Resource: Ref[AccessResource]{ID: r}, Ends: &ends}
+	}
+	got := StandingPausedBy([]*AccessGrant{g("g1", "ana", "A"), g("g2", "bob", "B")}, nil, func(id string) *AccessResource { return res[id] })
+	if got["ana"] == nil || got["ana"].ID != "g1" || got["bob"] != nil {
+		t.Errorf("paused: %+v", got)
 	}
 }

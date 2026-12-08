@@ -46,12 +46,10 @@ zones.[^pam] Where: Policy ›
 4. On expiry or revocation the grant object is deleted, its rules go, and
    the live connections it allowed are killed.
 
-A person has **one grant in force at a time**: every resource counts as
-a network of its own, and privileged access never combines networks.
-When a second grant becomes active, the first one waits (its rules stop,
-its connections and brokered session end) until the second one ends.
-Then the first one is back, if its own time has not run out. See
-[One resource at a time](../user/privileged-access.md#one-resource-at-a-time).
+A person's grants are all in force at once. A policy can make resources
+one at a time (the grant step's **One at a time with**): then a later
+grant waits until the one in force ends, and its time starts only then.
+See [Several grants at once](../user/privileged-access.md#several-grants-at-once).
 
 ## Break-glass
 

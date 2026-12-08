@@ -16,7 +16,8 @@ import (
 // TestOverviewAccessFigures: the dashboard's zero-trust card counts the
 // access manager's open requests the caller (an approver) may decide,
 // which are not model grants yet, and only the grants in force as
-// active, not one that waits behind another (#143).
+// active, not one that waits for another under a policy that makes the
+// two resources one at a time (#143, ADR 0045).
 func TestOverviewAccessFigures(t *testing.T) {
 	s, alice := mobileServer(t)
 	ctx := context.Background()
@@ -28,14 +29,17 @@ func TestOverviewAccessFigures(t *testing.T) {
 	for _, e := range []model.Entity{
 		&model.AccessResource{Meta: m(30, "web1"), Type: "network", Target: "10.50.0.30", Protocol: "tcp", Ports: "80"},
 		&model.AccessResource{Meta: m(31, "git"), Type: "network", Target: "10.50.0.31", Protocol: "tcp", Ports: "22"},
+		&model.AccessPolicy{Meta: m(40, "git-alone"), Resource: model.Ref[model.AccessResource]{ID: id(31)}, Steps: []model.AccessStep{
+			{Type: model.StepWho, Everyone: true}, {Type: model.StepApproval},
+			{Type: model.StepGrant, MaxDuration: "1h", ExclusiveWith: []model.Ref[model.AccessResource]{{ID: id(30)}}}}},
 		&model.AccessGrant{Meta: m(50, "alice-web1"), Resource: model.Ref[model.AccessResource]{ID: id(30)}, User: me, Ends: &ends, ApprovedBy: "bob"},
 	} {
 		if _, err := st.Create(ctx, "test", e); err != nil {
 			t.Fatalf("create %s: %v", e.GetMeta().Name, err)
 		}
 	}
-	time.Sleep(10 * time.Millisecond) // the newer grant is made later
-	if _, err := st.Create(ctx, "test", &model.AccessGrant{Meta: m(51, "alice-git"), Resource: model.Ref[model.AccessResource]{ID: id(31)}, User: me, Ends: &ends, ApprovedBy: "bob"}); err != nil {
+	time.Sleep(10 * time.Millisecond) // the git grant is made later and waits
+	if _, err := st.Create(ctx, "test", &model.AccessGrant{Meta: m(51, "alice-git"), Resource: model.Ref[model.AccessResource]{ID: id(31)}, User: me, Duration: "1h", ApprovedBy: "bob"}); err != nil {
 		t.Fatal(err)
 	}
 

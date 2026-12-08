@@ -1279,7 +1279,11 @@ func (o *ovCtx) areaSources(src overview.Sources) {
 				live = append(live, g)
 			}
 		}
-		inForce := model.GrantsInForce(live)
+		var policies []*model.AccessPolicy
+		for _, e := range o.list(model.KindAccessPolicy) {
+			policies = append(policies, e.(*model.AccessPolicy))
+		}
+		inForce := model.GrantsInForce(live, policies)
 		for _, g := range live {
 			if !inForce[g.ID] {
 				continue

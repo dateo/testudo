@@ -10,7 +10,9 @@ generated: { by: docs-agent/1, at: 2026-12-05T23:00:00Z }
 
 # ADR: privileged access, one resource at a time
 
-Status: **accepted 2026-12-05**. It builds on the just-in-time grants of
+Status: **superseded 2026-12-08** by
+[ADR 0045](0045-grants-in-force-together.md): grants combine, and one at a
+time is a policy's choice. Accepted 2026-12-05. It builds on the just-in-time grants of
 [privileged access](../user/privileged-access.md) and on
 [ADR 0036](0036-access-by-name.md).
 

@@ -136,8 +136,8 @@ func (s *Server) handlePAM(w http.ResponseWriter, r *http.Request) {
 		"now":         time.Now().Format(time.RFC3339),
 		"launch_urls": launch,
 		"decidable":   decide,
-		// Active grants that wait behind a newer one of their user.
-		"waiting":    pam.Waiting(ov.Grants),
+		// Active grants that wait for another one, with why (ADR 0045).
+		"waiting":    m.Waiting(ov.Grants),
 		"ssh_ca_key": caPub,
 		"ssh_ca_fp":  caFP,
 		// The host CA (ADR 0036, DA6): what clients trust for the ssh

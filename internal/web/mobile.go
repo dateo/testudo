@@ -479,12 +479,21 @@ func (s *Server) handleMeV1(w http.ResponseWriter, r *http.Request) {
 	writeJSONResp(w, out)
 }
 
-// grantView is a grant with what the caller can do with it now.
+// grantView is a grant with what the caller can do with it now. A grant
+// that waits for another one (ADR 0045) says why and for what, and has no
+// start or end yet: its time starts when it comes into force.
 type grantView struct {
 	storage.PAMGrant
-	Resource  string `json:"resource_name"`
-	Waiting   bool   `json:"waiting,omitempty"`
-	LaunchURL string `json:"launch_url,omitempty"`
+	Resource string `json:"resource_name"`
+	Waiting  bool   `json:"waiting,omitempty"`
+	// WaitReason says why it waits; WaitsFor is the grant in its way
+	// and WaitsForResource that grant's resource.
+	WaitReason       string     `json:"wait_reason,omitempty"`
+	WaitsFor         string     `json:"waits_for,omitempty"`
+	WaitsForResource string     `json:"waits_for_resource,omitempty"`
+	StartsAt         *time.Time `json:"starts_at,omitempty"`
+	EndsAt           *time.Time `json:"ends_at,omitempty"`
+	LaunchURL        string     `json:"launch_url,omitempty"`
 }
 
 // myGrants are the caller's own grants, newest first.
@@ -499,12 +508,25 @@ func (s *Server) myGrants(r *http.Request, m *pam.Manager) []grantView {
 	for _, res := range ov.Resources {
 		names[res.ID] = res.Name
 	}
-	waiting := pam.Waiting(ov.Grants)
+	waiting := m.Waiting(ov.Grants)
+	byID := map[string]storage.PAMGrant{}
+	for _, g := range ov.Grants {
+		byID[g.ID] = g
+	}
 	for _, g := range ov.Grants {
 		if g.User != subj.Name {
 			continue
 		}
-		v := grantView{PAMGrant: g, Resource: names[g.ResourceID], Waiting: waiting[g.ID]}
+		v := grantView{PAMGrant: g, Resource: names[g.ResourceID]}
+		if w, ok := waiting[g.ID]; ok {
+			other := names[byID[w.For].ResourceID]
+			v.Waiting, v.WaitsFor, v.WaitsForResource = true, w.For, other
+			v.WaitReason = fmt.Sprintf("Waits while %s is in force: %s lets you hold one of them at a time. Its time starts when it comes into force.", other, w.Policy)
+		}
+		if !g.StartsAt.IsZero() {
+			start, ends := g.StartsAt.UTC(), g.EndsAt.UTC()
+			v.StartsAt, v.EndsAt = &start, &ends
+		}
 		// Recorded flows and the capture are the approvers' business.
 		v.PeerIPs, v.CaptureID, v.BrokerRef = nil, "", ""
 		if g.State == pam.StateActive && !v.Waiting {

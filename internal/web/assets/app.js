@@ -1447,6 +1447,9 @@
     renderAccess(d);
   }
   function fmtWindow(g) {
+    // A grant that waits has no end yet: its time starts when it comes
+    // into force (ADR 0045).
+    if (g.state === 'active' && (!g.ends_at || g.ends_at === '0001-01-01T00:00:00Z')) return (g.ttl_sec / 60) + ' min once in force';
     if (g.state === 'active') {
       const left = Math.max(0, Math.round((new Date(g.ends_at) - Date.now()) / 60000));
       return 'until ' + new Date(g.ends_at).toLocaleTimeString() + ' (' + left + ' min left)';
@@ -1457,6 +1460,12 @@
   }
   function renderAccess(d) {
     const ov = d.overview || {};
+    // waitText says why a grant waits: the grant in its way and the policy.
+    const waitText = g => {
+      const w = (d.waiting || {})[g.id] || {}, other = (ov.grants || []).find(x => x.id === w.for);
+      const what = other ? ((resById[other.resource_id] || {}).name || other.resource_id) : 'another grant of ' + g.user;
+      return 'waiting while ' + what + ' is in force (one at a time' + (w.policy ? ' under ' + w.policy : '') + '); its time starts then';
+    };
     const resById = {};
     (ov.resources || []).forEach(r => { resById[r.id] = r; });
     const summary = document.getElementById('pam-summary');
@@ -1496,8 +1505,8 @@
       span.className = 'row-actions';
       // The server says which requests the caller may decide (never their own).
       if (g.state === 'pending' && (d.decidable || {})[g.id]) span.append(act('Approve', 'pam-approve', g.id, 'btn-primary'), act('Deny', 'pam-deny', g.id));
-      // One network at a time: a grant waiting behind a newer one of the
-      // user opens nothing until that one ends.
+      // A grant that waits for another one under a policy's one at a time
+      // (ADR 0045) opens nothing until that one ends.
       const waiting = !!(d.waiting || {})[g.id];
       if (g.state === 'active' && mine && !waiting) {
         const url = (d.launch_urls || {})[g.id];
@@ -1516,12 +1525,11 @@
         { key: 'id', label: 'Grant', type: 'exact', mono: true, text: g => g.id.replace('grant-', '') + (g.break_glass ? ' break-glass' : '') + (g.ticket ? ' ' + g.ticket : '') },
         { key: 'user', label: 'User', type: 'exact' },
         { key: 'resource', label: 'Resource', type: 'exact', value: g => (resById[g.resource_id] || {}).name || g.resource_id },
-        // A grant waiting behind a newer one of its user (one network at a
-        // time) says so.
+        // A grant that waits says for which grant and under which policy.
         { key: 'state', label: 'State', type: 'exact', value: g => ((d.waiting || {})[g.id] ? 'waiting' : g.state),
           sortValue: g => ({ pending: 0, active: 1, waiting: 2 })[(d.waiting || {})[g.id] ? 'waiting' : g.state] ?? 3,
           cell: g => (d.waiting || {})[g.id]
-            ? stateCell('waiting: another grant of ' + g.user + ' is in use (one network at a time)', 'warn')
+            ? stateCell(waitText(g), 'warn')
             : stateCell(g.state + (g.end_reason ? ': ' + g.end_reason : ''), g.state === 'active' ? 'on' : g.state === 'pending' ? 'warn' : '') },
         { key: 'window', label: 'Window', value: g => fmtWindow(g) },
         { key: 'approved_by', label: 'Approved by', type: 'exact' },
