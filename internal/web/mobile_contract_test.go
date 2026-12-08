@@ -143,3 +143,101 @@ func bearerRaw(method, path, tok, body string) *http.Request {
 	r.Header.Set("Authorization", "Bearer "+tok)
 	return r
 }
+
+// TestOpenAPIGrantSchemaMatchesAnswer: the grant schema of openapi.json
+// has every field a real grant of the app's routes carries, with its type,
+// for a denied grant with its decider and reason; what the approvers keep
+// to themselves stays out of both (#147).
+func TestOpenAPIGrantSchemaMatchesAnswer(t *testing.T) {
+	var doc struct {
+		Paths map[string]map[string]json.RawMessage `json:"paths"`
+	}
+	var op struct {
+		Responses map[string]struct {
+			Content map[string]struct {
+				Schema struct {
+					Items struct {
+						Properties map[string]struct{ Type, Format string } `json:"properties"`
+					} `json:"items"`
+				} `json:"schema"`
+			} `json:"content"`
+		} `json:"responses"`
+	}
+	if err := json.Unmarshal(schema.OpenAPIJSON, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(doc.Paths["/api/v1/me/access/grants"]["get"], &op); err != nil {
+		t.Fatal(err)
+	}
+	props := op.Responses["200"].Content["application/json"].Schema.Items.Properties
+	for _, k := range []string{"end_reason", "approved_by", "decided_at", "ended_at"} {
+		if _, ok := props[k]; !ok {
+			t.Errorf("the grant schema has no %s", k)
+		}
+	}
+	for _, k := range []string{"peer_ips", "capture_id", "broker_ref"} {
+		if _, ok := props[k]; ok {
+			t.Errorf("the grant schema has %s", k)
+		}
+	}
+
+	s, _ := mobileServer(t)
+	_, tok := pairedPhone(t, s, "alice-phone")
+	db, err := storage.Open(t.TempDir() + "/pam.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	f := accessFakes{res: storage.PAMResource{ID: "db1", Name: "prod-db", Kind: "host", CIDR: "10.0.0.5/32", Proto: "tcp"}}
+	s.testPAM = pam.New(db, f, f, f, nil, pam.Options{Device: "wg0"})
+	now := time.Now().UTC().Truncate(time.Second)
+	if err := db.UpsertPAMGrant(context.Background(), storage.PAMGrant{ID: "g-denied", User: "alice", ResourceID: "db1", State: pam.StateDenied,
+		Justification: "mine", TTL: 600, RequestedAt: now.Add(-time.Minute), ApprovedBy: "bob", DecidedAt: now, EndedAt: now, EndReason: "not now",
+		PeerIPs: []string{"10.8.0.9/32"}, CaptureID: "cap-1", BrokerRef: "conn-1"}); err != nil {
+		t.Fatal(err)
+	}
+	var grants []map[string]any
+	if c := do(t, s, bearer("GET", "/api/v1/me/access/grants", tok), &grants); c != 200 || len(grants) != 1 {
+		t.Fatalf("grants: %d %v", c, grants)
+	}
+	g := grants[0]
+	if g["end_reason"] != "not now" || g["approved_by"] != "bob" {
+		t.Fatalf("the denied grant: %v", g)
+	}
+	for _, k := range []string{"id", "resource_id", "resource_name", "state", "requested_at", "end_reason", "approved_by", "decided_at", "ended_at"} {
+		if _, ok := g[k]; !ok {
+			t.Errorf("the answer has no %s", k)
+		}
+	}
+	for k, v := range g {
+		p, described := props[k]
+		if !described {
+			// Fields of /api/pam the app does not read: harmless, but a
+			// secret of the approvers would be a leak.
+			if k == "peer_ips" || k == "capture_id" || k == "broker_ref" {
+				if v != nil && v != "" {
+					t.Errorf("the answer carries %s: %v", k, v)
+				}
+			}
+			continue
+		}
+		switch p.Type {
+		case "string":
+			str, ok := v.(string)
+			if !ok {
+				t.Errorf("%s: %T, the schema says string", k, v)
+			} else if p.Format == "date-time" {
+				if _, err := time.Parse(time.RFC3339, str); err != nil {
+					t.Errorf("%s: %q is no date-time", k, str)
+				}
+			}
+		case "boolean":
+			if _, ok := v.(bool); !ok {
+				t.Errorf("%s: %T, the schema says boolean", k, v)
+			}
+		}
+	}
+	if decided, _ := time.Parse(time.RFC3339, g["decided_at"].(string)); !decided.Equal(now) {
+		t.Errorf("decided_at: %v, want %v", g["decided_at"], now)
+	}
+}

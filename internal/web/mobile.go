@@ -531,12 +531,16 @@ type grantView struct {
 	Waiting  bool   `json:"waiting,omitempty"`
 	// WaitReason says why it waits; WaitsFor is the grant in its way
 	// and WaitsForResource that grant's resource.
-	WaitReason       string     `json:"wait_reason,omitempty"`
-	WaitsFor         string     `json:"waits_for,omitempty"`
-	WaitsForResource string     `json:"waits_for_resource,omitempty"`
-	StartsAt         *time.Time `json:"starts_at,omitempty"`
-	EndsAt           *time.Time `json:"ends_at,omitempty"`
-	LaunchURL        string     `json:"launch_url,omitempty"`
+	WaitReason       string `json:"wait_reason,omitempty"`
+	WaitsFor         string `json:"waits_for,omitempty"`
+	WaitsForResource string `json:"waits_for_resource,omitempty"`
+	LaunchURL        string `json:"launch_url,omitempty"`
+	// Shadow the grant's own times: absent until the grant starts, is
+	// decided or ends, not the zero time.
+	StartsAt  *time.Time `json:"starts_at,omitempty"`
+	EndsAt    *time.Time `json:"ends_at,omitempty"`
+	DecidedAt *time.Time `json:"decided_at,omitempty"`
+	EndedAt   *time.Time `json:"ended_at,omitempty"`
 }
 
 // myGrants are the caller's own grants, newest first.
@@ -579,7 +583,7 @@ func grantContextOf(m *pam.Manager, ov pam.Overview) grantContext {
 // viewGrant is a grant as the app's routes answer it; the launch URL is
 // only ever the requester's.
 func viewGrant(m *pam.Manager, subj pam.Subject, g storage.PAMGrant, gc grantContext) grantView {
-	v := grantView{PAMGrant: g, Resource: gc.names[g.ResourceID]}
+	v := grantView{PAMGrant: g, Resource: gc.names[g.ResourceID], DecidedAt: timeOrNil(g.DecidedAt), EndedAt: timeOrNil(g.EndedAt)}
 	if w, ok := gc.waiting[g.ID]; ok {
 		other := gc.names[gc.byID[w.For].ResourceID]
 		v.Waiting, v.WaitsFor, v.WaitsForResource = true, w.For, other
@@ -595,6 +599,13 @@ func viewGrant(m *pam.Manager, subj pam.Subject, g storage.PAMGrant, gc grantCon
 		v.LaunchURL = m.LaunchURL(g)
 	}
 	return v
+}
+
+func timeOrNil(t time.Time) *time.Time {
+	if t.IsZero() {
+		return nil
+	}
+	return &t
 }
 
 // writeGrantView answers a grant the caller just changed, as the grant

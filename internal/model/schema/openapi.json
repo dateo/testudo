@@ -50325,6 +50325,24 @@
                       "items": {
                         "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (a policy makes it one at a time with a grant in force, ADR 0045: wait_reason says why, waits_for and waits_for_resource for what; it has no starts_at or ends_at until it comes into force) and launch_url for an active brokered session",
                         "properties": {
+                          "approved_by": {
+                            "description": "Who decided the request (approved or denied it): a user name, or policy:<name> for a grant no approver had to decide",
+                            "type": "string"
+                          },
+                          "decided_at": {
+                            "description": "When the request was decided; absent while it waits",
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "end_reason": {
+                            "description": "Why the grant ended or was denied: the decider's reason, or what ended it (expired, withdrawn, …)",
+                            "type": "string"
+                          },
+                          "ended_at": {
+                            "description": "When the grant ended; absent while it has not",
+                            "format": "date-time",
+                            "type": "string"
+                          },
                           "ends_at": {
                             "format": "date-time",
                             "type": "string"
@@ -50541,6 +50559,24 @@
                   "items": {
                     "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (a policy makes it one at a time with a grant in force, ADR 0045: wait_reason says why, waits_for and waits_for_resource for what; it has no starts_at or ends_at until it comes into force) and launch_url for an active brokered session",
                     "properties": {
+                      "approved_by": {
+                        "description": "Who decided the request (approved or denied it): a user name, or policy:<name> for a grant no approver had to decide",
+                        "type": "string"
+                      },
+                      "decided_at": {
+                        "description": "When the request was decided; absent while it waits",
+                        "format": "date-time",
+                        "type": "string"
+                      },
+                      "end_reason": {
+                        "description": "Why the grant ended or was denied: the decider's reason, or what ended it (expired, withdrawn, …)",
+                        "type": "string"
+                      },
+                      "ended_at": {
+                        "description": "When the grant ended; absent while it has not",
+                        "format": "date-time",
+                        "type": "string"
+                      },
                       "ends_at": {
                         "format": "date-time",
                         "type": "string"
@@ -50673,6 +50709,24 @@
                 "schema": {
                   "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (a policy makes it one at a time with a grant in force, ADR 0045: wait_reason says why, waits_for and waits_for_resource for what; it has no starts_at or ends_at until it comes into force) and launch_url for an active brokered session",
                   "properties": {
+                    "approved_by": {
+                      "description": "Who decided the request (approved or denied it): a user name, or policy:<name> for a grant no approver had to decide",
+                      "type": "string"
+                    },
+                    "decided_at": {
+                      "description": "When the request was decided; absent while it waits",
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "end_reason": {
+                      "description": "Why the grant ended or was denied: the decider's reason, or what ended it (expired, withdrawn, …)",
+                      "type": "string"
+                    },
+                    "ended_at": {
+                      "description": "When the grant ended; absent while it has not",
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "ends_at": {
                       "format": "date-time",
                       "type": "string"
@@ -50827,6 +50881,24 @@
                 "schema": {
                   "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (a policy makes it one at a time with a grant in force, ADR 0045: wait_reason says why, waits_for and waits_for_resource for what; it has no starts_at or ends_at until it comes into force) and launch_url for an active brokered session",
                   "properties": {
+                    "approved_by": {
+                      "description": "Who decided the request (approved or denied it): a user name, or policy:<name> for a grant no approver had to decide",
+                      "type": "string"
+                    },
+                    "decided_at": {
+                      "description": "When the request was decided; absent while it waits",
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "end_reason": {
+                      "description": "Why the grant ended or was denied: the decider's reason, or what ended it (expired, withdrawn, …)",
+                      "type": "string"
+                    },
+                    "ended_at": {
+                      "description": "When the grant ended; absent while it has not",
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "ends_at": {
                       "format": "date-time",
                       "type": "string"
@@ -51061,6 +51133,24 @@
                 "schema": {
                   "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (a policy makes it one at a time with a grant in force, ADR 0045: wait_reason says why, waits_for and waits_for_resource for what; it has no starts_at or ends_at until it comes into force) and launch_url for an active brokered session",
                   "properties": {
+                    "approved_by": {
+                      "description": "Who decided the request (approved or denied it): a user name, or policy:<name> for a grant no approver had to decide",
+                      "type": "string"
+                    },
+                    "decided_at": {
+                      "description": "When the request was decided; absent while it waits",
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "end_reason": {
+                      "description": "Why the grant ended or was denied: the decider's reason, or what ended it (expired, withdrawn, …)",
+                      "type": "string"
+                    },
+                    "ended_at": {
+                      "description": "When the grant ended; absent while it has not",
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "ends_at": {
                       "format": "date-time",
                       "type": "string"

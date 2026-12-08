@@ -982,8 +982,12 @@ func OpenAPI() ([]byte, error) {
 	grant := map[string]any{"type": "object", "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (a policy makes it one at a time with a grant in force, ADR 0045: wait_reason says why, waits_for and waits_for_resource for what; it has no starts_at or ends_at until it comes into force) and launch_url for an active brokered session",
 		"properties": map[string]any{"id": str, "resource_id": str, "resource_name": str, "state": str, "waiting": map[string]any{"type": "boolean"},
 			"wait_reason": str, "waits_for": str, "waits_for_resource": str, "ttl_sec": map[string]any{"type": "integer"},
-			"starts_at": map[string]any{"type": "string", "format": "date-time"},
-			"requested_at": map[string]any{"type": "string", "format": "date-time"}, "ends_at": map[string]any{"type": "string", "format": "date-time"}, "launch_url": str}}
+			"starts_at":    map[string]any{"type": "string", "format": "date-time"},
+			"requested_at": map[string]any{"type": "string", "format": "date-time"}, "ends_at": map[string]any{"type": "string", "format": "date-time"}, "launch_url": str,
+			"end_reason":  map[string]any{"type": "string", "description": "Why the grant ended or was denied: the decider's reason, or what ended it (expired, withdrawn, …)"},
+			"approved_by": map[string]any{"type": "string", "description": "Who decided the request (approved or denied it): a user name, or policy:<name> for a grant no approver had to decide"},
+			"decided_at":  map[string]any{"type": "string", "format": "date-time", "description": "When the request was decided; absent while it waits"},
+			"ended_at":    map[string]any{"type": "string", "format": "date-time", "description": "When the grant ended; absent while it has not"}}}
 	paths["/api/v1/me"] = map[string]any{"get": app(op("me", "The caller: name, source, permissions, whether they may request and approve access, their paired phones, the device of the token and their own grants",
 		ok("The caller", obj(map[string]any{"name": str, "user_id": str, "source": str, "permissions": strArr,
 			"can_request": map[string]any{"type": "boolean"}, "can_approve": map[string]any{"type": "boolean"}, "device": str,
