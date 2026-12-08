@@ -66,7 +66,11 @@ Default-deny is a field of the firewall policy object.
   tracking does not pick up TCP connections it did not see begin
   (`nf_conntrack_tcp_loose=0`, set back when no rule uses it): connections
   a node takes over without their state (a failover without conntrackd's
-  sync) are dropped and have to start again.
+  sync) are dropped and have to start again. So that this spares the
+  sessions already open when the first policy arrives (the operator's SSH
+  during setup), a node without a firewall policy still loads a table: it
+  filters nothing, but its one `ct state` rule has the kernel track every
+  connection from Testudo's start.
 * **Protected ports are not stored.** SSH (22) and the Web UI's port are
   always accepted on the input chain, so default-deny can never cut the
   operator's own session; on a cluster member also the ports of
