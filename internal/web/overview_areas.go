@@ -1269,15 +1269,24 @@ func (o *ovCtx) areaSources(src overview.Sources) {
 	// Grants in force are objects of the model; requests are not: they wait
 	// in the access manager, and the caller sees those they may decide,
 	// as the Access tab and the approver's phone do.
+	// A grant that waits behind another one is not in force (#143).
 	grants := func() (active, breakglass []*model.AccessGrant) {
 		now := time.Now()
+		var live []*model.AccessGrant
 		for _, e := range o.list(model.KindAccessGrant) {
 			g := e.(*model.AccessGrant)
 			if g.Ends == nil || g.Ends.After(now) {
-				active = append(active, g)
-				if g.BreakGlass {
-					breakglass = append(breakglass, g)
-				}
+				live = append(live, g)
+			}
+		}
+		inForce := model.GrantsInForce(live)
+		for _, g := range live {
+			if !inForce[g.ID] {
+				continue
+			}
+			active = append(active, g)
+			if g.BreakGlass {
+				breakglass = append(breakglass, g)
 			}
 		}
 		return
