@@ -213,6 +213,10 @@ type Engine struct {
 	// (a failed start, convergence or rollback); cleared by its next apply.
 	stageErr map[string]StageFailure
 	timer    *time.Timer
+	// committedAt and answeredAt are when the pending change was committed
+	// here and when its client was answered (Answered); zero when not
+	// known. The rollback's log line names them.
+	committedAt, answeredAt time.Time
 
 	// Cluster membership (see cluster.go). applied is the model index this
 	// member last put into effect, failed the one it last failed at.
@@ -514,6 +518,7 @@ func (e *Engine) Apply(ctx context.Context, actor, note string, ops []confstore.
 		// everyone once the canary is healthy (Sync), and takes it back if
 		// the canary fails (leadLocked) or nobody confirms in time.
 		e.pending, e.prev, e.touched = &p, prev, nil
+		e.committedAt, e.answeredAt = time.Now(), time.Time{}
 		e.timer = time.AfterFunc(time.Until(deadline), func() {
 			e.mu.Lock()
 			defer e.mu.Unlock()
@@ -532,6 +537,7 @@ func (e *Engine) Apply(ctx context.Context, actor, note string, ops []confstore.
 		touched[st.Name()] = e.changes(st.Name(), prev[st.Name()], arts[st.Name()])
 	}
 	e.pending, e.prev, e.touched = &p, prev, touched
+	e.committedAt, e.answeredAt = time.Now(), time.Time{}
 
 	fail := func(stage, phase string, cause error) (Pending, error) {
 		rbErr := e.rollbackLocked(ctx, SystemActor, fmt.Sprintf("%s failed in stage %s: %v", phase, stage, cause))
@@ -561,6 +567,13 @@ func (e *Engine) Apply(ctx context.Context, actor, note string, ops []confstore.
 		}
 	}
 
+	if e.cluster == nil {
+		// The window starts now that the change is in effect and its
+		// answer can go out: the time the stages took to apply is not
+		// taken from the client that has to confirm it (#124). A
+		// cluster's deadline travels in the record's log entry.
+		p.Deadline = time.Now().Add(e.window).UTC()
+	}
 	if c := e.cluster; c != nil {
 		// This member was the canary and is healthy: the others follow.
 		e.applied, e.failed = p.Index, 0
@@ -570,7 +583,7 @@ func (e *Engine) Apply(ctx context.Context, actor, note string, ops []confstore.
 			return Pending{}, errors.Join(err, rbErr)
 		}
 	}
-	e.timer = time.AfterFunc(time.Until(deadline), func() {
+	e.timer = time.AfterFunc(time.Until(p.Deadline), func() {
 		e.mu.Lock()
 		defer e.mu.Unlock()
 		// The timer may fire while Confirm holds the lock.
@@ -580,6 +593,31 @@ func (e *Engine) Apply(ctx context.Context, actor, note string, ops []confstore.
 	})
 	e.notify(Notice{Event: "applied", Index: p.Index, Actor: actor})
 	return p, nil
+}
+
+// Answered records that the client that made change index was answered
+// that it is pending. A rollback names when, so a change nobody confirmed
+// can be told from one whose answer never reached its client.
+func (e *Engine) Answered(index int64) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.pending != nil && e.pending.Index == index {
+		e.answeredAt = time.Now()
+	}
+}
+
+// logRollback says in the journal why a pending change goes, and when its
+// client was told it waited for confirmation.
+func (e *Engine) logRollback(p Pending, reason string) {
+	since, answered := "unknown", "whether its answer was written is not known"
+	if !e.committedAt.IsZero() {
+		since, answered = e.committedAt.UTC().Format(time.RFC3339Nano), "its answer was never written"
+	}
+	if !e.answeredAt.IsZero() {
+		answered = "answered at " + e.answeredAt.UTC().Format(time.RFC3339Nano)
+	}
+	log.Printf("config: rolling back record %d by %s (%s): %s; committed at %s, confirm by %s, %s",
+		p.Index, p.Actor, p.Note, reason, since, p.Deadline.Format(time.RFC3339Nano), answered)
 }
 
 // Confirm keeps the pending change.
@@ -670,6 +708,7 @@ func (e *Engine) RollbackIndex(ctx context.Context, actor, reason string, want i
 // configuration.
 func (e *Engine) rollbackLocked(ctx context.Context, actor, reason string) error {
 	p := *e.pending
+	e.logRollback(p, reason)
 	if e.timer != nil {
 		e.timer.Stop()
 	}

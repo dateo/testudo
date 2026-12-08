@@ -3,12 +3,13 @@ package confapi
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/dateo/testudo/internal/authz"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/dateo/testudo/internal/authz"
 	"github.com/dateo/testudo/internal/confapply"
 	"github.com/dateo/testudo/internal/confstore"
 	"github.com/dateo/testudo/internal/model"
@@ -176,6 +177,7 @@ func (s *Server) apply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setPending(w, pend)
+	defer s.answered(pend)
 	writeJSON(w, http.StatusOK, map[string]any{"pending": pend})
 }
 
@@ -386,6 +388,7 @@ func (s *Server) revert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setPending(w, pend)
+	defer s.answered(pend)
 	writeJSON(w, http.StatusOK, map[string]any{"pending": pend})
 }
 
@@ -405,6 +408,7 @@ func (s *Server) export(w http.ResponseWriter, r *http.Request) {
 // importSnapshot replaces the model with a snapshot, as one transaction
 // through the normal apply path. With ?dry_run=1 it only reports the diff.
 func (s *Server) importSnapshot(w http.ResponseWriter, r *http.Request) {
+	start := time.Now()
 	id := who(r)
 	if !id.Can(SystemArea, "write") {
 		fail(w, http.StatusForbidden, "forbidden", "needs system:write")
@@ -449,7 +453,12 @@ func (s *Server) importSnapshot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setPending(w, pend)
+	defer s.answered(pend)
 	writeJSON(w, http.StatusOK, map[string]any{"pending": pend, "ops": len(ops)})
+	if !pend.Direct {
+		log.Printf("config: import of %d ops by %s: record %d pending, answered %v after the request came in, confirm by %s",
+			len(ops), id.Name, pend.Index, time.Since(start).Round(time.Millisecond), pend.Deadline.Format(time.RFC3339))
+	}
 }
 
 // events streams model changes and apply outcomes as server-sent events:
