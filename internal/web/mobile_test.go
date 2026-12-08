@@ -171,9 +171,23 @@ func TestMobilePairing(t *testing.T) {
 	if !ok || obj.(*model.MobileDevice).User.ID != alice.ID {
 		t.Fatalf("the device object: %+v", obj)
 	}
-	// Good once.
-	if c := do(t, s, jsonReq("POST", "/api/v1/mobile/pair", map[string]any{"code": code.Code, "platform": "ios", "public_key": ph.pub(t)}), nil); c != 404 {
-		t.Fatalf("second claim: %d", c)
+	// The same phone again (it gave up waiting) gets the same device;
+	// another key gets nothing, and the code stays this phone's.
+	var again struct {
+		DeviceID string `json:"device_id"`
+		User     string
+	}
+	for i := 0; i < loginMaxFailures+1; i++ { // a retry is no failed attempt
+		if c := do(t, s, jsonReq("POST", "/api/v1/mobile/pair", map[string]any{"code": code.Code, "platform": "ios", "public_key": ph.pub(t)}), &again); c != 201 || again != paired {
+			t.Fatalf("the same phone again: %d %+v", c, again)
+		}
+	}
+	thief, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if c := do(t, s, jsonReq("POST", "/api/v1/mobile/pair", map[string]any{"code": code.Code, "platform": "ios", "public_key": (&phone{key: thief}).pub(t)}), nil); c != 404 {
+		t.Fatalf("another key: %d", c)
+	}
+	if n := len(s.modelState().List(model.KindMobileDevice)); n != 1 {
+		t.Fatalf("devices: %d, want 1", n)
 	}
 
 	// Tokens: a fresh signature of its key, once.
@@ -338,5 +352,39 @@ func TestConsoleRoutesInOpenAPI(t *testing.T) {
 	}
 	if len(described) == 0 {
 		t.Fatal("no console routes in openapi.json")
+	}
+}
+
+// TestMobilePairFailedApplyKeepsCode: a claim whose device the model
+// refuses leaves the code usable, for that phone or another (#135).
+func TestMobilePairFailedApplyKeepsCode(t *testing.T) {
+	s, _ := mobileServer(t)
+	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	ph := &phone{key: key}
+	var code struct{ Code string }
+	if c := do(t, s, aliceSession(t, s, "POST", "/api/v1/me/devices/pair", map[string]any{}), &code); c != 201 {
+		t.Fatalf("pair code: %d", c)
+	}
+	// The model takes ios and android only.
+	if c := do(t, s, jsonReq("POST", "/api/v1/mobile/pair", map[string]any{"code": code.Code, "platform": "symbian", "public_key": ph.pub(t)}), nil); c != 422 {
+		t.Fatalf("a device the model refuses: %d", c)
+	}
+	other, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	var paired struct {
+		DeviceID string `json:"device_id"`
+	}
+	if c := do(t, s, jsonReq("POST", "/api/v1/mobile/pair", map[string]any{"code": code.Code, "platform": "ios", "public_key": (&phone{key: other}).pub(t)}), &paired); c != 201 || paired.DeviceID == "" {
+		t.Fatalf("the code after a failed apply: %d", c)
+	}
+
+	// A claim whose apply has not finished: the same phone is told to try
+	// again, which is no failed attempt.
+	code2 := newSessionID()
+	_ = s.shared.put(pairKey(code2), mobilePairDoc{User: "alice", Expires: time.Now().Add(time.Minute),
+		Claim: &mobileClaim{PublicKey: ph.pub(t), DeviceID: "not-yet"}})
+	for i := 0; i < loginMaxFailures+1; i++ {
+		if c := do(t, s, jsonReq("POST", "/api/v1/mobile/pair", map[string]any{"code": code2, "platform": "ios", "public_key": ph.pub(t)}), nil); c != 409 {
+			t.Fatalf("a claim still being applied: %d", c)
+		}
 	}
 }
