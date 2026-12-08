@@ -182,7 +182,7 @@ func (s *Server) handleMyNotices(w http.ResponseWriter, r *http.Request) {
 	if since != "" {
 		ms, _, ok := strings.Cut(since, "-")
 		if _, err := strconv.ParseInt(ms, 10, 64); err != nil || !ok {
-			http.Error(w, "since must be a notice id", http.StatusBadRequest)
+			writeProblem(w, http.StatusBadRequest, "since must be a notice id")
 			return
 		}
 	}

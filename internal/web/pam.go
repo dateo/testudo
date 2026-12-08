@@ -36,25 +36,28 @@ func (s *Server) accessManager() *pam.Manager {
 	return s.Engine.PAM()
 }
 
+const pamUnavailable = "privileged access unavailable: needs storage, netops and the firewall policy"
+
 func (s *Server) pamManager(w http.ResponseWriter) (*pam.Manager, bool) {
 	m := s.accessManager()
 	if m == nil {
-		http.Error(w, "privileged access unavailable: needs storage, netops and the firewall policy", http.StatusServiceUnavailable)
+		http.Error(w, pamUnavailable, http.StatusServiceUnavailable)
 		return nil, false
 	}
 	return m, true
 }
 
-func writePAMErr(w http.ResponseWriter, err error) {
+// pamStatus is the HTTP status of an error of the access manager.
+func pamStatus(err error) int {
 	switch {
 	case errors.Is(err, pam.ErrForbidden), errors.Is(err, pam.ErrSelfApproval):
-		http.Error(w, err.Error(), http.StatusForbidden)
+		return http.StatusForbidden
 	case errors.Is(err, pam.ErrNotFound):
-		http.Error(w, err.Error(), http.StatusNotFound)
+		return http.StatusNotFound
 	case errors.Is(err, pam.ErrState):
-		http.Error(w, err.Error(), http.StatusConflict)
+		return http.StatusConflict
 	default:
-		writeErr(w, err)
+		return http.StatusUnprocessableEntity
 	}
 }
 
@@ -77,6 +80,10 @@ func decidable(ctx context.Context, m *pam.Manager, subj pam.Subject) ([]approva
 			Justification: g.Justification, Ticket: g.Ticket, TTL: g.TTL, RequestedAt: g.RequestedAt})
 	}
 	return out, nil
+}
+
+func writePAMErr(w http.ResponseWriter, err error) {
+	http.Error(w, err.Error(), pamStatus(err))
 }
 
 // handlePAM returns the whole access picture for the Access tab.
