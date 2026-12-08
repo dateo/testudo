@@ -16,14 +16,15 @@ generated: { by: process:docgen, at: 2026-12-08T14:32:09Z }
 
 ## POST
 
-A phone claims a pairing code with the public half of its device key (EC P-256, base64 of the SubjectPublicKeyInfo); no session needed, attempts are rate-limited
+A phone claims a pairing code with the public half of its device key (EC P-256, base64 of the SubjectPublicKeyInfo); no session needed, attempts are rate-limited. The code is the first key's: a retry with the same key within the code's five minutes gets the same device (and counts as no failed attempt), another key gets 404; a failed apply leaves the code usable
 
 | Status | Meaning |
 | --- | --- |
-| 201 | Paired |
+| 201 | Paired, or paired before with this key |
 | 400 | Not a P-256 public key. |
-| 404 | No such code, or it was used or ran out. |
-| 422 | The device could not be added to the model. |
+| 404 | No such code, it ran out, or another key claimed it. |
+| 409 | This key claimed the code and its device is still being applied; try again. |
+| 422 | The device could not be added to the model; the code stays usable. |
 | 429 | Too many attempts from this address. |
 | 503 | The configuration model is not running. |
 

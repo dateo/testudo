@@ -1096,9 +1096,11 @@ func OpenAPI() ([]byte, error) {
 			"401": resp("No console session (text/plain).", nil),
 			"409": resp("No user object for the caller, not a person's session, or the console does not serve HTTPS (text/plain: a route of the console, not of the app).", nil)},
 		map[string]any{"security": []any{map[string]any{"consoleSession": []any{}}}}))}
-	paths["/api/v1/mobile/pair"] = map[string]any{"post": app(op("mobile_pair", "A phone claims a pairing code with the public half of its device key (EC P-256, base64 of the SubjectPublicKeyInfo); no session needed, attempts are rate-limited",
-		map[string]any{"201": resp("Paired", strs("device_id", "user")), "400": problem("Not a P-256 public key.", nil),
-			"404": problem("No such code, or it was used or ran out.", nil), "422": problem("The device could not be added to the model.", nil),
+	paths["/api/v1/mobile/pair"] = map[string]any{"post": app(op("mobile_pair", "A phone claims a pairing code with the public half of its device key (EC P-256, base64 of the SubjectPublicKeyInfo); no session needed, attempts are rate-limited. The code is the first key's: a retry with the same key within the code's five minutes gets the same device (and counts as no failed attempt), another key gets 404; a failed apply leaves the code usable",
+		map[string]any{"201": resp("Paired, or paired before with this key", strs("device_id", "user")), "400": problem("Not a P-256 public key.", nil),
+			"404": problem("No such code, it ran out, or another key claimed it.", nil),
+			"409": problem("This key claimed the code and its device is still being applied; try again.", nil),
+			"422": problem("The device could not be added to the model; the code stays usable.", nil),
 			"429": problem("Too many attempts from this address.", nil), "503": problem("The configuration model is not running.", nil)},
 		map[string]any{"security": []any{}, "requestBody": jsonBody(obj(map[string]any{"code": str, "name": str,
 			"platform": map[string]any{"type": "string", "enum": []any{"ios", "android"}}, "public_key": str}, "code", "platform", "public_key"))}))}

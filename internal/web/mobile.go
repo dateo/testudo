@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"crypto/ecdsa"
 	"crypto/sha256"
 	"crypto/x509"
@@ -37,9 +38,10 @@ import (
 // address and the SHA-256 pins of its TLS certificate chain. The app reads
 // it, makes a key in the phone's Secure Enclave and claims the code with
 // the public half (POST /api/v1/mobile/pair). That makes a mobile_device
-// object for the user who asked, acting as them. The code is good once,
-// for five minutes, on every member (it is kept in the replicated secret
-// store). The human proved who they are at the console's sign-in; the
+// object for the user who asked, acting as them. The code is good for one
+// phone, for five minutes, on every member (it is kept in the replicated
+// secret store): the first key that claims it has it, a retry with that key
+// gets the same device, and a failed apply leaves the code as it was. The human proved who they are at the console's sign-in; the
 // phone proves it is the paired phone with its key from then on.
 //
 // Tokens: the app signs "testudo-mobile-token\n<device id>\n<unix time>"
@@ -60,12 +62,20 @@ const (
 	mobileDecideCtx   = "testudo-mobile-decision"
 )
 
-// mobilePairDoc is a waiting pairing code, by the hash of the code.
+// mobilePairDoc is a pairing code, by the hash of the code. Claim is set
+// once a phone claims it; the code then answers that phone's key only.
 type mobilePairDoc struct {
 	User    string         `json:"user"`
 	UserID  string         `json:"user_id"`
 	Login   identity.Login `json:"login"`
 	Expires time.Time      `json:"expires"`
+	Claim   *mobileClaim   `json:"claim,omitempty"`
+}
+
+// mobileClaim is the phone that claimed a code and the device it becomes.
+type mobileClaim struct {
+	PublicKey string `json:"public_key"`
+	DeviceID  string `json:"device_id"`
 }
 
 // mobileLoginDoc is what a paired device acts as: the login of the session
@@ -217,13 +227,19 @@ func (s *Server) handleMobilePair(w http.ResponseWriter, r *http.Request) {
 	}
 	var doc mobilePairDoc
 	key := pairKey(in.Code)
-	if in.Code == "" || !s.shared.get(key, &doc) || time.Now().After(doc.Expires) {
+	if in.Code == "" || !s.shared.get(key, &doc) || time.Now().After(doc.Expires) ||
+		(doc.Claim != nil && doc.Claim.PublicKey != in.PublicKey) {
 		s.loginFailed(from)
-		writeProblem(w, http.StatusNotFound, "no such pairing code: a code is good once, for five minutes")
+		writeProblem(w, http.StatusNotFound, "no such pairing code: a code is good for one phone, for five minutes")
 		return
 	}
-	// Good once, whatever happens next.
-	s.shared.del(key)
+	if doc.Claim != nil {
+		// The same phone again, within the code's five minutes: it gave up
+		// waiting, or lost the answer. It gets the original result; it is
+		// no failed attempt.
+		s.pairedAgain(w, doc)
+		return
+	}
 	apply := s.Engine.ConfigApply()
 	if apply == nil {
 		writeProblem(w, http.StatusServiceUnavailable, "the configuration model is not running")
@@ -235,11 +251,26 @@ func (s *Server) handleMobilePair(w http.ResponseWriter, r *http.Request) {
 	}
 	dev := &model.MobileDevice{Meta: model.Meta{ID: confstore.NewID(), Name: name}, User: model.Ref[model.User]{ID: doc.UserID},
 		Platform: in.Platform, PublicKey: in.PublicKey}
+	// The code is this phone's from now on: another key gets 404, as an
+	// unknown code does (replay protection), and this key gets this device.
+	doc.Claim = &mobileClaim{PublicKey: in.PublicKey, DeviceID: dev.ID}
+	if err := s.shared.put(key, doc); err != nil {
+		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
 	js, _ := json.Marshal(dev)
-	// A device changes nothing that runs: confirmed right away, as a wall
-	// display is. The user who asked for the code is the actor.
-	p, err := apply.Apply(r.Context(), doc.User, "Mobile device "+name, []confstore.Op{{Type: confstore.OpCreate, Kind: model.KindMobileDevice, ID: dev.ID, Object: js}})
+	// The apply goes on when the phone gives up waiting: its retry then
+	// finds the device. A device changes nothing that runs: confirmed right
+	// away, as a wall display is. The user who asked for the code is the
+	// actor.
+	ctx := context.WithoutCancel(r.Context())
+	p, err := apply.Apply(ctx, doc.User, "Mobile device "+name, []confstore.Op{{Type: confstore.OpCreate, Kind: model.KindMobileDevice, ID: dev.ID, Object: js}})
 	if err != nil {
+		// Nothing was made: the code is good again until it runs out.
+		if _, made := s.mobileDevice(dev.ID); !made {
+			doc.Claim = nil
+			_ = s.shared.put(key, doc)
+		}
 		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
@@ -253,6 +284,24 @@ func (s *Server) handleMobilePair(w http.ResponseWriter, r *http.Request) {
 	}
 	s.Engine.Audit(doc.User, "mobile_paired", fmt.Sprintf(`{"device":%q,"name":%q,"platform":%q}`, dev.ID, name, in.Platform), nil)
 	writeJSONStatus(w, http.StatusCreated, map[string]any{"device_id": dev.ID, "user": doc.User})
+}
+
+// pairedAgain answers the phone that claimed a code before with the
+// device it became, once that is in the model.
+func (s *Server) pairedAgain(w http.ResponseWriter, doc mobilePairDoc) {
+	id := doc.Claim.DeviceID
+	if st := s.modelState(); st != nil {
+		if _, ok := st.Get(model.KindMobileDevice, id); ok {
+			// The first answer may have failed after the apply.
+			if err := s.shared.put(mobileLoginEntry+id, mobileLoginDoc{User: doc.User, Login: doc.Login}); err != nil {
+				writeProblem(w, http.StatusUnprocessableEntity, err.Error())
+				return
+			}
+			writeJSONStatus(w, http.StatusCreated, map[string]any{"device_id": id, "user": doc.User})
+			return
+		}
+	}
+	writeProblem(w, http.StatusConflict, "this phone's pairing is still being applied: try again in a moment")
 }
 
 // The app's routes answer an error as openapi.json describes it, with a
