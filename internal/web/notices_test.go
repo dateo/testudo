@@ -63,9 +63,21 @@ func TestBuildNotices(t *testing.T) {
 	if got := kinds(buildNotices(a, pam.Subject{Name: "alice", Role: auth.RoleApprover}, alice[2].ID, now)); got != "ended:g4 ending:g2" {
 		t.Fatalf("since %s: %s", alice[2].ID, got)
 	}
-	// One's own revoke is no news.
+	// Ending someone else's grant is no news for the one who ended it.
 	if got := kinds(buildNotices(a, pam.Subject{Name: "root", Role: auth.RoleAdmin}, "", now)); strings.Contains(got, "ended") {
 		t.Fatalf("root: %s", got)
+	}
+	// One's own revoke is news to one's phone: it ended in the browser,
+	// and the phone has to drop the routes.
+	own := a
+	own.Events = append([]storage.AccessEvent{}, a.Events...)
+	for i := range own.Events {
+		if own.Events[i].GrantID == "g4" {
+			own.Events[i].Actor = "alice"
+		}
+	}
+	if ns := buildNotices(own, pam.Subject{Name: "alice", Role: auth.RoleApprover}, "", now); len(ns) == 0 || ns[0].Kind != "ended" || ns[0].Body != "web-1 was ended by you" {
+		t.Fatalf("alice's own revoke: %+v", ns)
 	}
 }
 

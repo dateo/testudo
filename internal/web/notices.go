@@ -134,8 +134,14 @@ func accessNotices(a pam.Activity, subj pam.Subject, now time.Time) []notice {
 			add(ev.TS, key, "resumed", "Access back", name(g)+" is in force again", g.ID)
 		case ev.Action == pam.StateExpired:
 			add(ev.TS, key, "ended", "Access ended", name(g)+" ran out", g.ID)
-		case ev.Action == pam.StateRevoked && ev.Actor != subj.Name:
-			add(ev.TS, key, "ended", "Access ended", fmt.Sprintf("%s was ended by %s", name(g), ev.Actor), g.ID)
+		case ev.Action == pam.StateRevoked:
+			// One's own revoke is news too: the phone learns of an end made
+			// in the browser and drops the routes (#145).
+			by := ev.Actor
+			if by == subj.Name {
+				by = "you"
+			}
+			add(ev.TS, key, "ended", "Access ended", fmt.Sprintf("%s was ended by %s", name(g), by), g.ID)
 		}
 	}
 	for _, g := range a.Grants {
