@@ -1,5 +1,6 @@
-// Command cmd writes internal/web/assets/tokens.css from the design guide
-// (go generate ./internal/web).
+// Command cmd writes internal/web/assets/tokens.css from the dateo tokens
+// (designtokens/dateo/, copied from @dateo/tokens by designtokens/fetch.sh;
+// go generate ./internal/web).
 package main
 
 import (
@@ -10,11 +11,11 @@ import (
 )
 
 func main() {
-	css, err := os.ReadFile("../../docs/development/design-system/tokens.css")
+	css, err := os.ReadFile("designtokens/dateo/tokens.css")
 	if err != nil {
 		log.Fatal(err)
 	}
-	js, err := os.ReadFile("../../docs/development/design-system/tokens.json")
+	js, err := os.ReadFile("designtokens/dateo/tokens.json")
 	if err != nil {
 		log.Fatal(err)
 	}
