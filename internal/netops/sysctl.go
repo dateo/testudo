@@ -21,10 +21,13 @@ type SysctlRequest struct {
 // refuse TCP connections it did not see begin. nf_conntrack_acct and
 // nf_conntrack_timestamp: the kernel counts bytes and packets per
 // connection, and when it began, only with them on (ADR flow counters C1).
+// promote_secondaries: deleting an interface's primary IPv4 address keeps
+// the other addresses of its subnet instead of deleting them with it.
 var sysctlAllowed = map[string][]string{
-	"net/netfilter/nf_conntrack_tcp_loose": {"0", "1"},
-	"net/netfilter/nf_conntrack_acct":      {"0", "1"},
-	"net/netfilter/nf_conntrack_timestamp": {"0", "1"},
+	"net/ipv4/conf/all/promote_secondaries": {"1"},
+	"net/netfilter/nf_conntrack_tcp_loose":  {"0", "1"},
+	"net/netfilter/nf_conntrack_acct":       {"0", "1"},
+	"net/netfilter/nf_conntrack_timestamp":  {"0", "1"},
 }
 
 func (r SysctlRequest) validate() error {

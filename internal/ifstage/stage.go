@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -67,6 +68,7 @@ type Stage struct {
 	Dir, RunDir string
 
 	mu           sync.Mutex
+	promoted     bool               // promote_secondaries is on
 	done         map[string]*record // by device; nil until loaded
 	owned        bool               // the stage has made links (bonds, bridges, VLANs)
 	sessions     []string           // the PPPoE sessions the stage runs, by device
@@ -570,6 +572,7 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 	}
 	sort.Strings(order)
 
+	s.promoteLocked()
 	var errs []error
 	s.missing = nil
 	for _, name := range order {
@@ -605,6 +608,32 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 	s.applied = devs
 	return nil
 }
+
+// promoteLocked turns promote_secondaries on once: without it, deleting
+// an address the stage added (or a DHCP lease) as the primary of its
+// subnet deletes every other address of that subnet with it, the
+// operator's and the model's new one included.
+func (s *Stage) promoteLocked() {
+	if s.promoted {
+		return
+	}
+	sr, ok := s.Runner.(sysctlRunner)
+	if !ok {
+		return
+	}
+	if err := sr.SetSysctl(promoteKey, "1"); err != nil {
+		log.Printf("ifstage: %s: %v", promoteKey, err)
+		return
+	}
+	s.promoted = true
+}
+
+// sysctlRunner changes kernel settings. *netops.Writer implements it.
+type sysctlRunner interface {
+	SetSysctl(key, value string) error
+}
+
+const promoteKey = "net/ipv4/conf/all/promote_secondaries"
 
 // configure brings one device to d, starting from what the stage did (r)
 // and what the kernel has (l).
@@ -650,11 +679,33 @@ func (s *Stage) configure(d Device, r *record, l Link) error {
 		r.MTU = 0
 	}
 
-	// Addresses: add what is missing, remove what the stage added before
-	// and the model no longer has.
 	keep := map[string]bool{}
 	for _, a := range d.Addresses {
 		keep[a] = true
+	}
+
+	// A DHCP client the model no longer wants goes before the addresses
+	// are added: its script may flush the interface's IPv4 addresses when
+	// it stops, a static address added before with them. The lease's IPv4
+	// addresses go with the client; IPv6 addresses with a lifetime come
+	// from router advertisements and stay.
+	if !d.DHCP && r.DHCP != "" {
+		if err := s.Runner.DaemonControl(netops.DaemonRequest{Name: r.DHCP, Mode: netops.DaemonStop, RunDir: s.RunDir,
+			Interface: d.Name}); err != nil {
+			return err
+		}
+		for _, a := range l.Dynamic {
+			if p, err := netip.ParsePrefix(a); err == nil && p.Addr().Is4() && !keep[a] {
+				_ = s.Runner.DelAddr(d.Name, a)
+				delete(has, a)
+			}
+		}
+		r.DHCP = ""
+	}
+
+	// Addresses: add what is missing, remove what the stage added before
+	// and the model no longer has.
+	for _, a := range d.Addresses {
 		if !has[a] {
 			if err := s.Runner.AddAddr(d.Name, a); err != nil {
 				return err
@@ -676,8 +727,7 @@ func (s *Stage) configure(d Device, r *record, l Link) error {
 	r.Addresses = append(append([]string(nil), d.Addresses...), still...)
 
 	// DHCP client.
-	switch {
-	case d.DHCP:
+	if d.DHCP {
 		client := r.DHCP
 		if client == "" {
 			c, err := s.dhcpClient()
@@ -691,19 +741,6 @@ func (s *Stage) configure(d Device, r *record, l Link) error {
 			return err
 		}
 		r.DHCP = client
-	case r.DHCP != "":
-		if err := s.Runner.DaemonControl(netops.DaemonRequest{Name: r.DHCP, Mode: netops.DaemonStop, RunDir: s.RunDir,
-			Interface: d.Name}); err != nil {
-			return err
-		}
-		// The lease's IPv4 addresses go with the client; IPv6 addresses
-		// with a lifetime come from router advertisements and stay.
-		for _, a := range l.Dynamic {
-			if p, err := netip.ParsePrefix(a); err == nil && p.Addr().Is4() && !keep[a] {
-				_ = s.Runner.DelAddr(d.Name, a)
-			}
-		}
-		r.DHCP = ""
 	}
 	return nil
 }

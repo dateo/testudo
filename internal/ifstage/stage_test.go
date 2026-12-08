@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"slices"
@@ -23,6 +24,15 @@ type fakeKernel struct {
 	ppp     map[string]int    // pppd per device: how often it was (re)started
 	calls   []string
 	fail    string
+	promote bool // promote_secondaries
+}
+
+func (k *fakeKernel) SetSysctl(key, value string) error {
+	if err := k.do("sysctl " + key + "=" + value); err != nil {
+		return err
+	}
+	k.promote = key == "net/ipv4/conf/all/promote_secondaries" && value == "1"
+	return nil
 }
 
 func newKernel() *fakeKernel {
@@ -69,8 +79,29 @@ func (k *fakeKernel) DelAddr(n, a string) error {
 		return err
 	}
 	l := k.links[n]
-	l.Addresses = slices.DeleteFunc(l.Addresses, func(x string) bool { return x == a })
-	l.Dynamic = slices.DeleteFunc(l.Dynamic, func(x string) bool { return x == a })
+	gone := map[string]bool{a: true}
+	// As the kernel without promote_secondaries: deleting a primary IPv4
+	// address (the first of its subnet) deletes the secondaries with it.
+	if p, err := netip.ParsePrefix(a); err == nil && p.Addr().Is4() && !k.promote {
+		primary := true
+		for _, x := range l.Addresses {
+			q, err := netip.ParsePrefix(x)
+			if err != nil || q.Bits() != p.Bits() || q.Masked() != p.Masked() {
+				continue
+			}
+			if x == a {
+				break
+			}
+			primary = false
+		}
+		for _, x := range l.Addresses {
+			if q, err := netip.ParsePrefix(x); primary && err == nil && q.Bits() == p.Bits() && q.Masked() == p.Masked() {
+				gone[x] = true
+			}
+		}
+	}
+	l.Addresses = slices.DeleteFunc(l.Addresses, func(x string) bool { return gone[x] })
+	l.Dynamic = slices.DeleteFunc(l.Dynamic, func(x string) bool { return gone[x] })
 	return nil
 }
 
@@ -340,6 +371,25 @@ func TestDHCPClientAndItsLease(t *testing.T) {
 	// does the link-local address.
 	if !slices.Contains(l.Addresses, "192.0.2.10/24") || !slices.Contains(l.Addresses, "fe80::1/64") {
 		t.Errorf("eth0: %+v", l)
+	}
+}
+
+// TestAStaticAddressInTheLeasesSubnetStays: switching from DHCP to a
+// static address in the lease's subnet keeps the static address, although
+// the kernel deletes an address's secondaries with it.
+func TestAStaticAddressInTheLeasesSubnetStays(t *testing.T) {
+	f := newFixture(t)
+	f.set(&model.Interface{Meta: model.Meta{Name: "wan"}, Device: "eth0", Enabled: true, DHCP: true})
+	if err := f.apply(); err != nil {
+		t.Fatal(err)
+	}
+	f.set(&model.Interface{Meta: model.Meta{Name: "wan"}, Device: "eth0", Enabled: true, Addresses: []string{"198.51.100.9/24"}})
+	if err := f.apply(); err != nil {
+		t.Fatal(err)
+	}
+	l := f.k.links["eth0"]
+	if !slices.Contains(l.Addresses, "198.51.100.9/24") || slices.Contains(l.Addresses, "198.51.100.20/24") {
+		t.Errorf("eth0 after the switch to a static address: %+v (calls %v)", l, f.k.calls)
 	}
 }
 
