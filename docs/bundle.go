@@ -29,6 +29,7 @@ import "embed"
 //go:embed components/internal/testnet/*.md
 //go:embed components/internal/testnet/kerneltests/*.md
 //go:embed components/internal/testutil/*.md
+//go:embed components/internal/testutil/personas/*.md
 //go:embed components/internal/web/*.md
 //go:embed components/internal/web/designtokens/*.md
 //go:embed components/scripts/*.md

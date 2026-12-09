@@ -8,7 +8,7 @@
 * [radrender](radrender/) - 1 concepts
 * [services](services/) - 1 concepts
 * [testnet](testnet/) - 2 concepts
-* [testutil](testutil/) - 3 concepts
+* [testutil](testutil/) - 4 concepts
 * [web](web/) - 2 concepts
 
 # Component

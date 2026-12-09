@@ -1,3 +1,7 @@
+# Directories
+
+* [personas](personas/) - 1 concepts
+
 # Component
 
 * [internal/testutil/golden](golden.md) - Package golden compares rendered output with files under testdata/ so a change to a renderer shows up in review as a diff of what it produces.
