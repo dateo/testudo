@@ -98,7 +98,7 @@ func TestDHCPFailoverOnARealKernel(t *testing.T) {
 	stages := map[*testnet.NS]*Stage{}
 	for i, r := range []*testnet.NS{r1, r2} {
 		node := id(i + 2)
-		s := &Stage{Runner: nw, Dir: filepath.Join(dir, fmt.Sprintf("svc-r%d", i+1)), RunDir: fmt.Sprintf("/run/tsvc-r%d", i+1), HooksDir: hooks,
+		s := &Stage{Runner: nw, Dir: filepath.Join(dir, fmt.Sprintf("svc-r%d", i+1)), RunDir: fmt.Sprintf("/run/testudo-svc/test-r%d", i+1), HooksDir: hooks,
 			Locate: func(*confstore.State) (string, string) { return id(1), node }}
 		stages[r] = s
 		raw, err := s.Render(store.Current())

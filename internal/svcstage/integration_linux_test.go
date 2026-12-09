@@ -113,7 +113,9 @@ func TestServicesOnARealKernel(t *testing.T) {
 	}
 
 	nw := &netops.Writer{AllowWrites: true}
-	runDir := "/run/tsvc-" + fmt.Sprint(os.Getpid())
+	// Under /run/testudo-svc, as on a node: the AppArmor additions for the
+	// confined daemons (packaging/apparmor) allow that directory alone.
+	runDir := "/run/testudo-svc/test-" + fmt.Sprint(os.Getpid())
 	s := &Stage{Runner: nw, Dir: filepath.Join(dir, "services"), RunDir: runDir, HooksDir: hooks,
 		Locate: func(*confstore.State) (string, string) { return id(1), id(2) }}
 	t.Cleanup(func() {
