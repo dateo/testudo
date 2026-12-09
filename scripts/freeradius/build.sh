@@ -73,7 +73,12 @@ if [ "$check_tag" = 1 ]; then
 fi
 
 image="testudo-freeradius-build:$target"
-docker build -q -t "$image" -f "$pkg/Dockerfile.build.$target" "$pkg" >/dev/null
+# The build's output is kept: when apt fails, the last lines say why (a
+# snapshot that does not answer, a package it does not have, held broken
+# packages), which "exit code 100" alone does not.
+BUILDKIT_PROGRESS=plain docker build -t "$image" -f "$pkg/Dockerfile.build.$target" "$pkg" >"$work/image.log" 2>&1 ||
+	{ grep -E '(E:|Err:|W:|error|ERROR)' "$work/image.log" | tail -40 >&2; tail -20 "$work/image.log" >&2
+	  echo "freeradius: building the $target image failed (apt output above)" >&2; exit 1; }
 mkdir "$work/out"
 docker run --rm --network none \
 	-e VERSION="$VERSION" -e REVISION="$REVISION" -e SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" -e TARGET="$target" \
