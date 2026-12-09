@@ -65,8 +65,11 @@ func IsBuiltinRole(name string) bool {
 // BuiltinRoles maps the built-in role names to their permissions.
 var BuiltinRoles = map[string][]string{
 	RoleAdmin: {"*:write"},
+	// Hosts, host groups, services and service groups are the operator's;
+	// credentials (objects.credential) are not.
 	RoleOperator: {"*:read", "firewall:write", "routing:write", "vpn:write", "loadbalancer:write",
-		"interfaces:write", "access:write", "services:write", "discovery:write"},
+		"interfaces:write", "access:write", "services:write", "discovery:write",
+		"objects.host:*", "objects.host_group:*", "objects.service:*", "objects.service_group:*"},
 	RoleReadOnly: {"*:read"},
 	// An approver decides on access requests and reads the rest.
 	RoleApprover: {"*:read", "access:write"},

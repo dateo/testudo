@@ -71,7 +71,7 @@ than the user who creates it.
 | Built-in role | Permissions |
 | ---- | --- |
 | `admin` | `*:write` |
-| `operator` | `*:read`, write on firewall, routing, vpn, loadbalancer, interfaces, access, services |
+| `operator` | `*:read`, write on firewall, hosts, services (not credentials), routing, vpn, loadbalancer, interfaces, access, services |
 | `approver` | `*:read`, `access:write`: decides on access requests |
 | `read-only` | `*:read` |
 | `vpn-user` | tunnels and published services, not the console |

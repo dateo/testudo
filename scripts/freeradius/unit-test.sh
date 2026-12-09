@@ -22,7 +22,8 @@ trap 'docker rm -f "$name" >/dev/null 2>&1' EXIT
 docker rm -f "$name" >/dev/null 2>&1 || true
 docker run -d --name "$name" --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /run/lock \
 	ubuntu:24.04 sh -c 'apt-get update -qq >/dev/null 2>&1 && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq systemd systemd-sysv nftables iproute2 python3 >/dev/null 2>&1 && exec /sbin/init' >/dev/null
-for i in $(seq 1 90); do
+# Up to 10 minutes: a slow mirror makes the first apt-get take several.
+for i in $(seq 1 300); do
 	s=$(docker exec "$name" systemctl is-system-running 2>/dev/null || true)
 	case "$s" in running|degraded) break ;; esac
 	sleep 2

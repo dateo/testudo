@@ -1,0 +1,94 @@
+name: UX finding
+description: A persona of the QA walk could not do a task, was shown what they must not see, or met friction (docs/development/testing/persona-qa.md).
+labels: [ux]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One problem, one persona, with evidence. Search open issues first. No passwords, session cookies or keys; a security problem others could exploit goes to SECURITY.md, not here.
+  - type: dropdown
+    id: persona
+    attributes:
+      label: Persona
+      description: From docs/development/testing/personas.md.
+      options:
+        - P01 Ada Brandt, Head of IT Infrastructure
+        - P02 Olivia Kaya, Senior Network Engineer
+        - P03 Felix Neumann, Firewall Administrator
+        - P04 Nora Petrov, Network Engineer WAN and VPN
+        - P05 Sam Ortiz, Branch IT Technician
+        - P06 Marco Silva, MSP Service Engineer
+        - P07 Priya Nair, Information Security Officer
+        - P08 Jonas Weber, SOC Security Analyst
+        - P09 Lena Hoffmann, IT Service Desk Agent
+        - P10 Rita Lange, NOC Analyst
+        - P11 Aaron Klein, External Compliance Auditor
+        - P12 Hannah Vogel, Receptionist
+        - P13 Emma Schulz, Accountant
+        - P14 Victor Hahn, Field Sales Manager
+        - P15 Dana Fischer, External Database Contractor
+        - P16 Gina Morales, Visitor
+        - P17 Tom Richter, Facility Manager
+        - P18 Kai Brenner, Linux System Administrator
+        - P19 ci-deploy, CI pipeline
+        - P20 Ben Krüger, Former employee
+        - P21 Mallory, Attacker
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - S1 blocker - cannot do a must task, or can see or do a must-not
+        - S2 major - only with a workaround, or wrong or misleading information
+        - S3 minor - friction, extra steps, unclear wording
+        - S4 cosmetic - layout, alignment, typography
+    validations:
+      required: true
+  - type: input
+    id: task
+    attributes:
+      label: Task
+      description: The "must" or "must not" line of personas.md the persona was doing.
+      placeholder: Make a voucher batch and print it, in one or two clicks from where she lands
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: From sign-in, as the persona went.
+      placeholder: |
+        1. Sign in as hannah
+        2. Lands on Overview
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual
+      description: What the persona needed, and what the console did.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Screenshots, console errors, failed requests (method, path, status).
+  - type: input
+    id: version
+    attributes:
+      label: Testudo version or commit
+      placeholder: development build at 4823be7a
+  - type: dropdown
+    id: dimension
+    attributes:
+      label: Rubric dimension
+      description: Which score it lowers.
+      options:
+        - Findability
+        - Task success
+        - Efficiency
+        - Clarity
+        - Fit
