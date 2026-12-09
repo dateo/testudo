@@ -59,7 +59,7 @@ One persona at a time, in a fresh browser context:
    clicks to each task's start.
 3. Try each **Must not**: the control should be hidden or refused with a
    reason the persona understands.
-4. After each step record: a screenshot, the console errors and failed
+4. After each step record: a screenshot (see below), the console errors and failed
    requests (403s the persona was never meant to make count), and a
    one-line note in the persona's words ("I can't see where the vouchers
    are").
@@ -78,12 +78,17 @@ search open issues (`gh issue list --search "<words>" --state open`) and
 add to an existing one instead of opening a second.
 
 Use the **UX finding** issue form
-(`.github/ISSUE_TEMPLATE/ux_finding.yml`). The title says what is wrong,
-in the product's words, not who found it:
+(`.github/ISSUE_TEMPLATE/ux_finding.yml`). The title starts with `[QA]`,
+so every list of issues shows where it came from, and then says what is
+wrong, in the product's words, not who found it:
 
 ```text
-Guest access: a front-desk user lands on an overview she cannot read
+[QA] Guest access opens on an overview the user may not read
 ```
+
+The description starts with the **Persona** section: ID, name and job
+title of every persona who hit the problem (`P12 Hannah Vogel,
+Receptionist`).
 
 Severity:
 
@@ -100,7 +105,32 @@ not is a `bug` too. A security problem that others could exploit is not
 an issue: report it privately (SECURITY.md).
 
 Never paste a password, a session cookie or a key into an issue.
-Screenshots show fixture data only.
+
+### Screenshots
+
+Every finding has at least one screenshot that shows the problem at a
+glance. The repository is public, and so are its screenshots:
+
+- Walk only a lab deployment: a throwaway console or the container lab
+  with the seeded personas. Never take screenshots for an issue on a
+  customer's or a production deployment.
+- Before the shot, hide what must not be public: passwords (also in
+  fields), sessions and keys, host names of the lab, real addresses.
+  Fixture names and addresses are fine.
+- Outline the element the finding is about in red, and add a short,
+  clearly labelled "QA annotation" when the screenshot alone does not
+  say what is wrong (a request that answered 403, a role the persona
+  has). Redraw what a screenshot cannot catch, such as a native tooltip,
+  and say so in the issue.
+- Look at the image before filing: it shows the problem and nothing from
+  the list above.
+
+GitHub's CLI cannot attach images to issues. Upload each screenshot as
+an asset of the prerelease `qa-evidence` (`gh release upload qa-evidence
+<run>-<name>.png`; the release holds QA evidence only, it is not a
+release of Testudo) and embed its download URL in the Evidence section:
+`![<name>](https://github.com/dateo/testudo/releases/download/qa-evidence/<run>-<name>.png)`.
+Assets keep the images out of the git history.
 
 ## 5. Rank the UI/UX per persona
 

@@ -1,5 +1,6 @@
 name: UX finding
 description: A persona of the QA walk could not do a task, was shown what they must not see, or met friction (docs/development/testing/persona-qa.md).
+title: "[QA] "
 labels: [ux]
 body:
   - type: markdown
