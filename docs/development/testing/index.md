@@ -1,3 +1,7 @@
+# How-to
+
+* [Persona QA: walk the console as each persona](persona-qa.md) - Seed the personas into a console, walk their tasks in a real browser, file one clean issue per finding, and rank the UI/UX per persona.
+
 # Reference
 
 * [Test coverage map](coverage-map.md) - An inventory of what Testudo can do, the tests that hold each capability, the layer each test is at, and what is missing.

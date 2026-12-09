@@ -99,8 +99,8 @@ const (
 	RoleFrontDesk       = "front-desk"
 )
 
-// ownRoles are the fixture's roles, given the sites' IDs.
-func ownRoles(site map[string]string) []*model.Role {
+// OwnRoles are the fixture's roles, given the sites' IDs by name.
+func OwnRoles(site map[string]string) []*model.Role {
 	at := func(name string) string { return "@site:" + site[name] }
 	var hamburg []string
 	for _, p := range identity.BuiltinRoles[identity.RoleOperator] {
@@ -159,7 +159,7 @@ func Load(t testing.TB) *World {
 	for _, r := range identity.MissingBuiltinRoles(s.Current()) {
 		w.Roles[r.Name] = add(r)
 	}
-	for _, r := range ownRoles(w.Sites) {
+	for _, r := range OwnRoles(w.Sites) {
 		w.Roles[r.Name] = add(r)
 	}
 	for _, p := range All {
