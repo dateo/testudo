@@ -3,9 +3,10 @@
 //
 //	go run ./internal/testutil/personas/seed -url http://host:3000 -password <first-run password> -out dist/qa/personas.json
 //
-// It makes the fixture world's sites, the personas' own roles and one
-// local user with a random password per persona that has an account,
-// and writes the logins to -out (mode 0600; dist/ is not committed).
+// It makes the fixture world's sites, the personas' own roles, one local
+// user with a random password per persona that has an account, and the
+// objects their tasks need (world.go), and writes the logins to -out
+// (mode 0600; dist/ is not committed). A second run adds what is missing.
 // Every account is local so a browser can sign in with a password; the Go
 // fixture (personas.Load) keeps each persona's real identity source.
 package main
@@ -20,8 +21,6 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"net/http/cookiejar"
-	"net/url"
 	"os"
 	"path/filepath"
 
@@ -123,20 +122,7 @@ func main() {
 		flag.Usage()
 		os.Exit(2)
 	}
-	jar, _ := cookiejar.New(nil)
-	c := &client{base: *base, hc: &http.Client{Jar: jar}}
-	form := url.Values{"username": {"testudo"}, "password": {*admin}}
-	req, _ := http.NewRequest("POST", c.base+"/login", bytes.NewBufferString(form.Encode()))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Origin", c.base)
-	res, err := c.hc.Do(req)
-	if err != nil {
-		log.Fatalf("login: %v", err)
-	}
-	res.Body.Close()
-	if status, _, _ := c.call("GET", "/api/v1/whoami", nil); status != 200 {
-		log.Fatalf("login as testudo failed: whoami %d", status)
-	}
+	c := signIn(*base, "testudo", *admin)
 
 	sites := c.existing("/api/v1/sites")
 	for _, name := range []string{personas.SiteBerlin, personas.SiteHamburg, personas.SiteAcme} {
@@ -154,6 +140,7 @@ func main() {
 		}
 	}
 	users := c.existing("/api/v1/users")
+	pw := map[string]string{}
 	var logins []Login
 	for _, p := range personas.All {
 		if p.Source == "" {
@@ -171,6 +158,7 @@ func main() {
 			id = c.create("/api/v1/users", map[string]any{"name": p.Username(), "scope": "global", "username": p.Username(),
 				"email": p.Username() + "@example.com", "source": "local", "roles": refs, "disabled": p.Disabled,
 				"description": "QA persona " + p.ID + ": " + p.JobTitle})
+			users[p.Username()] = id
 		}
 		l := Login{ID: p.ID, Name: p.Name, JobTitle: p.JobTitle, Username: p.Username(), Roles: p.Roles, Disabled: p.Disabled}
 		if !p.Disabled {
@@ -178,6 +166,7 @@ func main() {
 			if status, out, err := c.call("POST", "/api/v1/users/"+id+"/password", map[string]any{"password": l.Password}); err != nil || status != 204 {
 				log.Fatalf("%s: password: %d %v %v", p.ID, status, out, err)
 			}
+			pw[p.Username()] = l.Password
 		}
 		logins = append(logins, l)
 	}
@@ -188,5 +177,6 @@ func main() {
 	if err := os.WriteFile(*outPath, js, 0o600); err != nil {
 		log.Fatal(err)
 	}
+	seedWorld(c, sites, users, pw)
 	fmt.Printf("seed: %d personas with accounts, logins in %s\n", len(logins), *outPath)
 }
