@@ -285,6 +285,7 @@ var deviceRoutes = map[string]bool{
 	"GET /api/v1/me":                              true,
 	"GET /api/v1/me/access/requestable":           true,
 	"GET /api/v1/me/access/grants":                true,
+	"GET /api/v1/me/access/standing":              true,
 	"POST /api/v1/me/access/requests":             true,
 	"POST /api/v1/me/access/grants/{id}/revoke":   true,
 	"GET /api/v1/me/access/approvals":             true,

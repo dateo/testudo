@@ -14,7 +14,11 @@ ENV DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 TZ=UTC
 # on (3.18 against 3.16), apt does not downgrade, and the build failed with
 # "held broken packages" (exit code 100 in this step). Every installed
 # package comes from the snapshot; the lock comparison catches any drift.
-# apt tries every download five times, as on Debian 12.
+# apt tries every download five times, as on Debian 12. The snapshot
+# service also answers 500/502/503 for minutes at a time (2026-12-09: 15
+# of 119 packages after 31 minutes), so the install runs up to five times;
+# what was fetched stays in apt's cache and only the missing packages are
+# fetched again. The packages are the same either way.
 RUN echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80retries \
  && apt-get update \
  && (cd /tmp && apt-get download ca-certificates) \
@@ -22,8 +26,13 @@ RUN echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80retries \
  && cat /tmp/bootstrap-ca/usr/share/ca-certificates/mozilla/*.crt > /tmp/bootstrap-ca.crt \
  && echo 'Acquire::https::CaInfo "/tmp/bootstrap-ca.crt";' > /etc/apt/apt.conf.d/81bootstrap-ca \
  && apt-get update --snapshot ${SNAPSHOT} \
- && apt-get install -y --no-install-recommends --snapshot ${SNAPSHOT} \
-      build-essential dpkg-dev file python3 ca-certificates \
-      libtalloc-dev libssl-dev libcurl4-openssl-dev libjson-c-dev \
+ && for try in 1 2 3 4 5; do \
+      apt-get install -y --no-install-recommends --snapshot ${SNAPSHOT} \
+        build-essential dpkg-dev file python3 ca-certificates \
+        libtalloc-dev libssl-dev libcurl4-openssl-dev libjson-c-dev \
+      && break; \
+      [ "$try" = 5 ] && exit 100; \
+      echo "apt-get install failed (try $try), again in 60 s"; sleep 60; \
+    done \
  && rm -rf /etc/apt/apt.conf.d/81bootstrap-ca /tmp/bootstrap-ca /tmp/bootstrap-ca.crt /tmp/ca-certificates_*.deb \
  && rm -rf /var/lib/apt/lists/*

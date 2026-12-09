@@ -243,6 +243,11 @@ func TestMobilePairing(t *testing.T) {
 			t.Errorf("a device token on %s: %d, want 503", r.URL.Path, c)
 		}
 	}
+	// Standing access is read from the model, so it answers without one
+	// (#146: the app's "Always available" card).
+	if c := do(t, s, bearer("GET", "/api/v1/me/access/standing", tok.Token), nil); c != 200 {
+		t.Errorf("a device token on standing access: %d, want 200", c)
+	}
 	// A phone cannot pair another phone.
 	pr := bearer("POST", "/api/v1/me/devices/pair", tok.Token)
 	if c := do(t, s, pr, nil); c != 401 {
@@ -318,7 +323,9 @@ func TestMobilePairNeedsHTTPS(t *testing.T) {
 
 // TestConsoleRoutesInOpenAPI: what openapi.json says the console serves
 // (x-served-by), it serves; every route a device token reaches is
-// described there, since the app's client is generated from it.
+// described there, since the app's client is generated from it; and every
+// route it describes for a device token (security deviceToken) takes one
+// (#146: the app called standing access and got 401).
 func TestConsoleRoutesInOpenAPI(t *testing.T) {
 	var doc struct {
 		Paths map[string]map[string]json.RawMessage `json:"paths"`
@@ -326,15 +333,21 @@ func TestConsoleRoutesInOpenAPI(t *testing.T) {
 	if err := json.Unmarshal(schema.OpenAPIJSON, &doc); err != nil {
 		t.Fatal(err)
 	}
-	described := map[string]bool{}
+	described, forDevice := map[string]bool{}, map[string]bool{}
 	for path, ops := range doc.Paths {
 		for method, raw := range ops {
 			var op struct {
-				ServedBy string `json:"x-served-by"`
+				ServedBy string                `json:"x-served-by"`
+				Security []map[string][]string `json:"security"`
 			}
 			_ = json.Unmarshal(raw, &op)
 			if op.ServedBy == "console" {
 				described[strings.ToUpper(method)+" "+path] = true
+			}
+			for _, sec := range op.Security {
+				if _, ok := sec["deviceToken"]; ok {
+					forDevice[strings.ToUpper(method)+" "+path] = true
+				}
 			}
 		}
 	}
@@ -348,6 +361,11 @@ func TestConsoleRoutesInOpenAPI(t *testing.T) {
 	for r := range deviceRoutes {
 		if !described[r] {
 			t.Errorf("a device reaches %q, which openapi.json does not describe", r)
+		}
+	}
+	for r := range forDevice {
+		if !deviceRoutes[r] {
+			t.Errorf("openapi.json says a device token reaches %q; deviceRoutes does not let it", r)
 		}
 	}
 	if len(described) == 0 {
