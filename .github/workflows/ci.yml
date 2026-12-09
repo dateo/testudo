@@ -109,6 +109,25 @@ jobs:
       # and Testudo's FreeRADIUS, which the host's systemd would otherwise
       # start outside the tests' namespaces. TESTUDO_REQUIRE_NETNS turns a
       # skip into a failure.
+      # The runner confines chronyd with the distribution's AppArmor profile,
+      # and the tests' containers run its binary under that profile. The
+      # profile does not know Testudo's run directory: the runner gets
+      # Testudo's additions as an installed package does (postinst).
+      - name: AppArmor additions for the confined daemons
+        run: |
+          sudo aa-status 2>/dev/null | grep -E 'chronyd|unbound|kea|charon|swanctl' || echo "no confined daemons loaded"
+          sudo install -d /etc/apparmor.d/testudo /etc/apparmor.d/local
+          sudo install -m 0644 packaging/apparmor/* /etc/apparmor.d/testudo/
+          for f in packaging/apparmor/*; do
+            p=$(basename "$f")
+            line="include if exists <testudo/$p>"
+            sudo touch "/etc/apparmor.d/local/$p"
+            sudo grep -qxF "$line" "/etc/apparmor.d/local/$p" || echo "$line" | sudo tee -a "/etc/apparmor.d/local/$p" >/dev/null
+            if [ -f "/etc/apparmor.d/$p" ]; then
+              sudo apparmor_parser -r -T -W "/etc/apparmor.d/$p" && echo "reloaded $p"
+            fi
+          done
+
       - name: Real-kernel tests (network namespaces, nftables, FreeRADIUS)
         run: |
           sh scripts/netns-image/build.sh
