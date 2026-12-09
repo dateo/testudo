@@ -5,6 +5,7 @@ description: "The people (and machines) QA tests Testudo as: their job, how they
 status: draft
 tags: [development, testing, reference, qa]
 timestamp: "2026-12-09T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-09T07:30:00Z }
 ---
 
 # QA personas
@@ -107,15 +108,14 @@ WireGuard peers, load balancing, hosts and services. In the on-call week
 she answers alerts at night from her phone.
 
 * **Account:** `olivia`, OIDC, role `operator`, MFA through the IdP.
-* **Must be able to:** J4, J5, J7-J11 (DHCP, scans, merges, port
-  forwards); create and confirm rule changes; add a WireGuard peer for a user; request
+* **Must be able to:** J1-J11 (hosts, DHCP, scans, port forwards); create
+  and confirm rule changes; add a WireGuard peer for a user; request
   access to `db01`; read and acknowledge alerts on the phone; start a
   diagnostic flow (ICMP, TCP, DNS).
-* **Must not:** create or change hosts (the built-in `operator` has no
-  `objects:write`; hosts are Felix's); change users, roles or settings
+* **Must not:** change users, roles or settings
   (`system:write`); approve any access request (including her own);
   confirm someone else's pending change.
-* **Typical journeys:** J4, J5, J7-J11, port-forward wizard, alerts on mobile,
+* **Typical journeys:** J1-J11, port-forward wizard, alerts on mobile,
   replay of an incident.
 
 ### P03 Felix Neumann - Firewall Administrator
