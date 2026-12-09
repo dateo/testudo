@@ -200,7 +200,7 @@ func TestVPNEndToEnd(t *testing.T) {
 	// The client configuration has everything but the two secrets.
 	status, conf := call(local, "GET", "/api/v1/wg-peers/"+peer+"/client-config", nil)
 	text, _ := conf["config"].(string)
-	for _, want := range []string{"Address = 10.8.0.2/32", "Endpoint = 192.0.2.1:51820", "AllowedIPs = 10.8.0.0/24, 10.50.0.0/24",
+	for _, want := range []string{"Address = 10.8.0.2/32", "Endpoint = 192.0.2.1:51820", "AllowedIPs = 10.8.0.0/24, 10.50.0.2/32, 10.50.0.0/24",
 		"PublicKey = " + fmt.Sprint(key["public_key"])} {
 		if !strings.Contains(text, want) {
 			t.Errorf("client config (%d) lacks %q:\n%s", status, want, text)
@@ -315,8 +315,13 @@ func TestVPNEndToEnd(t *testing.T) {
 	if got := reach("10.50.0.2:8444"); got != "" {
 		t.Errorf("a port no policy grants was reachable (%q)", got)
 	}
-	// Taking alice out of the policy closes it.
-	policy["users"], policy["everyone"] = []string{}, false
+	// Taking alice out of the policy's who step closes it.
+	steps, _ := policy["steps"].([]any)
+	if len(steps) == 0 {
+		t.Fatalf("the policy has no steps: %v", policy)
+	}
+	who := steps[0].(map[string]any)
+	who["users"], who["everyone"] = []string{}, false
 	req, _ := json.Marshal(policy)
 	hreq, _ := http.NewRequest("PUT", local.base+"/api/v1/access-policies/"+fmt.Sprint(policy["id"]), bytes.NewReader(req))
 	hreq.Header.Set("If-Match", fmt.Sprintf(`"%v"`, policy["version"]))
