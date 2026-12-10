@@ -40,3 +40,27 @@ func TestEnforcementAsksOnlyForWhatTheCallerMayRead(t *testing.T) {
 		t.Errorf("an unknown kind: %d", res.status)
 	}
 }
+
+// A right to view a kind at one site reads the kind's enforcement, with
+// only that site's objects (the console's lists for site-scoped users).
+func TestEnforcementForASiteScopedReader(t *testing.T) {
+	r := newRig(t)
+	hq := r.mustCreate("admin", "sites", map[string]any{"name": "hq"})["id"].(string)
+	branch := r.mustCreate("admin", "sites", map[string]any{"name": "branch"})["id"].(string)
+	mine := r.mustCreate("admin", "zones", map[string]any{"name": "hq-lan", "default_action": "drop", "scope": "site:" + hq})["id"].(string)
+	other := r.mustCreate("admin", "zones", map[string]any{"name": "branch-lan", "default_action": "drop", "scope": "site:" + branch})["id"].(string)
+	r.api.Enforcement = func(kind model.Kind, ids []string) any {
+		return map[string]any{"kinds": map[string]any{}, "objects": map[string]any{mine: map[string]any{"state": "applied"}, other: map[string]any{"state": "applied"}}}
+	}
+	users["hq-fw"] = Identity{Name: "hq-fw", Permissions: []string{"firewall:read@site:" + hq}}
+	t.Cleanup(func() { delete(users, "hq-fw") })
+
+	res := r.do("hq-fw", "GET", "/api/v1/enforcement?kind=zone", nil)
+	if res.status != 200 {
+		t.Fatalf("zones as a reader of hq: %d %s", res.status, res.body)
+	}
+	objs, _ := res.json(t)["objects"].(map[string]any)
+	if _, ok := objs[mine]; !ok || objs[other] != nil {
+		t.Errorf("objects: %v", objs)
+	}
+}

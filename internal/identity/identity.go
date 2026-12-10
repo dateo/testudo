@@ -75,8 +75,10 @@ var BuiltinRoles = map[string][]string{
 	RoleApprover: {"*:read", "access:write"},
 	// A VPN user may use tunnels and published services, not the console.
 	RoleVPNUser: {"self:read"},
-	// Changes the firewall and the objects it uses.
-	RoleFirewallEditor: {"*:read", "firewall:write", "objects:write"},
+	// Changes the firewall and the objects its rules use; like the
+	// operator, not credentials (objects.credential).
+	RoleFirewallEditor: {"*:read", "firewall:write",
+		"objects.host:*", "objects.host_group:*", "objects.service:*", "objects.service_group:*"},
 	// Changes interfaces, routing, VPN, services and load balancing.
 	RoleNetworkEditor: {"*:read", "interfaces:write", "routing:write", "vpn:write", "services:write", "loadbalancer:write"},
 	// Reads everything and investigates: captures, packet dumps, probes,
@@ -118,6 +120,9 @@ type Principal struct {
 	// Groups holds the ids of the model groups the caller belongs to.
 	Groups      []string `json:"groups,omitempty"`
 	Permissions []string `json:"permissions"`
+	// Roles names the roles the permissions come from, sorted, for people
+	// to read (the console's header); they decide nothing.
+	Roles []string `json:"roles,omitempty"`
 	// BreakGlass is set when the permissions come from the host's
 	// break-glass group and not from the model.
 	BreakGlass bool `json:"break_glass,omitempty"`
@@ -221,7 +226,7 @@ func Resolve(st *confstore.State, in Login) (Principal, error) {
 	if in.Source == SourcePAM {
 		for _, g := range in.Groups {
 			if g == BreakGlassGroup {
-				p.Permissions, p.BreakGlass = BuiltinRoles[RoleAdmin], true
+				p.Permissions, p.BreakGlass, p.Roles = BuiltinRoles[RoleAdmin], true, []string{RoleAdmin}
 				return p, nil
 			}
 		}
@@ -264,6 +269,7 @@ func Resolve(st *confstore.State, in Login) (Principal, error) {
 	for id := range roles {
 		if e, ok := st.Get(model.KindRole, id); ok {
 			role := e.(*model.Role)
+			p.Roles = append(p.Roles, role.Name)
 			for _, perm := range role.Permissions {
 				perms[perm] = true
 			}
@@ -277,6 +283,7 @@ func Resolve(st *confstore.State, in Login) (Principal, error) {
 		p.Groups = append(p.Groups, g)
 	}
 	sort.Strings(p.Groups)
+	sort.Strings(p.Roles)
 	if len(perms) == 0 {
 		return p, ErrNoRole
 	}
