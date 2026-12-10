@@ -22,7 +22,7 @@ func TestBuildNotices(t *testing.T) {
 			{ID: "g1", User: "bob", ResourceID: "db1", State: pam.StatePending, TTL: 3600, Justification: "deploy", RequestedAt: at(-30)},
 			{ID: "g2", User: "alice", ResourceID: "db1", State: pam.StateActive, StartsAt: at(-55), EndsAt: at(5)},
 			{ID: "g3", User: "alice", ResourceID: "web", State: pam.StateDenied, EndReason: "not now"},
-			{ID: "g4", User: "alice", ResourceID: "web", State: pam.StateRevoked},
+			{ID: "g4", User: "alice", ResourceID: "web", State: pam.StateRevoked, EndReason: "incident closed"},
 			{ID: "g5", User: "carol", ResourceID: "web", State: pam.StateActive, EndsAt: at(3)},
 			{ID: "g6", User: "bob", ResourceID: "web", State: pam.StateDenied},
 		},
@@ -51,8 +51,8 @@ func TestBuildNotices(t *testing.T) {
 	if got, want := kinds(alice), "ended:g4 ending:g2 denied:g3 request:g1 granted:g2"; got != want {
 		t.Fatalf("alice: %s, want %s", got, want)
 	}
-	if alice[0].Body != "web-1 was ended by root" || alice[1].Body != "prod-db ends in 5 min" ||
-		alice[2].Body != "web-1: not now" || alice[3].Body != "bob asks for prod-db for 1 h: deploy" || alice[4].Body != "prod-db is open for you, for 1 h" {
+	if alice[0].Body != "web-1 was ended by root: incident closed" || alice[1].Body != "prod-db ends in 5 min" ||
+		alice[2].Body != "web-1 was denied by root: not now" || alice[3].Body != "bob asks for prod-db for 1 h: deploy" || alice[4].Body != "prod-db is open for you, for 1 h" {
 		t.Fatalf("bodies: %+v", alice)
 	}
 	// A viewer gets no requests of others.
@@ -76,7 +76,7 @@ func TestBuildNotices(t *testing.T) {
 			own.Events[i].Actor = "alice"
 		}
 	}
-	if ns := buildNotices(own, pam.Subject{Name: "alice", Role: auth.RoleApprover}, "", now); len(ns) == 0 || ns[0].Kind != "ended" || ns[0].Body != "web-1 was ended by you" {
+	if ns := buildNotices(own, pam.Subject{Name: "alice", Role: auth.RoleApprover}, "", now); len(ns) == 0 || ns[0].Kind != "ended" || ns[0].Body != "web-1 was ended by you: incident closed" {
 		t.Fatalf("alice's own revoke: %+v", ns)
 	}
 }
@@ -123,7 +123,7 @@ func TestNoticesRoute(t *testing.T) {
 		t.Fatal(err)
 	}
 	var list []notice
-	if c := do(t, s, bearer("GET", "/api/v1/me/notices", tok), &list); c != 200 || len(list) != 1 || list[0].Kind != "denied" || list[0].Body != "prod-db: no" {
+	if c := do(t, s, bearer("GET", "/api/v1/me/notices", tok), &list); c != 200 || len(list) != 1 || list[0].Kind != "denied" || list[0].Body != "prod-db was denied by root: no" {
 		t.Fatalf("notices: %d %+v", c, list)
 	}
 	if c := do(t, s, bearer("GET", "/api/v1/me/notices?since="+list[0].ID, tok), &list); c != 200 || list == nil || len(list) != 0 {
@@ -151,5 +151,19 @@ func TestStartedNotice(t *testing.T) {
 	if len(got) != 2 || got[0].Kind != "granted" || got[0].Body != "prod-db is open for you now, for 1 h" ||
 		got[1].Kind != "waiting" || !strings.Contains(got[1].Body, "its 1 h start then") {
 		t.Fatalf("notices: %+v", got)
+	}
+}
+
+// A revoke without a reason does not name the revoker twice (#147).
+func TestRevokeNoticeWithoutReason(t *testing.T) {
+	now := time.Unix(1796551200, 0)
+	a := pam.Activity{
+		Resources: map[string]string{"web": "web-1"},
+		Grants:    []storage.PAMGrant{{ID: "g1", User: "alice", ResourceID: "web", State: pam.StateRevoked, EndReason: "revoked by bob"}},
+		Events:    []storage.AccessEvent{{ID: 1, TS: now.Add(-time.Minute), Actor: "bob", Action: pam.StateRevoked, GrantID: "g1"}},
+	}
+	ns := buildNotices(a, pam.Subject{Name: "alice", Role: auth.RoleViewer}, "", now)
+	if len(ns) != 1 || ns[0].Body != "web-1 was ended by bob" {
+		t.Fatalf("notices: %+v", ns)
 	}
 }
