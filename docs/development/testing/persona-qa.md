@@ -45,6 +45,17 @@ account with a random password per persona that has one (P01-P12, P14,
 P15, and P20 disabled). `personas.json` (mode 0600) holds the logins;
 it never goes into the repository, an issue or a report.
 
+It also makes what the tasks need, and a second run adds only what is
+missing:
+
+| Object | For |
+| --- | --- |
+| zone `vpn`, tunnel `wg-staff` at berlin-hq | P01 (no private key shows), P14, P15 |
+| peers `victor-laptop`, `victor-phone`, `dana-laptop` | P14, P15; their keys are made and thrown away by the seed |
+| NAC endpoints `olivia-laptop`, `lena-laptop`, `hannah-desk` with owner and MAC | P09 finds a laptop by user or MAC |
+| access resource `db01` (10.20.0.15, tcp 5432), policy `db01-contractors` (Dana, Olivia; approval; at most 2 h) | P07, P15 |
+| one pending request for `db01` by Olivia (ticket CHG-1042) | P07 decides it; Dana, a vpn-user, gets no console session to ask herself |
+
 Every walk account is local, so the browser can sign in with a password,
 and needs no second factor; Ada's tasks cover enrolling one.
 
