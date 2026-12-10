@@ -35,7 +35,7 @@ test('controls the user may not use are disabled and say why', async ({ page, ap
   // New rule is there, disabled, and names the permission it needs.
   const add = p.locator('.pane.active button', { hasText: 'New rule' }).first();
   await expect(add).toHaveAttribute('aria-disabled', 'true');
-  await expect(add).toHaveAttribute('title', /^Your role can view rules but not create them\..*\(firewall\.filter_rule:create\)$/);
+  await expect(add).toHaveAttribute('title', /^Your role can view rules but not create them\..*\(firewall\.filter_rule:create\)\.$/);
   // In the rule's form, what the rule matches is locked with its reason.
   await p.evaluate(id => { location.hash = '#/filter-rules/' + id; }, rule.body.id);
   await p.waitForTimeout(1500);
