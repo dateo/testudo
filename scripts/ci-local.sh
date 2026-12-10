@@ -59,7 +59,9 @@ if has test; then
 fi
 
 if has e2e; then
-	step e2e sh -c '(cd tests/e2e && npm ci --no-audit --no-fund && npx playwright install chromium) && make test-e2e'
+	# In a network namespace of its own: the host's network changes do not
+	# reach the browser (#176).
+	step e2e sh scripts/e2e-isolated.sh
 fi
 
 echo "

@@ -13,7 +13,7 @@ export const NOW = new Date('2026-11-26T10:00:00Z');
 
 export const test = base.extend({
   consoleURL: async ({}, use) => use(console_().url),
-  page: async ({ page, consoleURL }, use) => {
+  page: async ({ page, consoleURL }, use, testInfo) => {
     const origin = new URL(consoleURL).origin;
     await page.context().route('**/*', route => (new URL(route.request().url()).origin === origin ? route.continue() : route.abort()));
     await page.clock.install({ time: NOW });
@@ -21,12 +21,35 @@ export const test = base.extend({
     await page.addInitScript(() => { window.confirm = () => false; });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
+    // Requests to the console that failed, with the browser's reason
+    // (net::ERR_NETWORK_CHANGED when the host's network changed, #176).
+    // Aborts are the page's own (navigation, a closed stream).
+    const lost = [];
+    let broken = false;
+    page.on('requestfailed', r => {
+      const why = r.failure()?.errorText || '';
+      if (new URL(r.url()).origin !== origin || why === 'net::ERR_ABORTED') return;
+      lost.push(`${why} ${new URL(r.url()).pathname}`);
+      if (new URL(r.url()).pathname.startsWith('/static/')) broken = true;
+    });
+    // The console reloads itself after a broken load (boot.js); the script
+    // errors of that load have their cause, and are not the test's.
+    page.on('framenavigated', f => {
+      if (f !== page.mainFrame() || !broken) return;
+      broken = false;
+      errors.length = 0;
+    });
     await page.goto(consoleURL + '/');
     await page.fill('input[name="username"]', 'testudo');
     await page.fill('input[type="password"]', console_().password);
     await page.keyboard.press('Enter');
     await page.waitForSelector('.nav-group-label', { state: 'attached' });
     await use(page);
+    if (testInfo.status !== testInfo.expectedStatus && lost.length) {
+      const counts = {};
+      for (const l of lost) counts[l.split(' ')[0]] = (counts[l.split(' ')[0]] || 0) + 1;
+      throw new Error(`the page lost ${lost.length} requests to the console (${Object.entries(counts).map(([k, n]) => `${n} × ${k}`).join(', ')}); first: ${lost.slice(0, 5).join(', ')}`);
+    }
     expect(errors, 'no script errors in the page').toEqual([]);
   },
   // api calls the console's API in the page's session.

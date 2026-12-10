@@ -1,7 +1,8 @@
 // Builds testudo from this tree and starts a console for the tests on a
 // free port with an empty storage directory, development hooks on
 // (--test-hooks: POST /api/test/live-push) and the topology's fixtures.
-// TESTUDO_E2E_URL and TESTUDO_E2E_PASSWORD use a console already running.
+// TESTUDO_E2E_URL and TESTUDO_E2E_PASSWORD use a console already running;
+// TESTUDO_E2E_BIN a testudo built beforehand (scripts/e2e-isolated.sh).
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -23,8 +24,11 @@ export default async function setup() {
     return;
   }
   const dir = mkdtempSync(join(tmpdir(), 'testudo-e2e-'));
-  const bin = join(dir, 'testudo');
-  execFileSync('go', ['build', '-o', bin, './cmd/testudo'], { cwd: root, stdio: 'inherit' });
+  let bin = process.env.TESTUDO_E2E_BIN;
+  if (!bin) {
+    bin = join(dir, 'testudo');
+    execFileSync('go', ['build', '-o', bin, './cmd/testudo'], { cwd: root, stdio: 'inherit' });
+  }
   const port = await freePort();
   const child = spawn(bin, ['web', '--listen', `127.0.0.1:${port}`, '--storage', dir, '--db', join(dir, 'testudo.db'),
     '--privsep=false', '--test-hooks', '--topology-fixtures'], { stdio: ['ignore', 'ignore', 'pipe'], detached: true });
