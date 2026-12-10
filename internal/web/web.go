@@ -772,7 +772,7 @@ func (s *Server) finishLocalLogin(w http.ResponseWriter, r *http.Request, u *mod
 	if err == nil {
 		p, err = identity.Resolve(st, login)
 		if err == nil && !consoleAccess(p) {
-			err = identity.ErrNoRole
+			err = errNoConsole
 		}
 	}
 	if err != nil {
@@ -782,8 +782,8 @@ func (s *Server) finishLocalLogin(w http.ResponseWriter, r *http.Request, u *mod
 		switch {
 		case errors.Is(err, localauth.ErrDisabled), errors.Is(err, identity.ErrDisabled):
 			view.Error = msgDisabled
-		case errors.Is(err, identity.ErrNoRole):
-			status, view.Error = http.StatusForbidden, msgNoRole
+		case errors.Is(err, identity.ErrNoRole), errors.Is(err, errNoConsole):
+			status, view.Error = http.StatusForbidden, refusalMessage(err)
 		}
 		w.WriteHeader(status)
 		_ = s.loginTmpl.Execute(w, s.loginView(view))
@@ -811,6 +811,12 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 		"mfa_setup":    setup,
 		"user":         rec.user,
 		"role":         rec.role,
+		// The roles by name, for the header (the role above is the old
+		// level some cards still go by).
+		"roles": rec.principal.Roles,
+		// The area overviews the session may open: the console skips the
+		// others instead of loading them into a refusal.
+		"overviews": s.openOverviews(rec),
 		"source":       rec.principal.Source,
 		"permissions":  rec.principal.Permissions,
 		"break_glass":  rec.principal.BreakGlass,

@@ -70,8 +70,19 @@ const can = (form, verb) => {
 
 // rightsOf is what the user may do with a kind (whoami's may); missing
 // names the permission an action needs, for disabled controls (ADR Z4).
+// mayChangeSomething: the user may change some part of the model, which
+// a change set needs (the server's canWriteAnything).
+const mayChangeSomething = () => Object.values(S.who?.may || {}).some(r => r.create || r.delete || r.update?.length);
 const rightsOf = form => S.who?.may?.[form.kind] || {};
-const missing = (form, action, group) => `Needs ${rightsOf(form).resource || form.kind}:${action}${group ? `[${group}]` : ''}`;
+// It says so in words first (#160); the permission's name stays at the end
+// for the administrator who grants it.
+const missing = (form, action, group) => {
+  const what = lc(LABEL[form.kind] || form.title);
+  const verb = { create: 'create', update: group ? 'change these settings of' : 'change', delete: 'delete' }[action] || action;
+  const perm = `${rightsOf(form).resource || form.kind}:${action}${group ? `[${group}]` : ''}`;
+  const role = rightsOf(form).view ? `Your role can view ${what} but not ${verb} them.` : `Your role cannot ${verb} ${what}.`;
+  return `${role} An administrator can change that under Users & authentication (${perm}).`;
+};
 
 // lc puts a kind's name into a sentence: "Filter rule" becomes "filter
 // rule", while NAT, DNS or WireGuard keep their capitals.
@@ -183,6 +194,31 @@ const SECTION_OF = { consistency: 'objects', anomalies: 'logs', 'ov-threat': 'ip
 const FIRST_VIEW = { diagnostics: 'diagnose', flows: 'traffic', sessions: 'sessions-overview', firewall: 'firewall-overview', wireguard: 'vpn-overview', ifaces: 'ifaces-overview', routes: 'routing-overview', devices: 'devices-overview', health: 'health-overview', ips: 'ov-threat', nat: 'ov-nat', objects: 'ov-hosts', svccat: 'ov-services', intel: 'ov-lists', logs: 'ov-logs', dhcp: 'ov-dhcp', dns: 'ov-dns', lb: 'ov-lb', identity: 'ov-users', certs: 'ov-certs', access: 'ov-access', guests: 'ov-guest', netdev: 'netdev-overview', nac: 'nac-overview' };
 const sectionOf = pane => SECTION_OF[pane] || pane;
 window.sectionOf = sectionOf;
+
+// What the role may see beyond its kinds (#155, #156, #162). OV_AREA names
+// the overview behind a live view; /api/me says which ones the session may
+// open. LIVE_AREAS are the areas a section's other live views show.
+const OV_AREA = { traffic: 'traffic', 'sessions-overview': 'sessions', 'firewall-overview': 'firewall', 'vpn-overview': 'vpn',
+  'ifaces-overview': 'interfaces', 'routing-overview': 'routing', 'devices-overview': 'devices', 'netdev-overview': 'netdev', 'nac-overview': 'nac' };
+const ovArea = pane => OV_AREA[pane] || (pane.startsWith('ov-') ? pane.slice(3) : null);
+const LIVE_AREAS = { flows: ['firewall', 'interfaces'], sessions: ['firewall'], logs: ['logging', 'firewall'], history: ['firewall', 'interfaces'],
+  topology: ['discovery', 'interfaces'], health: ['system', 'cluster'], diagnostics: ['firewall', 'interfaces'], devices: ['discovery'],
+  netdev: ['discovery'], routes: ['routing'], ifaces: ['interfaces'], access: ['access.access_grant'], identity: ['iam'], nac: ['nac'], settings: ['settings'],
+  wireguard: ['vpn'] };
+// mayArea: the user may view something of one of areas.
+const mayArea = areas => {
+  const perms = S.who?.permissions || [];
+  if (perms.some(p => /^\*(\.\*)?:/.test(p))) return true;
+  return areas.some(a => perms.some(p => p.startsWith(a + ':') || p.startsWith(a + '.')) ||
+    Object.values(S.who?.may || {}).some(r => r.view && (r.resource === a || r.resource?.startsWith(a + '.'))));
+};
+// viewOpen: the live view is one the user may read.
+const viewOpen = pane => {
+  const a = ovArea(pane);
+  if (a) return S.me?.overviews?.[a] !== false;
+  const areas = LIVE_AREAS[sectionOf(pane)];
+  return !areas || mayArea(areas);
+};
 const LIVE_VIEWS = {
   flows: { before: [['traffic', 'Overview'], ['flows', 'Flows'], ['talkers', 'Top talkers']] },
   sessions: { before: [['sessions-overview', 'Overview'], ['sessions', 'Sessions']] },
@@ -229,26 +265,29 @@ function buildBars() {
     const f = S.byKind[kind];
     if (f && can(f, 'read')) (byPane[pane] ||= []).push(f);
   }
-  byPane.changes = [{ plural: 'changesets', label: 'Change sets' }, { plural: 'history', label: 'Change history' }, { plural: 'audit', label: 'Audit log' }];
+  // Views that are not a kind, each for whoever may see its area.
+  const add = (pane, areas, how, ...views) => { if (mayArea(areas)) (byPane[pane] ||= [])[how](...views); };
+  // Change sets and the history are for whoever changes something.
+  if (mayChangeSomething() || S.who?.can?.audit) byPane.changes = [{ plural: 'changesets', label: 'Change sets' }, { plural: 'history', label: 'Change history' }];
   // The audit log names people: only for whoever may read it (whoami's can).
-  if (!S.who?.can?.audit) byPane.changes = byPane.changes.filter(t => t.plural !== 'audit');
-  (byPane.svccat ||= []).push({ plural: 'service-catalog', label: 'Built-in services' });
-  (byPane.settings ||= []).push({ plural: 'integrations-overview', label: 'Integrations' });
-  (byPane.dhcp ||= []).unshift({ plural: 'dhcp-overview', label: 'DHCP service' });
-  byPane.dhcp.push({ plural: 'dhcp-leases', label: 'Leases' });
-  (byPane.dns ||= []).unshift({ plural: 'dns-overview', label: 'DNS service' });
-  (byPane.ntp ||= []).unshift({ plural: 'ntp-overview', label: 'Overview' });
-  (byPane.settings ||= []).push({ plural: 'naming', label: 'Name resolution & time' }, { plural: 'default-data', label: 'Data & first run' });
+  if (S.who?.can?.audit) (byPane.changes ||= []).push({ plural: 'audit', label: 'Audit log' });
+  add('svccat', ['objects'], 'push', { plural: 'service-catalog', label: 'Built-in services' });
+  add('settings', ['settings'], 'push', { plural: 'integrations-overview', label: 'Integrations' });
+  add('dhcp', ['services'], 'unshift', { plural: 'dhcp-overview', label: 'DHCP service' });
+  add('dhcp', ['services'], 'push', { plural: 'dhcp-leases', label: 'Leases' });
+  add('dns', ['services'], 'unshift', { plural: 'dns-overview', label: 'DNS service' });
+  add('ntp', ['services'], 'unshift', { plural: 'ntp-overview', label: 'Overview' });
+  add('settings', ['settings'], 'push', { plural: 'naming', label: 'Name resolution & time' }, { plural: 'default-data', label: 'Data & first run' });
   // External data (ADR 0032, E9): the catalogue beside the sources.
-  (byPane.intel ||= []).push({ plural: 'data', label: 'External data' });
-  (byPane.cluster ||= []).unshift({ plural: 'cluster-overview', label: 'Cluster status' }, { plural: 'site-flows', label: 'Flows across sites' });
+  add('intel', ['firewall'], 'push', { plural: 'data', label: 'External data' });
+  add('cluster', ['cluster'], 'unshift', { plural: 'cluster-overview', label: 'Cluster status' }, { plural: 'site-flows', label: 'Flows across sites' });
   const sections = new Set([...Object.keys(byPane), ...Object.keys(LIVE_VIEWS)]);
   for (const sec of sections) {
     const host = paneEl(sec);
     if (!host || bars[sec]) continue;
     const forms = (byPane[sec] || []).filter(f => !NO_TAB.has(f.kind));
     // A view with a query is another page's view (Physical topology): the tab goes there.
-    const live = ([pane, label]) => pane.includes('?')
+    const live = ([pane, label]) => !viewOpen(pane.split('?')[0]) ? null : pane.includes('?')
       ? (paneEl(pane.split('?')[0]) ? el('button', { type: 'button', 'data-seg': 'link:' + pane, text: label, onclick: () => { location.hash = '#/live/' + pane; } }) : null)
       : paneEl(pane) ? el('button', { type: 'button', 'data-seg': 'live:' + pane, text: label,
         onclick: () => showLive(pane) }) : null;
@@ -262,15 +301,35 @@ function buildBars() {
     host.prepend(bar);
   }
 }
-// hideUnreadable hides an entry the role can read nothing on: no live
-// view of its own and no kind it may read; a group left empty goes too.
+// hideUnreadable hides an entry the role can read nothing on: no kind it
+// may read and no live view it may open; a group left empty goes too.
 function hideUnreadable() {
   for (const b of document.querySelectorAll('.sidebar-nav .nav-item[data-tab]')) {
-    const host = paneEl(b.dataset.tab);
-    const live = host && [...host.children].some(c => !c.matches('.cfg-bar, #cfg-shell'));
-    b.hidden = !live && !bars[b.dataset.tab];
+    const sec = b.dataset.tab;
+    if (sec === 'sites') continue; // shown by the overviews when there are sites
+    if (sec === 'dashboard') { b.hidden = !landsOnDashboard(); continue; }
+    const host = paneEl(sec);
+    const own = host && [...host.children].some(c => !c.matches('.cfg-bar, #cfg-shell'));
+    const lives = LIVE_VIEWS[sec] ? [...(LIVE_VIEWS[sec].before || []), ...(LIVE_VIEWS[sec].after || [])].map(([v]) => v.split('?')[0]).filter(paneEl) : [sec];
+    b.hidden = !(bars[sec]?.children.length || (own && lives.some(viewOpen)));
   }
   for (const g of document.querySelectorAll('.sidebar-nav .nav-group')) g.hidden = ![...g.querySelectorAll('.nav-item')].some(t => !t.hidden);
+}
+
+// landsOnDashboard: the home overview is for whoever may open one of the
+// area overviews it sums up; the others start on their first entry.
+const landsOnDashboard = () => !S.me?.overviews || Object.values(S.me.overviews).some(Boolean);
+
+// entryTarget is the address a sidebar entry opens: its first view the
+// role may see.
+function entryTarget(p) {
+  const first = FIRST_VIEW[p];
+  if (first && viewOpen(first)) return '#/live/' + first;
+  if (!first && OPENS_ON[p] && bars[p]?.querySelector(`[data-seg="${OPENS_ON[p]}"]`)) return '#/' + OPENS_ON[p];
+  if (!first && !OPENS_ON[p] && viewOpen(p)) return '#/live/' + p;
+  const tab = bars[p]?.querySelector('[data-seg]')?.dataset.seg;
+  if (tab) return tab.startsWith('live:') ? '#/live/' + tab.slice(5) : tab.startsWith('link:') ? '#/live/' + tab.slice(5) : '#/' + tab;
+  return OPENS_ON[p] ? '#/' + OPENS_ON[p] : '#/live/' + (first && viewOpen(first) ? first : p);
 }
 
 // placeBar puts the section's bar on top of the view that shows.
@@ -539,7 +598,8 @@ async function loadNames(kind) {
     const all = await Promise.all(kind.split('|').map(loadNames));
     return Object.assign({}, ...all);
   }
-  if (!S.byKind[kind]) return {};
+  // A kind the role may not read is not asked for: there is nothing to pick.
+  if (!S.byKind[kind] || S.who?.may?.[kind]?.view === false) return {};
   names[kind] = Object.fromEntries((await kindObjects(kind)).map(o => [o.id, o.name]));
   return names[kind];
 }
@@ -1317,12 +1377,23 @@ function widget(field, value, ctx) {
     get = () => field.list ? [...sel.selectedOptions].map(o => o.value) : (sel.value || undefined);
   } else if (field.widget === 'scope-picker') {
     input = el('select', { disabled: ro });
+    // A user who may create the kind only at some sites or nodes is
+    // offered those (whoami's create_at, named by its places), even when
+    // they may not read the sites themselves (#154).
+    const at = S.who?.may?.[ctx.kind]?.create_at;
     (async () => {
-      const [sites, nodes] = await Promise.all([loadNames('site'), loadNames('cluster_node')]);
-      const opt = (v, t) => el('option', { value: v, text: t, selected: (value || 'global') === v });
-      fill(input, opt('global', 'global'),
-        ...Object.entries(sites).map(([id, n]) => opt('site:' + id, 'site: ' + n)),
-        ...Object.entries(nodes).map(([id, n]) => opt('node:' + id, 'node: ' + n)));
+      const readable = k => S.who?.may?.[k]?.view ? loadNames(k) : {};
+      const [sites, nodes] = await Promise.all([readable('site'), readable('cluster_node')]);
+      const nameOf = sc => {
+        const [k, id] = sc.split(':');
+        return S.who?.places?.[sc] || (k === 'site' ? sites : nodes)[id] || id;
+      };
+      const offered = at?.length ? [...at] : ['global',
+        ...Object.keys(sites).map(id => 'site:' + id), ...Object.keys(nodes).map(id => 'node:' + id)];
+      if (value && !offered.includes(value)) offered.unshift(value);
+      const chosen = value || (at?.length ? at[0] : 'global');
+      fill(input, ...offered.map(sc => el('option', { value: sc, selected: sc === chosen,
+        text: sc === 'global' ? 'global' : `${sc.split(':')[0]}: ${nameOf(sc)}` })));
     })();
     get = () => input.value || 'global';
   } else if (field.type === 'boolean') {
@@ -2340,6 +2411,7 @@ async function overviewPanel(form, obj) {
 // firstRunNote is the Dashboard's note about the default data, until the
 // list has been looked at once (the user's preference data.firstrun).
 async function firstRunNote() {
+  if (!landsOnDashboard() || !mayArea(['settings'])) return;
   await Prefs.load();
   if (Prefs.get('data.firstrun')) return;
   const led = await api('GET', '/data-defaults');
@@ -3269,11 +3341,13 @@ async function changeSetsView() {
   const note = el('input', { placeholder: 'Note for the history (optional)…', 'aria-label': 'Note for the history', autocomplete: 'off' });
   fill(main, el('header', {}, el('h2', { text: 'Change sets' })),
     el('p', { class: 'dim', text: 'Prepare changes without applying them, review the combined diff, then apply several change sets as one transaction.' }),
-    el('div', { class: 'actions' }, name, el('button', { text: 'Create', onclick: async () => {
+    // A change set gathers changes: a role that may change nothing is told
+    // so, instead of a Create that is refused (#159).
+    mayChangeSomething() ? el('div', { class: 'actions' }, name, el('button', { text: 'Create', onclick: async () => {
       const r = await api('POST', '/changesets', { name: name.value });
       if (!r.ok) return toast(r.data?.message || `The change set could not be created (HTTP ${r.status}).`, 'err');
       changeSetsView();
-    } })),
+    } })) : el('p', { class: 'dim', text: 'Your role can view change sets but not make them: it may change nothing in the configuration.' }),
     ...(cards.length ? cards : [Empty.node('changes.sets')]),
     sets.length ? el('div', { class: 'actions' }, note,
       el('button', { text: 'Review combined diff', onclick: () => run('/plan') }),
@@ -3811,7 +3885,9 @@ const pickEarly = e => {
 document.addEventListener('click', pickEarly, true);
 
 async function main() {
-  const [ui, who] = await Promise.all([api('GET', '/schema/ui.json'), api('GET', '/whoami')]);
+  const [ui, who, me] = await Promise.all([api('GET', '/schema/ui.json'), api('GET', '/whoami'),
+    fetch('/api/me', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null)).catch(() => null)]);
+  S.me = me;
   if (!ui.ok) { fill($('#cfg-main'), el('p', { class: 'err', text: ui.data?.message || 'The configuration model is unavailable.' })); return; }
   S.forms = ui.data.forms; S.mask = ui.data.secret_mask; S.who = who.data;
   for (const f of S.forms) S.byKind[f.kind] = f;
@@ -3833,17 +3909,17 @@ async function main() {
   // the console to the right section.
   for (const tab of document.querySelectorAll('.nav-item[data-tab]')) {
     // The entry's address, for Ctrl+click, middle-click and copying the link.
-    { const p = tab.dataset.tab, sg = FIRST_VIEW[p] ? null : OPENS_ON[p]; tab.href = '#/' + (sg || 'live/' + (FIRST_VIEW[p] || p)); }
+    tab.href = entryTarget(tab.dataset.tab);
     tab.addEventListener('click', () => {
-      const pane = tab.dataset.tab, seg = FIRST_VIEW[pane] ? null : OPENS_ON[pane];
+      const pane = tab.dataset.tab, target = entryTarget(pane);
       // An entry reopens on the tab it was left on.
       const at = hashParts(), here = at.seg === 'live' ? at.id : paneOf(at.seg);
       const last = window.Nav?.last(pane);
       if (last && sectionOf(here || '') !== pane) { if (location.hash === last) route(); else location.hash = last; return; } // nav: a sidebar entry was chosen
-      if (!seg) return showLive(FIRST_VIEW[pane] || pane);
+      if (target.startsWith('#/live/')) return showLive(target.slice(7));
       const cur = hashParts().seg;
       if (cur && cur !== 'live' && paneOf(cur) === pane) return route(); // nav: a sidebar entry was chosen
-      if (location.hash === '#/' + seg) route(); else location.hash = '#/' + seg; // nav: a sidebar entry was chosen
+      if (location.hash === target) route(); else location.hash = target; // nav: a sidebar entry was chosen
     });
   }
   firstRunNote();
@@ -3855,7 +3931,11 @@ async function main() {
   let back = '';
   try { back = sessionStorage.getItem('testudo.return') || ''; sessionStorage.removeItem('testudo.return'); } catch { /* storage off */ }
   if (!location.hash.startsWith('#/') && back.startsWith('#/')) history.replaceState(null, '', back);
-  if (!location.hash.startsWith('#/')) history.replaceState(null, '', '#/live/dashboard');
+  if (!location.hash.startsWith('#/')) {
+    // A role that may open no overview starts on its first entry (#155).
+    const first = landsOnDashboard() ? null : document.querySelector('.sidebar-nav .nav-item[data-tab]:not([hidden])')?.dataset.tab;
+    history.replaceState(null, '', first ? entryTarget(first) : '#/live/dashboard');
+  }
   route(); // nav: the first view of the page
 }
 main();

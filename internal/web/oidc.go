@@ -200,13 +200,16 @@ func (s *Server) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 		s.Engine.RegisterSignIn(login)
 	}
 	if err == nil && !consoleAccess(p) {
-		err = identity.ErrNoRole
+		err = errNoConsole
 	}
 	if err != nil {
 		s.Engine.Audit(id.Username, "login", fmt.Sprintf(`{"source":"oidc","result":"denied","subject":%q,"from":%q}`, id.Subject, clientIP(r)), err)
 		msg := "You are registered as a remote user. An administrator can now give you devices and access; the console needs a role."
-		if errors.Is(err, identity.ErrDisabled) {
+		switch {
+		case errors.Is(err, identity.ErrDisabled):
 			msg = "Your account is disabled."
+		case errors.Is(err, errNoConsole):
+			msg = msgNoConsole
 		}
 		s.loginError(w, http.StatusForbidden, msg)
 		return

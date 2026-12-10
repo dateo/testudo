@@ -86,13 +86,10 @@ func (s *Server) directoryLogin(w http.ResponseWriter, r *http.Request, st *conf
 	from := clientIP(r)
 	p, err := identity.Resolve(st, login)
 	if err == nil && !consoleAccess(p) {
-		err = identity.ErrNoRole
+		err = errNoConsole
 	}
 	if err != nil {
-		msg := msgNoRole
-		if errors.Is(err, identity.ErrDisabled) {
-			msg = msgDisabled
-		}
+		msg := refusalMessage(err)
 		s.Engine.Audit(user, "login", fmt.Sprintf(`{"source":%q,"directory":%q,"result":"denied","from":%q}`, login.Source, dir, from), err)
 		w.WriteHeader(http.StatusForbidden)
 		_ = s.loginTmpl.Execute(w, s.loginView(loginView{Error: msg, Username: user}))

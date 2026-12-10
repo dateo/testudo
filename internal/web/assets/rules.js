@@ -576,7 +576,9 @@ async function ruleTable(form) {
   }
 
   // ---- the rule open in the side sheet, and a new rule at its place ----
-  const layout = el('div', { class: 'pd' }, view === 'matrix' ? await matrix() : table);
+  // The table scrolls inside itself, so a phone does not get a page three
+  // screens wide (#163).
+  const layout = el('div', { class: 'pd' }, el('div', { class: 'table-wrap' }, view === 'matrix' ? await matrix() : table));
   let draftRow = null;
   const setOpen = id => {
     const [path, search = ''] = location.hash.split('?');

@@ -17,6 +17,21 @@ import (
 
 // consoleAccess reports whether a principal may use the console at all.
 // Someone whose only permissions concern themselves (a VPN user) may not.
+// errNoConsole: the account has roles, none of which opens the console.
+var errNoConsole = errors.New("the account's roles give no console access")
+
+// refusalMessage is what the sign-in page says to an account that may not
+// sign in to the console.
+func refusalMessage(err error) string {
+	switch {
+	case errors.Is(err, identity.ErrDisabled):
+		return msgDisabled
+	case errors.Is(err, errNoConsole):
+		return msgNoConsole
+	}
+	return msgNoRole
+}
+
 func consoleAccess(p identity.Principal) bool {
 	for _, perm := range p.Permissions {
 		if len(perm) < 5 || perm[:5] != "self:" {
@@ -210,14 +225,10 @@ func (s *Server) pamLogin(w http.ResponseWriter, r *http.Request, user, pass, co
 	login := identity.Login{Source: identity.SourcePAM, Username: res.User, Groups: res.Groups}
 	p, err := identity.Resolve(s.modelState(), login)
 	if err == nil && !consoleAccess(p) {
-		err = identity.ErrNoRole
+		err = errNoConsole
 	}
 	if err != nil {
-		msg := msgNoRole
-		if errors.Is(err, identity.ErrDisabled) {
-			msg = msgDisabled
-		}
-		deny(http.StatusForbidden, loginView{Error: msg}, err)
+		deny(http.StatusForbidden, loginView{Error: refusalMessage(err)}, err)
 		return
 	}
 	if !s.secondFactor(w, r, &sessionRecord{user: p.Name, role: p.LegacyRole(), principal: p, login: &login}, "", false) {

@@ -64,6 +64,16 @@ func (s *Server) mayOpenOverview(rec *sessionRecord, area string) bool {
 	return !listed || s.mayHere(rec.principal, "view", areas...)
 }
 
+// openOverviews says for each overview named in overviewAreas whether
+// the session may open it; the unlisted ones are everyone's.
+func (s *Server) openOverviews(rec *sessionRecord) map[string]bool {
+	out := make(map[string]bool, len(overviewAreas))
+	for area := range overviewAreas {
+		out[area] = s.mayOpenOverview(rec, area)
+	}
+	return out
+}
+
 func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 	defs := s.overviewDefs()
 	if s.ovErr != nil {
