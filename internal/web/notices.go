@@ -108,7 +108,11 @@ func accessNotices(a pam.Activity, subj pam.Subject, now time.Time) []notice {
 			}
 			add(ev.TS, key, "granted", "Access granted", body, g.ID)
 		case ev.Action == "denied":
+			// Who decided and why (#147).
 			body := name(g)
+			if by := decider(ev.Actor, g.ApprovedBy, subj.Name); by != "" {
+				body += " was denied by " + by
+			}
 			if r := strings.TrimSpace(g.EndReason); r != "" {
 				body += ": " + r
 			}
@@ -137,11 +141,12 @@ func accessNotices(a pam.Activity, subj pam.Subject, now time.Time) []notice {
 		case ev.Action == pam.StateRevoked:
 			// One's own revoke is news too: the phone learns of an end made
 			// in the browser and drops the routes (#145).
-			by := ev.Actor
-			if by == subj.Name {
-				by = "you"
+			body := fmt.Sprintf("%s was ended by %s", name(g), decider(ev.Actor, "", subj.Name))
+			// A revoke without a reason keeps "revoked by <name>": said already.
+			if r := strings.TrimSpace(g.EndReason); r != "" && !strings.HasPrefix(r, "revoked by ") {
+				body += ": " + r
 			}
-			add(ev.TS, key, "ended", "Access ended", fmt.Sprintf("%s was ended by %s", name(g), by), g.ID)
+			add(ev.TS, key, "ended", "Access ended", body, g.ID)
 		}
 	}
 	for _, g := range a.Grants {
@@ -199,4 +204,17 @@ func (s *Server) noticesFor(ctx context.Context, subj pam.Subject, p identity.Pr
 		}
 	}
 	return finishNotices(append(out, s.alertNotices(p, now)...), since)
+}
+
+// decider names who decided on a grant for its user: the event's actor,
+// else the grant's approved_by, and "you" for the user themselves.
+func decider(actor, approvedBy, self string) string {
+	by := strings.TrimSpace(actor)
+	if by == "" {
+		by = strings.TrimSpace(approvedBy)
+	}
+	if by == self && by != "" {
+		return "you"
+	}
+	return by
 }
