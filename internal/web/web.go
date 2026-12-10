@@ -665,6 +665,12 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		_ = s.loginTmpl.Execute(w, s.loginView(v))
 		return
 	case http.MethodPost:
+		// A foreign page must not sign the browser in, to an account of
+		// its choosing (login CSRF). The first-start setup posts here too.
+		if !sameOrigin(r) {
+			http.Error(w, "cross-origin sign-in rejected", http.StatusForbidden)
+			return
+		}
 		if err := r.ParseForm(); err != nil {
 			http.Error(w, "bad form", http.StatusBadRequest)
 			return
