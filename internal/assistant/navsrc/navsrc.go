@@ -50,6 +50,9 @@ var (
 	tabRe   = regexp.MustCompile(`\['([^']+)', '([^']+)'\]`)
 	extraRe = regexp.MustCompile(`\{ plural: '([\w-]+)', label: '([^']+)' \}`)
 	byPane  = regexp.MustCompile(`byPane\.(\w+)`)
+	// add('<section>', [areas], 'push'|'unshift', { plural, label }…): the
+	// extra tabs a role may open.
+	addRe = regexp.MustCompile(`\badd\('(\w+)', \[[^\]]*\], '(push|unshift)'`)
 )
 
 // Generate reads the console's two files.
@@ -129,10 +132,13 @@ func Generate(indexHTML, configJS string) (*Nav, error) {
 	}
 	for _, l := range strings.Split(configJS[start:start+end], "\n") {
 		sec := byPane.FindStringSubmatch(l)
+		first := strings.Contains(l, ".unshift(")
+		if a := addRe.FindStringSubmatch(l); a != nil {
+			sec, first = a[:2], a[2] == "unshift"
+		}
 		if sec == nil {
 			continue
 		}
-		first := strings.Contains(l, ".unshift(")
 		for _, m := range extraRe.FindAllStringSubmatch(l, -1) {
 			n.Extras = append(n.Extras, Extra{Section: sec[1], Plural: m[1], Label: m[2], First: first})
 		}

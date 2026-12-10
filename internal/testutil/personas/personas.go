@@ -118,6 +118,8 @@ func OwnRoles(site map[string]string) []*model.Role {
 			}, RequireMFA: true},
 		{Meta: model.Meta{Name: RoleFrontDesk, Description: "QA persona P12: guest vouchers at headquarters"},
 			Permissions: []string{
+				// The portal a batch is for: picked, not changed.
+				"access.captive_portal:view" + at(SiteBerlin),
 				"access.voucher_batch:view" + at(SiteBerlin),
 				"access.voucher_batch:create" + at(SiteBerlin),
 				"access.voucher_batch:export" + at(SiteBerlin),

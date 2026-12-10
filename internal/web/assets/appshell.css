@@ -200,7 +200,14 @@
     .topbar .cmdk { width: auto; }
     .topbar .cmdk .ctx-search-label, .topbar .cmdk kbd, .topbar .topbar-meta #me-badge { display: none; }
   }
-  @media (max-width: 599px) { .topbar #ctx-density, .topbar .live-dot { display: none; } }
+  @media (max-width: 599px) {
+    .topbar #ctx-density, .topbar .live-dot { display: none; }
+    /* The page's title gets the room (#163): the search is its icon, and
+       pinning waits for a wider screen. */
+    .topbar .cmdk { flex: none; }
+    .topbar .view-pin { display: none; }
+    .topbar .topbar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  }
 
   /* The command palette (Ctrl K): a combobox over pages, objects,
      addresses and actions. */

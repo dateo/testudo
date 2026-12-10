@@ -410,7 +410,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/schema/openapi.json", static("application/json", schema.OpenAPIJSON))
 	m.HandleFunc("GET /api/v1/schema/ui.json", static("application/json", schema.UIJSON))
 	m.HandleFunc("GET /api/v1/schema/perm.json", static("application/json", schema.PermJSON))
-	m.HandleFunc("GET /api/v1/whoami", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, whoami(who(r))) })
+	m.HandleFunc("GET /api/v1/whoami", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, whoami(s.Store.Current(), who(r))) })
 	s.prefRoutes(m)
 	m.HandleFunc("GET /api/v1/events", s.events)
 	m.HandleFunc("GET /api/v1/rulebase", s.ruleBase)
@@ -1242,6 +1242,11 @@ type KindRights struct {
 	Update []string `json:"update,omitempty"`
 	// Resource is the kind's resource, for the missing permission's name.
 	Resource string `json:"resource"`
+	// CreateAt lists the sites and nodes ("site:<id>", "node:<id>") where
+	// a holder who may not create the kind everywhere may create it: the
+	// scopes a new object's form offers. Empty when Create is everywhere
+	// or nowhere.
+	CreateAt []string `json:"create_at,omitempty"`
 }
 
 // whoami is the caller with what they may do per kind.
@@ -1252,12 +1257,53 @@ type ConsoleCan struct {
 	Diagnose bool `json:"diagnose"`
 }
 
-func whoami(id Identity) any {
+// whoami is the caller with what they may do per kind. Places names the
+// sites and nodes the caller's permissions are limited to, for a caller
+// who may not read the sites themselves.
+func whoami(st *confstore.State, id Identity) any {
 	return struct {
 		Identity
-		May map[string]KindRights `json:"may"`
-		Can ConsoleCan            `json:"can"`
-	}{id, rightsFor(id.Permissions), ConsoleCan{Audit: mayReadAudit(id), Diagnose: mayDiagnose(id)}}
+		May    map[string]KindRights `json:"may"`
+		Can    ConsoleCan            `json:"can"`
+		Places map[string]string     `json:"places,omitempty"`
+	}{id, rightsFor(id.Permissions), ConsoleCan{Audit: mayReadAudit(id), Diagnose: mayDiagnose(id)}, placesOf(st, id.Permissions)}
+}
+
+// placesOf names the sites and nodes perms are limited to, by scope.
+func placesOf(st *confstore.State, perms []string) map[string]string {
+	out := map[string]string{}
+	for _, sc := range limitedScopes(perms) {
+		kind, id, _ := strings.Cut(string(sc), ":")
+		k := model.KindSite
+		if kind == "node" {
+			k = model.KindClusterNode
+		}
+		if st == nil {
+			continue
+		}
+		if e, ok := st.Get(k, id); ok {
+			out[string(sc)] = e.GetMeta().Name
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+// limitedScopes are the site and node scopes perms name, once each, in
+// their order.
+func limitedScopes(perms []string) []model.Scope {
+	var out []model.Scope
+	seen := map[model.Scope]bool{}
+	for _, g := range authz.Expand(perms) {
+		k, _, _ := strings.Cut(string(g.Scope), ":")
+		if (k == "site" || k == "node") && !seen[g.Scope] {
+			seen[g.Scope] = true
+			out = append(out, g.Scope)
+		}
+	}
+	return out
 }
 
 // rightsFor is per kind what the holder of perms may do somewhere.
@@ -1274,6 +1320,13 @@ func rightsFor(perms []string) map[string]KindRights {
 		// Phones are paired by their own user (My account), not created.
 		if systemMade[k.Kind] || k.Kind == model.KindMobileDevice {
 			r.Create = false
+		}
+		if r.Create && !authz.Decide(id.Permissions, authz.Request{Action: "create", Resource: k.Desc.Perm, Scope: model.ScopeGlobal}, nil).Allow {
+			for _, sc := range limitedScopes(id.Permissions) {
+				if authz.Decide(id.Permissions, authz.Request{Action: "create", Resource: k.Desc.Perm, Scope: sc}, nil).Allow {
+					r.CreateAt = append(r.CreateAt, string(sc))
+				}
+			}
 		}
 		for _, g := range groupsOf(k.Kind) {
 			if ask("update", g) {

@@ -121,10 +121,12 @@ func setLoginStepCookie(w http.ResponseWriter, r *http.Request, tok string) {
 // What the sign-in page says (docs/development/design-system/components/LoginPage, Errors):
 // what happened and what is left. Never whether a user name exists.
 const (
-	msgInvalid     = "Username or password is incorrect."
-	msgThrottled   = "Too many failed sign-ins from this address. Sign-in is paused for up to 5 minutes; try again then."
-	msgDisabled    = "This account is disabled. An administrator can enable it again."
-	msgNoRole      = "Your account has no role on this system. Ask an administrator to give it one."
+	msgInvalid   = "Username or password is incorrect."
+	msgThrottled = "Too many failed sign-ins from this address. Sign-in is paused for up to 5 minutes; try again then."
+	msgDisabled  = "This account is disabled. An administrator can enable it again."
+	msgNoRole    = "Your account has no role on this system. Ask an administrator to give it one."
+	// A role only for the VPN and the services published to it (vpn-user).
+	msgNoConsole   = "This console is for the people who run the network. Your account is for the VPN and the services published to you: use the Testudo app on your phone, or ask an administrator for your VPN profile."
 	msgCodeWrong   = "The code is not right. Enter the current code from your authenticator app."
 	msgCodeNeeded  = "Enter the one-time code from your authenticator app."
 	msgStepExpired = "The sign-in took too long. Enter your password again."

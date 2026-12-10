@@ -1606,6 +1606,7 @@
   // me is the logged-in user as reported by /api/me; the role decides which
   // admin-only cards render. The server enforces every permission regardless.
   let me = null;
+  const roleNames = m => (m.roles?.length ? m.roles.join(', ') : m.role);
   async function loadMe() {
     try {
       me = await api('/api/me');
@@ -1616,7 +1617,8 @@
     if (!audit) document.querySelectorAll('.logs-cats [data-cat="audit"], [data-logcat="audit"]').forEach(e => { e.hidden = true; });
     const badge = document.getElementById('me-badge');
     if (badge) {
-      badge.textContent = me ? (me.user + ' (' + me.role + ')') : '';
+      // The user's roles by name (#157); the old level only without them.
+      badge.textContent = me ? `${me.user} (${roleNames(me)})` : '';
       badge.title = me && !me.tls ? 'plain HTTP - enable --tls-auto before exposing this UI' : (me && me.mfa_enrolled ? 'Signed in with MFA' : 'Signed in without MFA');
     }
     // The scope (AppShell): node, its role in a cluster, a health dot.
@@ -1631,7 +1633,7 @@
     }
     loadPhones();
     const sum = document.getElementById('me-summary');
-    if (sum && me) sum.textContent = me.user + ' (' + me.role + ')' + (me.mfa_enrolled ? ', MFA enrolled' : ', no MFA');
+    if (sum && me) sum.textContent = `${me.user} (${roleNames(me)})` + (me.mfa_enrolled ? ', MFA enrolled' : ', no MFA');
     document.querySelectorAll('[data-admin-only]').forEach(el => { el.hidden = !(me && me.role === 'admin'); });
     document.body.dataset.role = me ? me.role : '';
   }

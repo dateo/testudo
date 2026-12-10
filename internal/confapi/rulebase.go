@@ -127,7 +127,7 @@ func afterRules(o Owner) bool {
 // place around the filter rules and, when the kernel holds exactly this
 // table, its counter.
 func (s *Server) ruleBase(w http.ResponseWriter, r *http.Request) {
-	if !who(r).Can("firewall", "read") {
+	if !who(r).CanAnywhere("firewall", "read") {
 		fail(w, http.StatusForbidden, "forbidden", "needs firewall:read")
 		return
 	}
@@ -141,6 +141,16 @@ func (s *Server) ruleBase(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	st := s.Store.Current()
+	// The rule base is this node's whole table: a right limited to a site
+	// or node reads it on a node of its own (#170).
+	here := model.ScopeGlobal
+	if in.NodeID != "" {
+		here = model.NodeScope(in.NodeID)
+	}
+	if !who(r).CanObject(st, "firewall", "read", here) {
+		fail(w, http.StatusForbidden, "forbidden", "the rule base is this node's; it needs firewall:read for this node, its site or everywhere")
+		return
+	}
 	byID := map[string]model.Entity{}
 	for _, k := range model.Kinds() {
 		for _, e := range st.List(k.Kind) {

@@ -25,6 +25,21 @@
   };
   const SEV_ICON = { bad: 'circle-x', warn: 'triangle-alert', info: 'info', ok: 'circle-check' };
   const RANGES = [['1h', '1 h'], ['24h', '24 h'], ['7d', '7 days']];
+  // The session's rights (/api/me), asked once: which overviews it may
+  // open and which sites its permissions are limited to.
+  let meP = null;
+  const me = () => (meP ||= fetch('/api/me', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null)).catch(() => null));
+  // ownSites: the sites every permission is limited to, or null when some
+  // permission is not limited to sites (the picker offers them all).
+  const ownSites = perms => {
+    const ids = new Set();
+    for (const p of perms || []) {
+      const m = /@site:([^@\s]+)$/.exec(p);
+      if (!m) return null;
+      ids.add(m[1]);
+    }
+    return ids.size ? ids : null;
+  };
   const hhmmss = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
 
   // ---- the address: scope, range, custom from and to ----
@@ -404,9 +419,19 @@
       updated.classList.toggle('stale', stale);
     }
 
-    let loading = null;
+    let loading = null, closed = false, scopesAsked = false;
     async function load() {
       if (loading) return loading;
+      if (!wall) {
+        const m = await me();
+        // An overview the role may not read is not asked for (#155, #162).
+        if (m?.overviews?.[area] === false) {
+          if (!closed) { closed = true; rowsBox.replaceChildren(Empty.node('objects.denied')); }
+          return;
+        }
+        // The first answer is for a scope the user may pick.
+        if (!scopesAsked) { scopesAsked = true; await loadScopes(m); }
+      }
       const params = new URLSearchParams();
       if (st.scope) params.set('scope', st.scope);
       if (st.range === 'custom') { params.set('from', st.customFrom); params.set('to', st.customTo); } else params.set('range', st.range);
@@ -428,9 +453,19 @@
       return loading;
     }
 
-    // Scopes: the sites of the model, when there is more than one.
-    if (!wall) fetch('/api/v1/sites', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : [])).then(sites => {
-      if (!Array.isArray(sites) || sites.length < 2) return;
+    // Scopes: the sites of the model, when there is more than one; to a
+    // user whose permissions are limited to some sites, those (#161).
+    const loadScopes = m => fetch('/api/v1/sites', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : [])).then(all => {
+      const own = ownSites(m?.permissions);
+      const sites = Array.isArray(all) ? (own ? all.filter(x => own.has(x.id)) : all) : [];
+      if (sites.length < 2 && !own) return;
+      if (!sites.length) return;
+      if (own) {
+        scopeSel.replaceChildren(...sites.map(x => Object.assign(mk('option', '', x.name), { value: x.id, selected: x.id === st.scope })));
+        if (!sites.some(x => x.id === st.scope)) { st.scope = sites[0].id; setQuery({ scope: st.scope }); scopeSel.value = st.scope; }
+        scopeSel.hidden = sites.length < 2;
+        return;
+      }
       // More than one site: Sites gets its sidebar entry (audit D1).
       const entry = document.querySelector('.nav-item[data-tab="sites"]');
       if (entry) entry.hidden = false;
@@ -441,8 +476,9 @@
 
     st.reload = load;
     markRange();
-    load();
     const active = () => (wall ? !pane.hidden : pane.classList.contains('active'));
+    // An overview is asked for when it shows, not with the page.
+    if (wall || active()) load();
     // Live: the overview answers again every 30 s while it shows, and on
     // a pushed update at most every 15 s.
     let lastPush = 0;

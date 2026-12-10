@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/dateo/testudo/internal/auth"
+	"github.com/dateo/testudo/internal/authz"
 	"github.com/dateo/testudo/internal/confstore"
 	"github.com/dateo/testudo/internal/model"
 )
@@ -171,5 +172,36 @@ func TestOutdatedBuiltinRoles(t *testing.T) {
 	}
 	if len(MissingBuiltinRoles(s.Current())) != len(BuiltinRoleNames)-1 {
 		t.Errorf("missing: %d", len(MissingBuiltinRoles(s.Current())))
+	}
+}
+
+// The firewall editor changes the objects rules use, not the stored
+// credentials, which even the wider operator may not (#171).
+func TestFirewallEditorKeepsOffCredentials(t *testing.T) {
+	for _, role := range []string{RoleOperator, RoleFirewallEditor} {
+		perms := BuiltinRoles[role]
+		for res, want := range map[string]bool{"objects.host": true, "objects.host_group": true,
+			"objects.service": true, "objects.service_group": true, "objects.credential": false} {
+			if got := authz.Decide(perms, authz.Request{Action: "create", Resource: res, Anywhere: true}, nil).Allow; got != want {
+				t.Errorf("%s may create %s: %v, want %v", role, res, got, want)
+			}
+		}
+	}
+}
+
+// A principal names its roles, from the user and from its groups, for
+// the console's header (#157).
+func TestResolveNamesTheRoles(t *testing.T) {
+	s, _ := fixture(t)
+	p, err := Resolve(s.Current(), Login{Source: SourcePAM, Username: "carol", Groups: []string{"/network/operators"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(p.Roles, []string{RoleOperator}) {
+		t.Errorf("roles of carol: %v", p.Roles)
+	}
+	p, err = Resolve(s.Current(), Login{Source: SourceOIDC, Username: "bob", Subject: "sub-bob"})
+	if err != nil || !reflect.DeepEqual(p.Roles, []string{RoleReadOnly}) {
+		t.Errorf("roles of bob through a group: %v %v", p.Roles, err)
 	}
 }

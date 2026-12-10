@@ -100,3 +100,27 @@ func TestRuleBaseShowsEveryRuleWithItsOwner(t *testing.T) {
 		t.Error("the rule base without a user")
 	}
 }
+
+// A right to read the firewall of one site reads the rule base of a node
+// of that site, not of another site's node (#170).
+func TestRuleBaseFollowsTheReadersSite(t *testing.T) {
+	r := newRig(t)
+	hq := r.mustCreate("admin", "sites", map[string]any{"name": "hq"})["id"].(string)
+	branch := r.mustCreate("admin", "sites", map[string]any{"name": "branch"})["id"].(string)
+	node := r.mustCreate("admin", "cluster-nodes", map[string]any{"name": "fw1", "site": hq,
+		"hostname": "fw1", "address": "10.0.0.1"})["id"].(string)
+	r.api.RuleBase = func() (RuleBaseInput, error) {
+		return RuleBaseInput{SiteID: hq, NodeID: node}, nil
+	}
+	users["hq-reader"] = Identity{Name: "hq-reader", Permissions: []string{"firewall:read@site:" + hq}}
+	users["branch-reader"] = Identity{Name: "branch-reader", Permissions: []string{"firewall:read@site:" + branch}}
+	t.Cleanup(func() { delete(users, "hq-reader"); delete(users, "branch-reader") })
+
+	if res := r.do("hq-reader", "GET", "/api/v1/rulebase", nil); res.status != http.StatusOK {
+		t.Errorf("reader of the node's site: %d %s", res.status, res.body)
+	}
+	res := r.do("branch-reader", "GET", "/api/v1/rulebase", nil)
+	if res.status != http.StatusForbidden || !strings.Contains(string(res.body), "this node") {
+		t.Errorf("reader of another site: %d %s", res.status, res.body)
+	}
+}

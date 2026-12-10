@@ -4,14 +4,14 @@ title: "access.voucher_batch"
 description: "What a permission on Guest vouchers (voucher_batch) allows: its actions, field groups and scopes."
 tags: [permissions, authorization, access]
 status: stable
-timestamp: "2026-12-02T19:25:55Z"
+timestamp: "2026-12-10T12:40:40Z"
 resource: "testudo:permission/access.voucher_batch"
 sources:
   - id: catalogue
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/perm.json"
   - id: authz
     resource: "https://github.com/dateo/testudo/blob/main/internal/authz/authz.go"
-generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
+generated: { by: process:docgen, at: 2026-12-10T12:40:40Z }
 ---
 
 # access.voucher_batch
@@ -22,7 +22,7 @@ The permission resource of [Guest vouchers](../model/voucher_batch.md) in the ar
 | --- | --- |
 | Actions | `view`, `create`, `update`, `delete`, `apply`, `confirm`, `rollback`, `export` |
 | Field groups | `` |
-| Scopes | global |
+| Scopes | global, site |
 
 # Examples
 

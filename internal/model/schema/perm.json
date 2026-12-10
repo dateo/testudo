@@ -204,7 +204,8 @@
         "scope"
       ],
       "scopes": [
-        "global"
+        "global",
+        "site"
       ],
       "risk": "low"
     },

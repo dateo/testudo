@@ -64,7 +64,7 @@ var expectations = map[string]expect{
 		cant: []string{"create firewall.filter_rule@global", "update iam.user@global"},
 	},
 	"P12": {
-		can:  []string{"view access.voucher_batch@berlin-hq", "create access.voucher_batch@berlin-hq", "export access.voucher_batch@berlin-hq"},
+		can:  []string{"view access.voucher_batch@berlin-hq", "create access.voucher_batch@berlin-hq", "export access.voucher_batch@berlin-hq", "view access.captive_portal@berlin-hq"},
 		cant: []string{"create access.voucher_batch@hamburg-branch", "view firewall.filter_rule@berlin-hq", "update access.captive_portal@berlin-hq"},
 	},
 	"P13": {err: identity.ErrNoRole},

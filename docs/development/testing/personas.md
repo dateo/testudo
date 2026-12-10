@@ -123,8 +123,8 @@ she answers alerts at night from her phone.
 Specialist for the packet filter: rules, zones, aliases, GeoIP, URL tables,
 NAT. Reads hit counters to clean up rules.
 
-* **Account:** `felix`, OIDC, role `firewall-editor` (`firewall:write`,
-  `objects:write`, `*:read`).
+* **Account:** `felix`, OIDC, role `firewall-editor` (`firewall:write`, hosts,
+  host groups, services and service groups, `*:read`).
 * **Must be able to:** add, order, disable and delete rules and aliases;
   create, change and delete hosts (J1-J3, J6);
   read per-rule hit counters; decode a foreign nftables ruleset ("what's
@@ -233,6 +233,7 @@ approved it, whether the logs are intact.
 Welcomes visitors and hands them Wi-Fi vouchers. Not technical.
 
 * **Account:** `hannah`, local, own role `front-desk`:
+  `access.captive_portal:view@site:<berlin-hq>` (to pick the portal),
   `access.voucher_batch:view@site:<berlin-hq>`,
   `access.voucher_batch:create@site:<berlin-hq>`,
   `access.voucher_batch:export@site:<berlin-hq>`.

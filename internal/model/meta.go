@@ -206,6 +206,8 @@ var (
 	allLevels = []string{"global", "site", "node"}
 	nodeOnly  = []string{"node"}
 	globalOny = []string{"global"}
+	// globalOrSite: kinds a site may own but no single node.
+	globalOrSite = []string{"global", "site"}
 )
 
 var registry []KindInfo

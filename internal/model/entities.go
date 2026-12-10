@@ -134,7 +134,8 @@ func init() {
 	register("ha-pairs", "HA pair", "cluster/ha", []string{"site"}, func() Entity { return &HAPair{} })
 	register("fence-devices", "Fence device", "cluster/fence", globalOny, func() Entity { return &FenceDevice{} })
 	register("captive-portals", "Captive portal", "access/portals", allLevels, func() Entity { return &CaptivePortal{} })
-	register("voucher-batches", "Guest vouchers", "access/vouchers", globalOny, func() Entity { return &VoucherBatch{} })
+	// A site's front desk makes the vouchers of its site (#154).
+	register("voucher-batches", "Guest vouchers", "access/vouchers", globalOrSite, func() Entity { return &VoucherBatch{} })
 	register("dhcp-scopes", "DHCP scope", "services/dhcp", []string{"site", "node"}, func() Entity { return &DHCPScope{} })
 	register("router-adverts", "Router advertisement", "services/ra", []string{"site", "node"}, func() Entity { return &RouterAdvert{} })
 	register("dns-resolvers", "DNS resolver", "services/dns", allLevels, func() Entity { return &DNSResolver{} })
