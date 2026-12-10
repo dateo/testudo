@@ -18695,7 +18695,8 @@
       "title": "Guest vouchers",
       "menu": "access/vouchers",
       "scopes": [
-        "global"
+        "global",
+        "site"
       ],
       "fields": [
         {

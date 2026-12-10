@@ -233,6 +233,7 @@ approved it, whether the logs are intact.
 Welcomes visitors and hands them Wi-Fi vouchers. Not technical.
 
 * **Account:** `hannah`, local, own role `front-desk`:
+  `access.captive_portal:view@site:<berlin-hq>` (to pick the portal),
   `access.voucher_batch:view@site:<berlin-hq>`,
   `access.voucher_batch:create@site:<berlin-hq>`,
   `access.voucher_batch:export@site:<berlin-hq>`.

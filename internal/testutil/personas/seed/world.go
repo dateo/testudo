@@ -17,13 +17,16 @@ import (
 // remote workers' peers (P01 checks no private key shows, P14/P15 own
 // them), a laptop the service desk looks up by user or MAC (P09), and the
 // database a contractor may reach for two hours after approval, with one
-// request waiting for the approver (P07). Addresses are documentation and
+// request waiting for the approver (P07), and the lobby's captive portal
+// the front desk makes vouchers for (P12). Addresses are documentation and
 // fixture ranges; names are the fixture's.
 const (
 	tunnelName   = "wg-staff"
 	vpnZone      = "vpn"
 	resourceName = "db01"
 	policyName   = "db01-contractors"
+	guestZone    = "guest"
+	portalName   = "lobby"
 	// requester asks for db01 so that one request waits. Dana, whose
 	// task it is, is a vpn-user and gets no console session.
 	requester = "olivia"
@@ -74,6 +77,15 @@ func seedWorld(c *client, sites, users, pw map[string]string) {
 		}
 		c.create("/api/v1/wg-peers", map[string]any{"name": p.name, "scope": hq, "enabled": true, "tunnel": tunnels[tunnelName],
 			"public_key": k.PublicKey().String(), "allowed_ips": []string{p.addr}, "keepalive": 25, "user": users[p.user]})
+	}
+	// The lobby's guest network and its portal at headquarters, where
+	// the front desk makes vouchers (P12).
+	if zones[guestZone] == "" {
+		zones[guestZone] = c.create("/api/v1/zones", map[string]any{"name": guestZone, "scope": hq, "default_action": "drop"})
+	}
+	if c.existing("/api/v1/captive-portals")[portalName] == "" {
+		c.create("/api/v1/captive-portals", map[string]any{"name": portalName, "scope": hq, "enabled": true,
+			"zones": []string{zones[guestZone]}, "methods": []string{"vouchers"}, "title": "Guest Wi-Fi", "duration": "8h"})
 	}
 	have = c.existing("/api/v1/nac-endpoints")
 	for _, e := range endpoints {

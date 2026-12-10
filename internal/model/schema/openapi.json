@@ -21304,7 +21304,8 @@
         "x-kind": "voucher_batch",
         "x-menu": "access/vouchers",
         "x-scopes": [
-          "global"
+          "global",
+          "site"
         ]
       },
       "WGPeer": {

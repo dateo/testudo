@@ -6,8 +6,10 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/dateo/testudo/internal/authz"
 	"github.com/dateo/testudo/internal/confapply"
 	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // ClusterArea guards the cluster endpoints.
@@ -238,8 +240,16 @@ func (s *Server) fenceStatus(w http.ResponseWriter, r *http.Request) {
 // voucherCodes lists a voucher batch's codes. They let devices onto the
 // network, so seeing them takes the right to change access.
 func (s *Server) voucherCodes(w http.ResponseWriter, r *http.Request) {
-	if !who(r).Can("access", "write") {
-		fail(w, http.StatusForbidden, "forbidden", "needs access:write")
+	// Printing a batch's codes is its export action, at the batch's scope:
+	// a front desk prints the vouchers of its site (#154).
+	st := s.Store.Current()
+	exports := false
+	if o, ok := st.Get(model.KindVoucherBatch, r.PathValue("id")); ok {
+		exports = authz.Decide(who(r).Permissions, authz.Request{Action: "export", Resource: "access.voucher_batch",
+			Scope: o.GetMeta().Scope, Object: o}, SiteOf(st)).Allow
+	}
+	if !exports && !who(r).Can("access", "write") {
+		fail(w, http.StatusForbidden, "forbidden", "needs access.voucher_batch:export for the batch, or access:write")
 		return
 	}
 	if s.VoucherCodes == nil {

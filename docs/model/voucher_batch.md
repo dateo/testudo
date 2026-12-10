@@ -4,14 +4,14 @@ title: "Guest vouchers (voucher_batch)"
 description: "VoucherBatch is a set of voucher codes for a captive portal, made from a key the cluster keeps: the console shows them for printing; the kind's fields, validation, references and permissions."
 tags: [model, configuration, voucher-batch]
 status: stable
-timestamp: "2026-12-02T19:25:55Z"
+timestamp: "2026-12-10T12:40:40Z"
 resource: "testudo:model/voucher_batch"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
+generated: { by: process:docgen, at: 2026-12-10T12:40:40Z }
 ---
 
 # Guest vouchers
@@ -23,7 +23,7 @@ VoucherBatch is a set of voucher codes for a captive portal, made from a key the
 | Kind | `voucher_batch` |
 | API | [`/api/v1/voucher-batches`](../api/voucher-batches.md) |
 | Console | `access/vouchers` |
-| Scopes | global |
+| Scopes | global, site |
 | Permission | [`access.voucher_batch`](../permissions/access.voucher_batch.md) |
 | Actions | `export` |
 | AI | read+propose, risk low |

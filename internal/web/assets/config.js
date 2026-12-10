@@ -326,7 +326,15 @@ const landsOnDashboard = () => !S.me?.overviews || Object.values(S.me.overviews)
 function entryTarget(p) {
   const first = FIRST_VIEW[p];
   if (first && viewOpen(first)) return '#/live/' + first;
-  if (!first && OPENS_ON[p] && bars[p]?.querySelector(`[data-seg="${OPENS_ON[p]}"]`)) return '#/' + OPENS_ON[p];
+  // A role that may only view the kind the entry opens on, but make
+  // another of the entry's kinds, opens there: the front desk on its
+  // vouchers, not on the portals it picks from (#154).
+  const makes = seg => S.who?.may?.[S.forms.find(f => f.plural === seg)?.kind]?.create;
+  if (OPENS_ON[p] && !makes(OPENS_ON[p])) {
+    const other = [...bars[p]?.querySelectorAll('[data-seg]') || []].map(b => b.dataset.seg).find(makes);
+    if (other) return '#/' + other;
+  }
+  if (OPENS_ON[p] && bars[p]?.querySelector(`[data-seg="${OPENS_ON[p]}"]`)) return '#/' + OPENS_ON[p];
   if (!first && !OPENS_ON[p] && viewOpen(p)) return '#/live/' + p;
   const tab = bars[p]?.querySelector('[data-seg]')?.dataset.seg;
   if (tab) return tab.startsWith('live:') ? '#/live/' + tab.slice(5) : tab.startsWith('link:') ? '#/live/' + tab.slice(5) : '#/' + tab;
