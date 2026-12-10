@@ -78,9 +78,10 @@ const rightsOf = form => S.who?.may?.[form.kind] || {};
 // for the administrator who grants it.
 const missing = (form, action, group) => {
   const what = lc(LABEL[form.kind] || form.title);
-  const verb = { create: 'create', update: group ? 'change these settings of' : 'change', delete: 'delete' }[action] || action;
+  const verb = { create: 'create', update: 'change', delete: 'delete' }[action] || action;
   const perm = `${rightsOf(form).resource || form.kind}:${action}${group ? `[${group}]` : ''}`;
-  const role = rightsOf(form).view ? `Your role can view ${what} but not ${verb} them.` : `Your role cannot ${verb} ${what}.`;
+  const role = group ? `Your role may not change these fields of ${what}.`
+    : rightsOf(form).view ? `Your role can view ${what} but not ${verb} them.` : `Your role cannot ${verb} ${what}.`;
   return `${role} An administrator can change that under Users & authentication (${perm}).`;
 };
 
@@ -267,8 +268,8 @@ function buildBars() {
   }
   // Views that are not a kind, each for whoever may see its area.
   const add = (pane, areas, how, ...views) => { if (mayArea(areas)) (byPane[pane] ||= [])[how](...views); };
-  // Change sets and the history are for whoever changes something.
-  if (mayChangeSomething() || S.who?.can?.audit) byPane.changes = [{ plural: 'changesets', label: 'Change sets' }, { plural: 'history', label: 'Change history' }];
+  // Change sets and the history are for whoever reads some of the model.
+  if (Object.values(S.who?.may || {}).some(r => r.view)) byPane.changes = [{ plural: 'changesets', label: 'Change sets' }, { plural: 'history', label: 'Change history' }];
   // The audit log names people: only for whoever may read it (whoami's can).
   if (S.who?.can?.audit) (byPane.changes ||= []).push({ plural: 'audit', label: 'Audit log' });
   add('svccat', ['objects'], 'push', { plural: 'service-catalog', label: 'Built-in services' });

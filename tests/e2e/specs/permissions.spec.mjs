@@ -1,6 +1,7 @@
 // pages: objects/filter-rules
 // Disabled with the reason (ADR Z4): a user whose role may change only a
-// rule's options sees Create disabled, naming the missing permission, and
+// rule's options sees Create disabled, saying why in words and naming the
+// missing permission, and
 // the fields outside that group read-only with theirs.
 import { test, expect, console_ } from '../fixtures.mjs';
 
@@ -34,13 +35,13 @@ test('controls the user may not use are disabled and say why', async ({ page, ap
   // New rule is there, disabled, and names the permission it needs.
   const add = p.locator('.pane.active button', { hasText: 'New rule' }).first();
   await expect(add).toHaveAttribute('aria-disabled', 'true');
-  await expect(add).toHaveAttribute('title', /Needs firewall\.filter_rule:create/);
+  await expect(add).toHaveAttribute('title', /^Your role can view rules but not create them\..*\(firewall\.filter_rule:create\)$/);
   // In the rule's form, what the rule matches is locked with its reason.
   await p.evaluate(id => { location.hash = '#/filter-rules/' + id; }, rule.body.id);
   await p.waitForTimeout(1500);
   const locked = await p.evaluate(() => [...document.querySelectorAll('[data-locked]')].map(n => n.dataset.locked));
   expect(locked.length).toBeGreaterThan(0);
-  expect(locked.every(t => /^Needs firewall\.filter_rule:update\[/.test(t))).toBe(true);
+  expect(locked.every(t => /^Your role may not change these fields of rules\..*\(firewall\.filter_rule:update\[/.test(t))).toBe(true);
   expect(locked.some(t => t.includes('[options]'))).toBe(false);
   await ctx.close();
 
