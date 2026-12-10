@@ -16,7 +16,7 @@ E2E := tests/e2e
 NPX := cd $(E2E) && npx
 
 
-.PHONY: ci nightly test-fast test-unit vet test-netns test-e2e test-e2e-dark test-visual test-update-snapshots eval eval-record \
+.PHONY: ci nightly test-fast test-unit vet test-netns test-e2e test-e2e-isolated test-e2e-dark test-visual test-update-snapshots eval eval-record \
 	test-perf test-scale coverage test-all e2e-deps docs docs-check docs-log docs-deps docs-stale diagrams diagram-delta
 
 vet:
@@ -36,6 +36,10 @@ e2e-deps:
 
 test-e2e: e2e-deps
 	$(NPX) playwright test --project=light
+
+# The same in a container with no network but loopback (#176).
+test-e2e-isolated:
+	sh scripts/e2e-isolated.sh
 
 test-e2e-dark: e2e-deps
 	$(NPX) playwright test --project=dark

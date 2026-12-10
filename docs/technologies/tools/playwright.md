@@ -25,6 +25,8 @@ The console is the product for most users; it is tested in a real browser, in li
 
 `make test-e2e` installs the pinned versions from the lockfile into `tests/e2e/node_modules` and runs the light project; the dark, visual and performance projects run nightly.[^pkg]
 
+On a workstation, `make test-e2e-isolated` (and `scripts/ci-local.sh`) runs the same tests in Playwright's container image with `--network none`. Chromium cancels every request in flight when the host's network changes (`net::ERR_NETWORK_CHANGED`: a Docker network or a VPN coming or going), which failed specs at random (#176). In the container's own network namespace, with only loopback, the host's changes are not seen. A failed spec names the requests the page lost and why.
+
 ## Debugging
 
 - `npx playwright test --project=light --debug` (in `tests/e2e`) steps through a test.
