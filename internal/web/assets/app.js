@@ -1515,6 +1515,12 @@
         if (url) { const l = document.createElement('a'); l.className = 'btn btn-sm btn-primary'; l.href = url; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'Open session'; span.append(l); }
         if (res && res.kind === 'ssh') span.append(act('Sign SSH key', 'pam-ssh-cert', g.id, '', 'Sign your SSH public key for this grant window'));
       }
+      // The recordings of a grant's sessions through the managed gateway,
+      // played on the session page (who sees this tab may view access).
+      if (d.gateway === 'managed' && g.state !== 'pending' && res && (res.kind === 'ssh' || res.kind === 'rdp')) {
+        const l = document.createElement('a'); l.className = 'btn btn-sm'; l.href = '/console/session?play=1&grant=' + encodeURIComponent(g.id);
+        l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'Recordings'; span.append(l);
+      }
       if ((g.state === 'active' || g.state === 'pending') && (mine || d.can_approve)) span.append(act(g.state === 'active' ? 'Revoke' : 'Withdraw', 'pam-revoke', g.id, 'btn-danger-outline'));
       return span;
     };
@@ -1586,7 +1592,10 @@
       }));
     }
     const brokerEl = document.getElementById('pam-broker');
-    if (brokerEl) brokerEl.textContent = d.broker_ready ? 'Guacamole brokering on' : 'Guacamole brokering off (set the API credentials in Settings → Node settings)';
+    if (brokerEl) brokerEl.textContent = ({
+      managed: 'Sessions open in the console through this node\'s guacd (remote gateway, managed); they are recorded when the gateway says so.',
+      external: 'Sessions open in your Guacamole (remote gateway, external): a connection is copied for each grant.',
+    })[d.gateway] || 'No remote gateway: SSH and RDP grants open the network path only. Add one under Access → Remote gateways.';
     liveTable('pam-events-body', {
       id: 'access-log', url: '#/live/access', rowKey: e => [e.ts, e.member, e.actor, e.action, e.grant_id].join(' '),
       sort: [{ id: 'ts', desc: true }], facets: ['action', 'actor', 'member'],

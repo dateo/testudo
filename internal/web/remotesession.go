@@ -20,7 +20,6 @@ import (
 	"github.com/dateo/testudo/internal/engine"
 	"github.com/dateo/testudo/internal/guacproto"
 	"github.com/dateo/testudo/internal/guacstage"
-	"github.com/dateo/testudo/internal/pam"
 )
 
 // Console sessions through the managed remote gateway
@@ -147,11 +146,11 @@ func runTunnel(parent context.Context, sessions remoteSessions, t *tunnel, user,
 	end := &ending{cancel: cancel}
 	rs, err := sessions.OpenRemoteSession(ctx, user, grant, func(reason string) { end.end(reason, guacSessionClosed) })
 	if err != nil {
+		// The grant is missing, not the caller's, not in force, or over a
+		// cap: refused; guacd is only asked once the grant allows it.
 		code := guacForbidden
 		if errors.Is(err, engine.ErrSessionRefused) && strings.Contains(err.Error(), "limit") {
 			code = guacTooMany
-		} else if errors.Is(err, pam.ErrNotFound) {
-			code = guacUpstreamGone
 		}
 		t.fail(err.Error(), code)
 		return
@@ -274,6 +273,13 @@ func runTunnel(parent context.Context, sessions remoteSessions, t *tunnel, user,
 
 func clamp(v, lo, hi int) int {
 	return max(lo, min(v, hi))
+}
+
+// handleSessionPage is the page of a session and of a grant's recordings.
+func (s *Server) handleSessionPage(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "private, no-cache")
+	w.Header().Set("X-Robots-Tag", "noindex")
+	s.sessionPage.write(w, r)
 }
 
 // recordingDir is where guacd's recordings are read from; a test sets it.

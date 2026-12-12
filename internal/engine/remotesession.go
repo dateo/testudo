@@ -58,7 +58,7 @@ func (e *Engine) planRemoteSession(ctx context.Context, user, grantID string, cl
 	}
 	g, err := e.store.GetPAMGrant(ctx, grantID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: no grant %s", pam.ErrNotFound, grantID)
 	}
 	switch {
 	case g.User != user:

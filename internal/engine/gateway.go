@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -188,8 +189,9 @@ func (b guacBroker) LaunchURL(ref string) string {
 	return u
 }
 
-// SessionPage is where the console opens a managed session of a grant.
-func SessionPage(grantID string) string { return "#/access/session/" + grantID }
+// SessionPage is where the console opens a managed session of a grant: a
+// page of its own, the remote screen filling the window.
+func SessionPage(grantID string) string { return "/console/session?grant=" + url.QueryEscape(grantID) }
 
 // migrateLegacyGuacamole makes the remote gateway of a settings.json from
 // before the model that named a Guacamole: external, for this node, its

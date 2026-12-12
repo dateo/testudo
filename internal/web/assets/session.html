@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <title>Session · Testudo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/session.css">
+  <link rel="stylesheet" href="/static/tokens.css">
+  <link rel="stylesheet" href="/static/components.css">
+  <!-- Apache guacamole-common-js, vendored (assets/vendor/README.md). -->
+  <script src="/static/vendor/guacamole-common.js" defer></script>
+  <script src="/static/session.js" defer></script>
+</head>
+<body class="session">
+  <header class="session-bar">
+    <img src="/static/brand/testudo-horizontal-reversed.svg" alt="Testudo" width="120" height="26">
+    <span class="session-name" id="session-name">Remote session</span>
+    <span class="session-state" id="session-state" role="status">connecting…</span>
+    <span class="spacer"></span>
+    <div class="session-time" id="session-time" hidden title="Time left of the grant: the session closes when it ends">
+      <span class="session-time-label" id="session-time-label"></span>
+      <span class="session-time-bar"><span id="session-time-fill"></span></span>
+    </div>
+    <button type="button" class="btn btn-sm" id="session-clip" aria-expanded="false" aria-controls="session-clipboard">Clipboard</button>
+    <button type="button" class="btn btn-sm btn-danger-outline" id="session-close">Disconnect</button>
+  </header>
+  <aside class="session-clipboard" id="session-clipboard" hidden>
+    <label for="session-clip-text">Clipboard of the remote session: what is copied there appears here; what you type or paste here is sent there.</label>
+    <textarea id="session-clip-text" rows="6" spellcheck="false"></textarea>
+  </aside>
+  <main class="session-main" id="session-main">
+    <div class="session-display" id="session-display" tabindex="0" aria-label="Remote screen"></div>
+    <div class="session-notice" id="session-notice" hidden>
+      <h1 id="session-notice-title"></h1>
+      <p id="session-notice-text"></p>
+      <a class="btn" href="/#/access">Back to Access</a>
+    </div>
+    <form class="session-prompt" id="session-prompt" hidden>
+      <h1>The remote host asks</h1>
+      <div id="session-prompt-fields"></div>
+      <p class="session-sub">Sent to the remote host only; Testudo keeps no target password.</p>
+      <button type="submit" class="btn btn-primary">Send</button>
+    </form>
+    <section class="session-player" id="session-player" hidden aria-label="Recordings of the grant">
+      <div class="session-player-bar">
+        <label>Recording <select id="session-recordings"></select></label>
+        <button type="button" class="btn btn-sm" id="session-play">Play</button>
+        <input type="range" id="session-seek" min="0" max="0" value="0" aria-label="Position">
+        <span class="session-sub" id="session-position">0:00 / 0:00</span>
+        <a class="btn btn-sm" id="session-download" href="#" download>Download</a>
+      </div>
+      <div class="session-display" id="session-playback"></div>
+    </section>
+  </main>
+</body>
+</html>
