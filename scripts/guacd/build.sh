@@ -30,7 +30,8 @@ cache="$root/dist/guacd-src"
 mkdir -p "$out" "$cache"
 # Inside the tree: Docker may mount only paths of the repository.
 work=$(mktemp -d "$root/dist/guacd-work.XXXXXX")
-trap 'rm -rf "$work"' EXIT
+# The logs of a failed build stay in dist/guacd/logs.
+trap 'rc=$?; [ $rc = 0 ] || { mkdir -p "$root/dist/guacd/logs"; cp "$work/out/"*.log "$root/dist/guacd/logs/" 2>/dev/null; }; rm -rf "$work"' EXIT
 
 fetch() { # url file
 	[ -s "$2" ] && return 0
