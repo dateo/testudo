@@ -120,7 +120,7 @@ const PANE = {
   nat_rule: 'nat', interface: 'ifaces', bond: 'ifaces', bridge: 'ifaces', vlan: 'ifaces', pppoe: 'ifaces', dhcpv6_client: 'ifaces', wifi_radio: 'ifaces', wifi_network: 'ifaces', wifi_roaming_group: 'ifaces',
   route: 'routes', gateway: 'routes', policy_route: 'routes', bgp_neighbor: 'routes', ospf_area: 'routes', vrf: 'routes', path_policy: 'routes',
   wg_tunnel: 'wireguard', wg_peer: 'wireguard', ipsec_tunnel: 'wireguard', fabric: 'wireguard',
-  access_resource: 'access', access_policy: 'access', holiday_calendar: 'access', mdm_connection: 'access', access_grant: 'access', access_settings: 'access', captive_portal: 'guests', voucher_batch: 'guests',
+  access_resource: 'access', access_policy: 'access', remote_gateway: 'access', holiday_calendar: 'access', mdm_connection: 'access', access_grant: 'access', access_settings: 'access', captive_portal: 'guests', voucher_batch: 'guests',
   user: 'identity', group: 'identity', role: 'identity', sign_in_settings: 'identity', api_token: 'identity', wall_display: 'identity', mobile_device: 'identity', oidc_provider: 'identity', ldap_directory: 'identity',
   radius_server: 'identity', tacacs_server: 'identity', saml_provider: 'identity', radius_accounting: 'identity',
   node_settings: 'settings', log_export: 'settings', snmp_agent: 'settings', snmp_user: 'settings', ai_endpoint: 'settings', certificate: 'certs', credential: 'certs',
@@ -136,7 +136,7 @@ const LABEL = {
   nac_role: 'Roles', nac_endpoint: 'Endpoints', radius_client: 'RADIUS clients', certificate_authority: 'Authorities', device_certificate: 'Device certificates',
   filter_rule: 'Rules', zone: 'Zones', policy_set: 'Policy sets', policy_set_instance: 'Set placements', alias: 'Lists', geo_region: 'Regions', host: 'Hosts', host_group: 'Host groups', service: 'Services', service_group: 'Service groups', firewall_policy: 'Default rules', nat_rule: 'NAT rules', intel_source: 'Intelligence sources', ips_policy: 'IPS policy', ips_rule_source: 'Signature sources', app_rule: 'Applications', xdp_filter: 'Early drop', credential: 'Credentials',
   interface: 'Interfaces', bond: 'Bonds', bridge: 'Bridges', vlan: 'VLANs', pppoe: 'PPPoE', dhcpv6_client: 'DHCPv6', wifi_radio: 'Wi-Fi radios', wifi_network: 'Wi-Fi networks', wifi_roaming_group: 'Wi-Fi roaming', route: 'Static routes', gateway: 'Gateways', bgp_neighbor: 'BGP', ospf_area: 'OSPF', vrf: 'VRFs', policy_route: 'Policy routes',
-  wg_tunnel: 'Tunnels', wg_peer: 'Peers', ipsec_tunnel: 'IPsec', access_resource: 'Resources', access_policy: 'Access policies', holiday_calendar: 'Holiday calendars', mdm_connection: 'MDM connections', access_grant: 'Grants', access_settings: 'Access settings', captive_portal: 'Captive portals', voucher_batch: 'Vouchers',
+  wg_tunnel: 'Tunnels', wg_peer: 'Peers', ipsec_tunnel: 'IPsec', access_resource: 'Resources', access_policy: 'Access policies', remote_gateway: 'Remote gateways', holiday_calendar: 'Holiday calendars', mdm_connection: 'MDM connections', access_grant: 'Grants', access_settings: 'Access settings', captive_portal: 'Captive portals', voucher_batch: 'Vouchers',
   user: 'Users', group: 'User groups', role: 'Roles', sign_in_settings: 'Sign-in settings', node_settings: 'Node settings', ai_endpoint: 'Assistant models', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens', wall_display: 'Wall displays', mobile_device: 'Phones',
   lb_service: 'Load balancer services', lb_router: 'Routers', lb_backend_pool: 'Pools', middleware: 'Middlewares',
   site: 'Sites', cluster_node: 'Nodes', fabric: 'Fabric', path_policy: 'Path policies', ha_pair: 'HA pairs', rollout_policy: 'Rollout', fence_device: 'Fence devices',
@@ -472,8 +472,8 @@ async function route(ev) {
 // integrationsView shows every integration as a card: whether it runs, when
 // it last sent, its last error, where its data goes, and where to change it.
 async function integrationsView() {
-  const [snapRes, applied, snmp] = await Promise.all([fetch('/api/snapshot', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : {}),
-    api('GET', '/settings/effective'), api('GET', '/snmp-agents')]);
+  const [snapRes, applied, snmp, gateways] = await Promise.all([fetch('/api/snapshot', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : {}),
+    api('GET', '/settings/effective'), api('GET', '/snmp-agents'), api('GET', '/remote-gateways')]);
   // The node settings that apply to this node: the narrowest scope, with
   // its overrides for the node's site and the node itself.
   const at = applied.ok ? applied.data : {};
@@ -505,8 +505,11 @@ async function integrationsView() {
   const sentry = refSet(ns.sentry_credential) || !!ns.sentry_dsn;
   cards.push(card('Sentry', sentry ? state(true, 'configured') : state(null, 'off'), [['DSN', sentry ? 'in a credential (secret)' : '–']],
     '#/node-settings', 'Crashes and panics of this program → Sentry'));
-  cards.push(card('Guacamole', ns.guacamole_url ? state(true, 'configured') : state(null, 'off'),
-    [['Address', ns.guacamole_url || '–'], ['API user', ns.guacamole_api_user || '–']], '#/node-settings', 'Brokered SSH and RDP sessions of access grants'));
+  // Remote gateways (ADR 0046): guacd on the node, or an external Guacamole.
+  const gws = (gateways.data || []).filter(g => g.enabled);
+  cards.push(card('Remote gateways (Guacamole)', gws.length ? state(true, gws.map(g => g.mode).join(', ')) : state(null, 'not configured'),
+    gws.length ? gws.map(g => [g.name, g.mode === 'managed' ? `guacd on ${g.listen || '127.0.0.1:4822'}${g.recording ? ', recorded' : ''}` : g.url]) : [['Sessions', 'network path only']],
+    '#/remote-gateways', 'SSH and RDP sessions of access grants in the browser'));
   // The morning summary: what the Overview says, once a day; Send now
   // tries the settings.
   const sumWays = [(ns.summary_mail_to || []).length ? `mail to ${ns.summary_mail_to.length}` : '', ns.summary_webhook ? 'webhook' : ''].filter(Boolean);

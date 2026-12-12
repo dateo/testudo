@@ -18,6 +18,7 @@ app.js loads them on demand (`loadLib`), in the order index.html lists them.
 | cytoscape.min.js | cytoscape | 3.30.2 | MIT (`LICENSE-cytoscape.txt`) | Topology graph (ADR 0005) |
 | uPlot.iife.min.js, uPlot.min.css | uplot | 1.6.31 | MIT (`LICENSE-uplot.txt`) | Live time series (ADR 0005) |
 | lucide/sprite.svg | lucide-static | 1.70.0 (`icons/*.svg`, only the names in `lucide/icons.txt`, built by `scripts/lucide-sprite.mjs`) | ISC (`lucide/LICENSE`) | Every interface icon (docs/design, Iconography) |
+| guacamole-common.js | guacamole-common-js | 1.6.0 (the modules of `guacamole-client-1.6.0.tar.gz`, Namespace.js first, unmodified; `scripts/vendor/guacamole-common-js.sh`, SHA-256 pinned) | Apache-2.0 (`LICENSE-guacamole-common-js.txt`) | The session page's remote screen, input, clipboard and recording player (ADR 0046) |
 | table-core.min.js | @tanstack/table-core | 8.21.3 (`build/umd/index.production.js`, unmodified) | MIT (`LICENSE-table-core.txt`) | Row models of every console table: sort, filter, facets, selection, column state (ADR 0006) |
 
 Fonts in `../fonts/` are the design guide's files (`docs/design/fonts/`):

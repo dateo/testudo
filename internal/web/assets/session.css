@@ -1,0 +1,42 @@
+/* A console session through the managed remote gateway, and the player of
+   its recordings (/console/session, docs/decisions/0046-managed-guacd.md):
+   the remote screen fills the window under one bar. */
+@layer vendor, markup, components, pages;
+
+@layer pages {
+  [hidden] { display: none !important; }
+  html, body.session { height: 100%; margin: 0; }
+  body.session { display: flex; flex-direction: column; background: var(--bg-page); color: var(--fg); font: var(--type-body); overflow: hidden; }
+
+  .session-bar { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); background: var(--bg-surface); }
+  .session-bar img { height: var(--space-6); width: auto; }
+  .session-bar .spacer { flex: 1; }
+  .session-name { font-weight: 600; }
+  .session-state { color: var(--fg-muted); }
+  .session-state.bad { color: var(--danger); }
+  .session-sub { color: var(--fg-subtle); font: var(--type-caption); }
+
+  .session-time { display: flex; align-items: center; gap: var(--space-2); font-variant-numeric: tabular-nums; }
+  .session-time-bar { width: 10rem; height: var(--space-2); border-radius: var(--radius-pill); background: var(--bg-sunken); overflow: hidden; }
+  .session-time-bar > span { display: block; height: 100%; background: var(--success); transition: width var(--duration-panel); }
+  .session-time.warn .session-time-bar > span { background: var(--warning); }
+  .session-time.bad .session-time-bar > span { background: var(--danger); }
+
+  .session-clipboard { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); background: var(--bg-subtle); display: flex; flex-direction: column; gap: var(--space-2); }
+  .session-clipboard textarea { font-family: var(--font-mono); width: 100%; box-sizing: border-box; }
+
+  .session-main { flex: 1; position: relative; display: flex; min-height: 0; }
+  .session-display { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--bg-sunken); outline: none; }
+  .session-display > div { flex: none; }
+
+  .session-notice, .session-prompt { margin: auto; max-width: 48ch; display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center;
+    padding: var(--space-6); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--bg-surface); }
+  .session-notice h1, .session-prompt h1 { margin: 0; font: var(--type-section-title); }
+  .session-notice p { margin: 0; color: var(--fg-muted); }
+  .session-prompt { position: absolute; inset: 0; height: max-content; width: max-content; }
+  .session-prompt label { display: flex; flex-direction: column; gap: var(--space-1); text-align: start; }
+
+  .session-player { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .session-player-bar { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); }
+  .session-player-bar input[type=range] { flex: 1; }
+}

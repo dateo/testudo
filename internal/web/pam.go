@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/dateo/testudo/internal/model"
 	"net/http"
 	"time"
 
@@ -155,7 +156,8 @@ func (s *Server) handlePAM(w http.ResponseWriter, r *http.Request) {
 		"ssh_host_ca_fp":  hostFP,
 		"ssh_known_hosts": s.Engine.SSHKnownHosts(),
 		"ssh_host_keys":   s.Engine.HostCertStatuses(r.Context()),
-		"broker_ready":    s.Engine.Settings().Snapshot().GuacamoleAPIUser != "",
+		// The node's remote gateway (ADR 0046): its mode, or "" for none.
+		"gateway": gatewayMode(s.Engine.RemoteGateway("")),
 	})
 }
 
@@ -317,3 +319,11 @@ func writeGrant(w http.ResponseWriter, g storage.PAMGrant) {
 
 // ensure the context import is used even if handlers change shape.
 var _ = context.Background
+
+// gatewayMode is managed, external, or "" without a gateway.
+func gatewayMode(g *model.RemoteGateway) string {
+	if g == nil {
+		return ""
+	}
+	return g.Mode
+}

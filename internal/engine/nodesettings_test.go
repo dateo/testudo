@@ -17,7 +17,7 @@ func TestSettingsSurviveTheTripThroughTheModel(t *testing.T) {
 	in := config.DefaultThresholds()
 	in.PacketLossPct, in.RTTMs, in.IncidentCooldown = 3.5, 90, 5*time.Minute
 	in.IPFIXEnabled, in.IPFIXEndpoint, in.IPFIXIntervalSec = true, "collector:4739", 10
-	in.SentryDSN, in.GuacamoleAPIPassword, in.MaxMindLicenseKey = "https://k@sentry.example/1", "pw", "lic"
+	in.SentryDSN, in.MaxMindLicenseKey = "https://k@sentry.example/1", "lic"
 	in.AllowNetopsWrite = true
 
 	ns := toModel(in)

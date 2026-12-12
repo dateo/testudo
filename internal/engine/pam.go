@@ -13,7 +13,6 @@ import (
 
 	"github.com/dateo/testudo/internal/capture"
 	"github.com/dateo/testudo/internal/events"
-	"github.com/dateo/testudo/internal/integrations/guacamole"
 	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/pam"
 	"github.com/dateo/testudo/internal/sshca"
@@ -70,57 +69,6 @@ func (e *Engine) startPAM(ctx context.Context) {
 
 // PAM returns the privileged-access manager (nil when disabled).
 func (e *Engine) PAM() *pam.Manager { return e.pam }
-
-// guacBroker adapts the Guacamole REST broker to the PAM Broker surface. It
-// reads the API credentials from settings on every call, so configuring
-// Guacamole in the Settings tab takes effect without a restart; brokering is
-// simply off while the credentials are blank.
-type guacBroker struct{ e *Engine }
-
-func (e *Engine) guacBroker() pam.Broker { return guacBroker{e} }
-
-func (b guacBroker) broker() *guacamole.Broker {
-	th := b.e.settings.Snapshot()
-	if th.GuacamoleURL == "" || th.GuacamoleAPIUser == "" || th.GuacamoleAPIPassword == "" {
-		return nil
-	}
-	return &guacamole.Broker{
-		Client:         &guacamole.Client{BaseURL: th.GuacamoleURL, Username: th.GuacamoleAPIUser, Password: th.GuacamoleAPIPassword},
-		RecordingPath:  th.GuacamoleRecordingPath,
-		TypescriptPath: th.GuacamoleTypescriptPath,
-	}
-}
-
-func (b guacBroker) Activate(ctx context.Context, g storage.PAMGrant, res storage.PAMResource) (string, error) {
-	br := b.broker()
-	if br == nil {
-		return "", guacamole.ErrNotConfigured
-	}
-	host := res.CIDR
-	if i := strings.IndexByte(host, '/'); i >= 0 {
-		host = host[:i]
-	}
-	return br.Activate(ctx, guacamole.Request{
-		GrantID: g.ID, User: g.User, Kind: res.Kind, Host: host, Port: res.PortLo,
-		Login: res.Login, TemplateID: res.BrokerRef,
-	})
-}
-
-func (b guacBroker) Deactivate(ctx context.Context, ref string) error {
-	br := b.broker()
-	if br == nil {
-		return nil
-	}
-	return br.Deactivate(ctx, ref)
-}
-
-func (b guacBroker) LaunchURL(ref string) string {
-	br := b.broker()
-	if br == nil {
-		return ""
-	}
-	return br.LaunchURL(ref)
-}
 
 // SSHCA returns the cluster's SSH certificate authority (issue #21): its
 // keys are entries of the replicated secret store, made by the leader (on
@@ -198,7 +146,7 @@ func (e *Engine) IssueSSHCert(ctx context.Context, actor string, grantID, userPu
 func (e *Engine) publishAccessEvent(ev storage.AccessEvent) {
 	sev := events.SevInfo
 	switch ev.Action {
-	case "break_glass", "denied", "activation_failed", "capture_failed":
+	case "break_glass", "denied", "activation_failed", "capture_failed", pam.ActionSessionRefused:
 		sev = events.SevWarn
 	case "resource_upsert", "resource_delete", "policy_upsert", "policy_delete", "peer_bind":
 		// Configuration changes are in the access log; no alert noise.

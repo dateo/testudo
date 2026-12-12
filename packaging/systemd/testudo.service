@@ -13,11 +13,11 @@ After=network-online.target nftables.service
 Type=simple
 Environment=HOME=/var/lib/testudo TESTUDO_STORAGE=/var/lib/testudo
 EnvironmentFile=-/etc/default/testudo
-# Network access's directory exists before the sandbox is set up: a path
+# Network access's and guacd's directories exist before the sandbox is set up: a path
 # of ReadWritePaths that is missing when the service starts stays read
-# only for its whole life, and testudo-freeradius may come after Testudo.
-# The package sets its owner and mode.
-ExecStartPre=+/bin/mkdir -p /var/lib/testudo-radius
+# only for its whole life, and testudo-freeradius or testudo-guacd may come after Testudo.
+# The packages set their owners and modes.
+ExecStartPre=+/bin/mkdir -p /var/lib/testudo-radius /var/lib/testudo-guacd
 ExecStart=/usr/bin/testudo web --storage /var/lib/testudo --db /var/lib/testudo/testudo.db --allow-netops-write $TESTUDO_ARGS
 Restart=on-failure
 RestartSec=2s
@@ -51,12 +51,13 @@ SystemCallArchitectures=native
 SystemCallFilter=@system-service @network-io @privileged @clock
 SystemCallErrorNumber=EPERM
 
-# What the process may see and change on disk. Its state, the FRR
+# What the process may see and change on disk. Its state, guacd's
+# recordings (played back and pruned through root's group), the FRR
 # configuration it renders, FRR's run directory, Kea's data directory (the
 # DHCPv6 server identifier), and nothing else. The interfaces' DHCP
 # clients run as units of their own (testudo-dhcp@.service).
 ProtectSystem=strict
-ReadWritePaths=-/etc/frr -/run/frr -/var/lib/kea -/var/lib/testudo-radius
+ReadWritePaths=-/etc/frr -/run/frr -/var/lib/kea -/var/lib/testudo-radius -/var/lib/testudo-guacd
 ProtectHome=yes
 PrivateTmp=yes
 ProtectControlGroups=yes

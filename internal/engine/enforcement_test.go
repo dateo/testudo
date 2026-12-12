@@ -7,6 +7,7 @@ import (
 	"github.com/dateo/testudo/internal/confapply"
 	"github.com/dateo/testudo/internal/frrstage"
 	"github.com/dateo/testudo/internal/fwstage"
+	"github.com/dateo/testudo/internal/guacstage"
 	"github.com/dateo/testudo/internal/hastage"
 	"github.com/dateo/testudo/internal/ifstage"
 	"github.com/dateo/testudo/internal/ipsecstage"
@@ -26,7 +27,7 @@ func allStages() map[string]confapply.StageStatus {
 	for name, kr := range map[string]confapply.KindReader{
 		"interfaces": &ifstage.Stage{}, "wifi": &wifistage.Stage{}, "wireguard": &wgstage.Stage{}, "xdp": &xdpstage.Stage{}, "ips": &ipsstage.Stage{},
 		"filter": &fwstage.Stage{}, "nac": &radstage.Stage{}, "ipsec": &ipsecstage.Stage{}, "routing": &frrstage.Stage{}, "ha": &hastage.Stage{},
-		"services": &svcstage.Stage{}, "proxy": &lbstage.Stage{},
+		"services": &svcstage.Stage{}, "guacd": &guacstage.Stage{}, "proxy": &lbstage.Stage{},
 	} {
 		out[name] = confapply.StageStatus{Kinds: kr.Kinds(), Applied: true, InSync: true}
 	}

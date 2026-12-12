@@ -112,9 +112,14 @@ func TestLegacyFirewallMovesIntoTheModel(t *testing.T) {
 	if n := list("nat-rules"); len(n) != 1 || n[0]["type"] != "dnat" {
 		t.Errorf("NAT in the model: %v", n)
 	}
-	if ns := list("node-settings"); len(ns) != 1 || ns[0]["rtt_ms"] != 77.0 || ns[0]["guacamole_url"] != "https://guac.example" ||
-		ns[0]["guacamole_api_password"] == "s3cret" || ns[0]["packet_loss_pct"] != nil {
+	if ns := list("node-settings"); len(ns) != 1 || ns[0]["rtt_ms"] != 77.0 || ns[0]["packet_loss_pct"] != nil {
 		t.Errorf("node settings in the model: %v", ns)
+	}
+	// The Guacamole became a remote gateway, its password a credential;
+	// without an API user it waits, disabled (ADR 0046).
+	if g := list("remote-gateways"); len(g) != 1 || g[0]["url"] != "https://guac.example" || g[0]["mode"] != "external" ||
+		g[0]["enabled"] != false || g[0]["api_credential"] == nil {
+		t.Errorf("remote gateway in the model: %v", g)
 	}
 	if n := list("cluster-nodes"); len(n) != 1 {
 		t.Errorf("this node in the model: %v", n)

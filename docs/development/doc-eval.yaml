@@ -840,3 +840,11 @@ questions:
     question: "Why does Testudo run modprobe, and does that filter my Docker bridges?"
     answer: "Only to load br_netfilter when a bridge is marked Filter between ports; it then switches the module's global settings off and filters the marked bridges alone, and leaves the settings alone when a container runtime loaded the module first."
     concepts: [technologies/daemons/kmod, decisions/0041-access-from-zones-and-many-targets]
+  - id: q223
+    question: "What draws a remote SSH or RDP session in the console, and where does it come from?"
+    answer: "guacamole-common-js, vendored unmodified from Apache Guacamole's signed source release; it talks to guacd through Testudo's WebSocket tunnel."
+    concepts: [technologies/frontend/guacamole-common-js, decisions/0046-managed-guacd]
+  - id: q224
+    question: "Where does the appliance keep the recordings of console sessions, and why not under Testudo's storage?"
+    answer: "In /var/lib/testudo-guacd/recordings, named <grant>-<session>: guacd runs as testudo-guacd and cannot enter Testudo's root-only state directory."
+    concepts: [technologies/daemons/guacamole, decisions/0046-managed-guacd]

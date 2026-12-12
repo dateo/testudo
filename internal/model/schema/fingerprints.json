@@ -1,8 +1,8 @@
 {
   "kinds": {
     "access_grant": "079b4041c422c380183503d2362266f8461ceff1e279cab5f121ec808d2c07d8",
-    "access_policy": "9eb3d154b31647af42a7f831ae56ab37fd62ff71086e994233968ea6d72f81bd",
-    "access_resource": "ab51b382323e15b43cb745f5705537b18f692355ded3187aee06f98b353d2c0b",
+    "access_policy": "d489c9c432ab7ae92222409e507e7b3dd8b71dd44579b40ef1b42056958939a4",
+    "access_resource": "e4e13b26b01c72685947e54a13498d3baa0ceca02984d3e5659f76af9dfb9533",
     "access_settings": "e5e5ffa26d3ab827567fbbe99496245f35f72a4c8e66930352c102c11cf205a4",
     "ai_endpoint": "8d4ded09dd9034e05d0c8ed7a24d07c8feadf4ccc2caef94dfab2d7ec9c41e94",
     "alias": "416355801ef6e9e860449fb64f7200f8ea3aeed93abd3d3c31c09f42e1bafbcc",
@@ -60,7 +60,7 @@
     "nac_settings": "516da64cba440fed44d656a44a0a99b1b95a966548801f562cd4883f8da0a77f",
     "nat_rule": "2f4a6fe8bd05a4ece0109efcbf7ead60557df4c007b658744b73fd0f7f36e690",
     "network_device": "8b3c57fdfbac3936cf975d8651e293e069c97e23feec761f17438d2374bafca0",
-    "node_settings": "c68f1c223e2d80fa76fe7266c9befec4a808f6b64153af5296c3f2a1e238b20b",
+    "node_settings": "f8289b03eac4fb717d94a6a8f50b9cba5136de9dc6370216d4f02132a2b37cd1",
     "ntp_service": "ff7e903affd309e60951c37ec3a4c836a0e247227766c8bd8f1dc36c8a0087b7",
     "oidc_provider": "31c01d3f308930a8a470c9b6e5f66228c5f9b8adb0981080b8f7595edbab0abb",
     "ospf_area": "b49128199d498b57e89abb3088387af4a2ff696238b21152b39062e3ae0ab022",
@@ -72,6 +72,7 @@
     "radius_accounting": "7fd5d65a39300723fa23ccf60e4f8e8870346dff6a786cb7bac32b2a071a8ef3",
     "radius_client": "e620ea77cc8f5e2d96fc7952592bb9b85a2932dfccdfc7e541cb009fc3d8f086",
     "radius_server": "80bf541d65d1106640a50b6f72e3d1532ff89b728acc9bfc752a5778229e1bc3",
+    "remote_gateway": "33b87699a9ff69cc20436f6d210356bc1d518fcb84b519ca1c7fe3b2b38efc6e",
     "role": "7d21c9abec3cc908a433c9a4f57425e99788bea2c4eda974b78925ebafef9087",
     "rollout_policy": "6af2cc17f879c492137b74b60202ac194cbd292398220eac35bf31797a75297d",
     "route": "5f1a2489d940deddb2ff514c3b752d49080691f52cfd42a3d59488d566ddd96f",
@@ -100,5 +101,5 @@
     "xdp_filter": "983e2ea9fbd41515c5015130430791a02497dead0d6947e23ad4411799ccb669",
     "zone": "6c86dfe8a232546c4f86af9a0daf1da4ffc4358086972237b61d58ec187069cd"
   },
-  "schema_version": 8
+  "schema_version": 9
 }

@@ -299,6 +299,12 @@ func (s *Server) withTransport(next http.Handler) http.Handler {
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			h.Set("Cache-Control", "no-store")
 		}
+		// A WebSocket takes the connection over: nothing to compress, and
+		// the compressing writer cannot hand it over.
+		if isWebSocket(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
 		gw := &gzipWriter{ResponseWriter: w, r: r}
 		defer gw.close()
 		next.ServeHTTP(gw, r)

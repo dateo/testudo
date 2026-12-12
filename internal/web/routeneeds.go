@@ -68,6 +68,12 @@ var routeNeeds = map[string]routeNeed{
 	"/api/pam/revoke":     {action: "delete", areas: []string{"access"}},
 	"/api/pam/breakglass": admin,
 	"/api/pam/ssh/cert":   session,
+	// The handler checks the grant is the caller's and in force.
+	"GET /api/pam/sessions/{grant}/tunnel": session,
+	// The page; the tunnel and the recordings decide.
+	"GET /console/session": session,
+	// Recordings are what auditors of access read.
+	"GET /api/pam/sessions/{grant}/recordings": {action: "view", areas: []string{"access"}},
 	// A host certificate makes clients trust a target by name: whoever may
 	// change access resources may ask for one.
 	"/api/pam/ssh/host-cert": {action: "update", areas: []string{"access"}},

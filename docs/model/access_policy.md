@@ -4,14 +4,14 @@ title: "Access policy (access_policy)"
 description: "AccessPolicy says who may request access to a resource and under which conditions; the kind's fields, validation, references and permissions."
 tags: [model, configuration, access-policy]
 status: stable
-timestamp: "2026-12-08T18:25:23Z"
+timestamp: "2026-12-12T14:53:40Z"
 resource: "testudo:model/access_policy"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-08T18:25:23Z }
+generated: { by: process:docgen, at: 2026-12-12T14:53:40Z }
 ---
 
 # Access policy
@@ -48,6 +48,7 @@ AccessPolicy says who may request access to a resource and under which condition
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `resource` | Ref[AccessResource] | required | none | general | read | The resource this policy lets people ask for. |
+| `sessions` | int | omitempty,min=1,max=16 | none | general | read | How many console sessions one grant may have open at once through the managed remote gateway; empty is one. |
 | `steps` | []AccessStep | required,min=2,max=16,dive | none | general | read | The workflow: checks that must all pass, in order, from who may ask to the longest grant. A step with a guard (when) applies only when the guard holds and is skipped otherwise. |
 | `steps.calendar` | Ref[HolidayCalendar] | - | none | general | read | time: a holiday calendar whose closed days keep the window shut and whose extra openings open it. |
 | `steps.compliant` | bool | - | none | general | read | device: the MDM says the device meets its compliance policies (ADR 0044); needs require_mdm. |

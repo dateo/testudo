@@ -2,7 +2,7 @@
 # Runs the CI of .github/workflows/ci.yml on this machine, the same steps in
 # the same order, so a pull request need not wait for GitHub's runners.
 #
-#   sh scripts/ci-local.sh [job ...]     jobs: freeradius test e2e (default: all)
+#   sh scripts/ci-local.sh [job ...]     jobs: freeradius guacd test e2e (default: all)
 #
 # Needs: Go, Docker (privileged containers for the real-kernel tests and
 # the systemd container) and Node 22; run it as yourself, not with sudo.
@@ -12,7 +12,7 @@ set -u
 cd "$(git rev-parse --show-toplevel)"
 out=dist/ci-local
 mkdir -p "$out"
-jobs=${*:-freeradius test e2e}
+jobs=${*:-freeradius guacd test e2e}
 summary=""
 failed=0
 step() { # step <name> <command...>
@@ -40,6 +40,14 @@ if has freeradius; then
 		echo "== freeradius-apparmor: skipped (no apparmor_parser)"
 	fi
 	step freeradius-unit sh -c 'docker image inspect golang:1.25-bookworm >/dev/null 2>&1 || docker pull -q golang:1.25-bookworm; sh scripts/build-deb.sh && sh scripts/freeradius/unit-test.sh'
+fi
+
+if has guacd; then
+	# Remote sessions (ADR 0046): Testudo's guacd from the signed release,
+	# and a session through it to a real sshd with the grant's certificate,
+	# cut when the grant ends.
+	step guacd-debian-13-build sh scripts/guacd/build.sh --target debian-13
+	step guacd-session sh scripts/guacd/session-test.sh
 fi
 
 if has test; then

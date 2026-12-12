@@ -102,6 +102,33 @@ else
 	info "no Wi-Fi card"
 fi
 
+echo "== remote sessions"
+# guacd (docs/decisions/0046-managed-guacd.md): Testudo's build, started by
+# Testudo while the model has an enabled managed remote gateway, on
+# loopback only; stopped without one.
+check "guacd is installed (testudo-guacd)" test -x /usr/lib/testudo/guacd/sbin/guacd
+rec=/var/lib/testudo-guacd/recordings
+[ "$(stat -c '%U:%G %a' "$rec" 2>/dev/null)" = "testudo-guacd:root 2770" ] && ok "$rec is guacd's, root's group, setgid" ||
+	bad "$rec is $(stat -c '%U:%G %a' "$rec" 2>/dev/null || echo missing), not testudo-guacd:root 2770"
+managed=no
+if [ -S "$sock" ] && api /api/v1/remote-gateways | tr '{' '\n' | grep '"mode":"managed"' | grep -q '"enabled":true'; then
+	managed=yes
+fi
+if [ "$managed" = yes ]; then
+	check "testudo-guacd.service active (a managed remote gateway)" systemctl is-active --quiet testudo-guacd.service
+	listen=$(ss -Hltnp 2>/dev/null | awk '/"guacd"/ {print $4}' | tr '\n' ' ')
+	if [ -z "$listen" ]; then
+		bad "guacd listens nowhere"
+	elif echo "$listen" | tr ' ' '\n' | grep . | grep -vqE '^(127\.[0-9.]+|\[::1\]):[0-9]+$'; then
+		bad "guacd listens beyond loopback: $listen"
+	else
+		ok "guacd listens on loopback only: $listen"
+	fi
+else
+	if systemctl is-active --quiet testudo-guacd.service; then bad "testudo-guacd.service runs without a managed remote gateway"; else ok "guacd stopped (no managed remote gateway)"; fi
+fi
+info "recordings: $(find "$rec" -type f 2>/dev/null | wc -l) files, $(du -sh "$rec" 2>/dev/null | cut -f1)"
+
 echo "== services"
 for u in systemd-repart.service testudo.service testudo-console.service testudo-ports-up.service var-lib-testudo.mount frr.service; do
 	check "$u active" systemctl is-active --quiet "$u"

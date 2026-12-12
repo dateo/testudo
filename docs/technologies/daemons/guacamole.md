@@ -1,7 +1,7 @@
 ---
 type: Technology
 title: "Apache Guacamole"
-description: "The broker of browser sessions to SSH and RDP targets for privileged access; Testudo talks to its API, Guacamole holds the target passwords."
+description: "guacd opens the SSH and RDP sessions of access grants: Testudo's own build on the appliance (managed remote gateway, sessions in the console), or a Guacamole of your own (external)."
 tech: other:guacamole
 status: draft
 tags: [pam, remote-access]
@@ -12,26 +12,67 @@ sources:
   - id: pam
     resource: "https://github.com/dateo/testudo/blob/main/internal/pam/pam.go"
     title: "Privileged access"
-timestamp: "2026-11-27T00:00:00Z"
+  - id: stage
+    resource: "https://github.com/dateo/testudo/blob/main/internal/guacstage/stage.go"
+    title: "The guacd stage"
+  - id: proto
+    resource: "https://github.com/dateo/testudo/blob/main/internal/guacproto/proto.go"
+    title: "The Guacamole protocol"
+  - id: build
+    resource: "https://github.com/dateo/testudo/blob/main/scripts/guacd/build.sh"
+    title: "The testudo-guacd build"
+timestamp: "2026-12-12T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
 # Apache Guacamole
 
-Apache Guacamole is a clientless remote desktop gateway: SSH, RDP and VNC in the browser through `guacd`.
+Apache Guacamole is a clientless remote desktop gateway. Its daemon,
+`guacd`, speaks SSH, RDP and VNC to a target and draws the session in the
+Guacamole protocol for a browser.
 
 ## Why Testudo uses it
 
-A brokered session records who connected where, and the person never learns the target's password. Testudo never vaults or rotates target passwords itself; a broker does.
+A person with an access grant gets a session in the browser, and the
+session belongs to the grant. Testudo logs it, can record it, and closes
+it when the grant ends. For SSH the person needs no key of their own. For
+RDP they type the password into the session, and Testudo keeps none
+([ADR 0046](../../decisions/0046-managed-guacd.md)).
 
 ## How Testudo uses it
 
-The integration creates and opens connections through Guacamole's REST API when a grant allows a session.[^guac][^pam] Guacamole runs outside Testudo; it is no package dependency. See [privileged access](../../architecture/privileged-access.md).
+A **remote gateway** object says which guacd serves a node's grants:
+
+- **Managed**: the package `testudo-guacd`, guacamole-server 1.6.0 that
+  Testudo builds from the signed release with SSH and RDP only.[^build]
+  It runs as `testudo-guacd.service` (user `testudo-guacd`) and listens
+  on loopback only (`127.0.0.1:4822` unless set). Testudo starts, restarts
+  and stops it from the model.[^stage] The console's tunnel makes guacd's
+  handshake itself[^proto] and copies the session between guacd and the
+  browser. Recordings go to `/var/lib/testudo-guacd/recordings`, named
+  `<grant>-<session>`.
+- **External**: a Guacamole of your own. Testudo copies a connection there
+  for each grant through Guacamole's REST API, and deletes it when the
+  grant ends.[^guac][^pam]
+
+See [privileged access](../../architecture/privileged-access.md).
 
 ## Debugging
 
-- Guacamole's own log (`guacd` and the web application) shows connection failures to targets.
-- A session that does not open: the grant, then whether Guacamole's host can reach the target.
+- `systemctl status testudo-guacd` and `journalctl -u testudo-guacd`:
+  guacd's log names each connection, the parameters it was given (no
+  secrets) and why a login failed.
+- `testudo-box-check` has a **remote sessions** section: whether guacd is
+  installed, whether it runs while a managed gateway is enabled, and
+  whether it listens on loopback only.
+- **Overview › Health** has *remote-gateway* while a managed gateway
+  applies: degraded when guacd does not run or does not answer.
+- An SSH session that closes at once: the target does not trust
+  Testudo's SSH CA (`TrustedUserCAKeys`), or the resource's login does
+  not exist there. The target's `sshd` log names the certificate's ID
+  (`<grant> <user> <resource> gateway`).
+- An external Guacamole: its own log, and **Test** on the gateway's API
+  credential.
 
 ## Upstream
 
@@ -46,6 +87,12 @@ The integration creates and opens connections through Guacamole's REST API when 
 
 - `guac`: [The Guacamole integration](https://github.com/dateo/testudo/blob/main/internal/integrations/guacamole/)
 - `pam`: [Privileged access](https://github.com/dateo/testudo/blob/main/internal/pam/pam.go)
+- `stage`: [The guacd stage](https://github.com/dateo/testudo/blob/main/internal/guacstage/stage.go)
+- `proto`: [The Guacamole protocol](https://github.com/dateo/testudo/blob/main/internal/guacproto/proto.go)
+- `build`: [The testudo-guacd build](https://github.com/dateo/testudo/blob/main/scripts/guacd/build.sh)
 
 [^guac]: The Guacamole integration
 [^pam]: Privileged access
+[^stage]: The guacd stage
+[^proto]: The Guacamole protocol
+[^build]: The testudo-guacd build

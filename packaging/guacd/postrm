@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+if [ -d /run/systemd/system ]; then
+	systemctl daemon-reload >/dev/null || true
+fi
+# Purge removes the recordings and the user; the model keeps the gateway.
+if [ "$1" = purge ]; then
+	rm -rf /var/lib/testudo-guacd
+	if getent passwd testudo-guacd >/dev/null; then
+		deluser --system testudo-guacd >/dev/null 2>&1 || true
+	fi
+fi
+exit 0

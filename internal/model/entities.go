@@ -921,7 +921,11 @@ type AccessResource struct {
 	Protocol    string           `json:"protocol" yaml:"protocol" validate:"required,oneof=any tcp udp" ui:"label=Protocol,widget=select,order=30" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The transport protocol opened to the target: any, tcp or udp."`
 	Ports       string           `json:"ports,omitempty" yaml:"ports,omitempty" validate:"omitempty,portrange" ui:"label=Ports,order=40" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"port-range" doc:"The ports opened to the target, such as 22 or 8000-8100; empty means all ports of the protocol."`
 	Login       string           `json:"login,omitempty" yaml:"login,omitempty" validate:"max=64" ui:"label=Login name,order=50" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The account name a brokered session logs in with; empty asks the person at connection time."`
-	BrokerRef   string           `json:"broker_ref,omitempty" yaml:"broker_ref,omitempty" validate:"max=128" ui:"label=Broker connection,order=60,help=The broker holds the credentials; none are stored here" doc:"The broker holds the credentials; none are stored here." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
+	// Gateway makes the brokered session of an ssh or rdp resource
+	// (docs/decisions/0046-managed-guacd.md); Template is the external
+	// Guacamole's connection it is made from.
+	Gateway  Ref[RemoteGateway] `json:"gateway,omitzero" yaml:"gateway,omitempty" validate:"-" ui:"label=Remote gateway,widget=ref-picker,ref=remote_gateway,role=uses,order=60,help=ssh and rdp: the gateway that makes its sessions; empty takes the one of the node" ref:"role=uses" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"For ssh and rdp: the remote gateway that makes the grant's session; empty takes the gateway that applies to the node. Without a gateway a grant opens the network only."`
+	Template string             `json:"template,omitempty" yaml:"template,omitempty" validate:"max=128" ui:"label=Guacamole connection,order=61,help=ssh and rdp with an external gateway: the Guacamole connection that holds the target's credentials; it is copied for every grant" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"For ssh and rdp with an external gateway: the ID of the Guacamole connection, holding the target's credentials, that is copied for every grant. A managed gateway has no templates: ssh logs in with the grant's certificate and rdp asks for the password."`
 	// PausesStanding (ADR 0045; before, a resource that was not
 	// combinable, ADR 0043): while a person's grant to it is in force,
 	// their standing access is paused. Their other grants stay.
@@ -940,6 +944,17 @@ type AccessPolicy struct {
 	// order, from who to the grant. A step may apply only when its guard
 	// holds.
 	Steps []AccessStep `json:"steps" yaml:"steps" validate:"required,min=2,max=16,dive" ui:"label=Workflow,widget=workflow,order=20,help=Checks from who to the grant; every one must pass. A step with a guard applies only when the guard holds" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The workflow: checks that must all pass, in order, from who may ask to the longest grant. A step with a guard (when) applies only when the guard holds and is skipped otherwise."`
+	// Sessions caps the console sessions one grant has open at once
+	// through the managed remote gateway (ADR 0046).
+	Sessions int `json:"sessions,omitempty" yaml:"sessions,omitempty" validate:"omitempty,min=1,max=16" ui:"label=Sessions per grant,order=30,help=Console sessions one grant may have open at once; empty is one" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" unit:"none" doc:"How many console sessions one grant may have open at once through the managed remote gateway; empty is one."`
+}
+
+// SessionsPerGrant is the cap on a grant's open console sessions.
+func (p *AccessPolicy) SessionsPerGrant() int {
+	if p == nil || p.Sessions <= 0 {
+		return 1
+	}
+	return p.Sessions
 }
 
 func (AccessPolicy) Kind() Kind { return KindAccessPolicy }
@@ -1242,15 +1257,6 @@ type NodeSettings struct {
 
 	SentryCredential Ref[Credential] `json:"sentry_credential,omitzero" yaml:"sentry_credential,omitempty" validate:"-" ui:"label=Sentry DSN,widget=ref-picker,ref=credential,role=authenticates_with,group=Integrations,order=210" ref:"role=authenticates_with" sensitive:"none" perm:"field=integrations" audit:"diff" ai:"read" doc:"The credential with the Sentry DSN crash reports go to; empty sends none."`
 	SentryDSN        string          `json:"sentry_dsn,omitempty" yaml:"sentry_dsn,omitempty" validate:"max=512" ui:"label=Sentry DSN (moved),widget=readonly,group=Integrations,order=2109,help=Kept in a credential now; see Sentry DSN" secret:"true" doc:"Kept in a credential now; see Sentry DSN." sensitive:"secret" perm:"field=integrations" audit:"redact" ai:"none" readonly:"true" deprecated:"replaced_by=sentry_credential"`
-
-	GuacamoleURL            string          `json:"guacamole_url,omitempty" yaml:"guacamole_url,omitempty" validate:"omitempty,url,max=512" ui:"label=Guacamole URL,group=Integrations,order=220" sensitive:"none" perm:"field=integrations" audit:"diff" ai:"read" format:"url" doc:"The Guacamole server's address; empty turns brokered sessions off."`
-	GuacamoleConnID         string          `json:"guacamole_conn_id,omitempty" yaml:"guacamole_conn_id,omitempty" validate:"max=128" ui:"label=Guacamole connection,group=Integrations,order=230" sensitive:"none" perm:"field=integrations" audit:"diff" ai:"read" doc:"The Guacamole connection used when a resource names none."`
-	GuacamoleTemplate       string          `json:"guacamole_template,omitempty" yaml:"guacamole_template,omitempty" validate:"max=512" ui:"label=Connect URL template,group=Integrations,order=240" sensitive:"none" perm:"field=integrations" audit:"diff" ai:"read" doc:"The URL a brokered session opens, with placeholders for the connection."`
-	GuacamoleAPIUser        string          `json:"guacamole_api_user,omitempty" yaml:"guacamole_api_user,omitempty" validate:"max=128" ui:"label=Guacamole API user,group=Integrations,order=250" sensitive:"none" perm:"field=integrations" audit:"diff" ai:"read" doc:"The Guacamole account brokered sessions are made with."`
-	GuacamoleCredential     Ref[Credential] `json:"guacamole_credential,omitzero" yaml:"guacamole_credential,omitempty" validate:"-" ui:"label=Guacamole API password,widget=ref-picker,ref=credential,role=authenticates_with,group=Integrations,order=260" ref:"role=authenticates_with" sensitive:"none" perm:"field=integrations" audit:"diff" ai:"read" doc:"The credential with the Guacamole account's password."`
-	GuacamoleAPIPassword    string          `json:"guacamole_api_password,omitempty" yaml:"guacamole_api_password,omitempty" validate:"max=256" ui:"label=Guacamole API password (moved),widget=readonly,group=Integrations,order=2609,help=Kept in a credential now; see Guacamole API password" secret:"true" doc:"Kept in a credential now; see Guacamole API password." sensitive:"secret" perm:"field=integrations" audit:"redact" ai:"none" readonly:"true" deprecated:"replaced_by=guacamole_credential"`
-	GuacamoleRecordingPath  string          `json:"guacamole_recording_path,omitempty" yaml:"guacamole_recording_path,omitempty" validate:"max=512" ui:"label=Guacamole recording path,group=Integrations,order=270" sensitive:"none" perm:"field=integrations" audit:"diff" ai:"read" doc:"Where Guacamole keeps session recordings."`
-	GuacamoleTypescriptPath string          `json:"guacamole_typescript_path,omitempty" yaml:"guacamole_typescript_path,omitempty" validate:"max=512" ui:"label=Guacamole typescript path,group=Integrations,order=280" sensitive:"none" perm:"field=integrations" audit:"diff" ai:"read" doc:"Where Guacamole keeps the typescripts of SSH sessions."`
 
 	MobilePushEnabled bool            `json:"mobile_push_enabled,omitempty" yaml:"mobile_push_enabled,omitempty" validate:"-" ui:"label=Push notices to phones,group=Integrations,order=290,help=Paired Testudo apps may register for push; a notice says only that something is new and goes through dateo's relay (ADR 0042)" sensitive:"none" perm:"field=integrations" audit:"diff" ai:"read" doc:"Paired Testudo apps may register for push; a notice says only that something is new and goes through dateo's relay (ADR 0042)."`
 	APNsKeyID         string          `json:"apns_key_id,omitempty" yaml:"apns_key_id,omitempty" validate:"omitempty,max=32" ui:"label=APNs key ID,group=Integrations,order=291,help=The ten characters Apple shows with the key (also in AuthKey_<KEY ID>.p8)" sensitive:"none" perm:"field=integrations" audit:"diff" ai:"read" doc:"The ten characters Apple shows with the key (also in AuthKey_<KEY ID>.p8)."`

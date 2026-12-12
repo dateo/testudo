@@ -23,6 +23,7 @@ import (
 	"github.com/dateo/testudo/internal/frrender"
 	"github.com/dateo/testudo/internal/frrstage"
 	"github.com/dateo/testudo/internal/fwrender"
+	"github.com/dateo/testudo/internal/guacstage"
 	"github.com/dateo/testudo/internal/gwmon"
 	"github.com/dateo/testudo/internal/harender"
 	"github.com/dateo/testudo/internal/hastage"
@@ -76,6 +77,8 @@ type confCore struct {
 	ifaces *ifstage.Stage
 	// wifi runs the node's Wi-Fi access points (hostapd per radio).
 	wifi *wifistage.Stage
+	// guacd for the managed remote gateway (ADR 0046).
+	guacd *guacstage.Stage
 	// ipsec runs charon and loads the IPsec tunnels into it.
 	ipsec   *ipsecstage.Stage
 	ips     *ipsstage.Stage
@@ -132,6 +135,9 @@ const (
 	ipsecRunDir = "/run/testudo-ipsec"
 	// wifiRunDir holds hostapd's control sockets.
 	wifiRunDir = "/run/testudo-wifi"
+	// guacdRunDir is where guacd is supervised from where it runs as a
+	// child (no systemd).
+	guacdRunDir = "/run/testudo-guacd"
 )
 
 // ConfigDir is where the configuration log and the pending-apply marker live.
@@ -228,6 +234,12 @@ func (e *Engine) openConfig() {
 	// Network access follows the pair (it answers on the shared address)
 	// and the services.
 	e.nac.stage = e.newNACStage()
+	// guacd reaches the targets of brokered sessions over the routes and
+	// tunnels above; nothing depends on it.
+	c.guacd = &guacstage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "guacd"), RunDir: guacdRunDir}
+	if e.netops != nil {
+		c.guacd.Runner = e.netops
+	}
 	// The proxy comes last: its backends are reached over the routes and
 	// tunnels the earlier stages set up.
 	c.proxy = &lbstage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "proxy"), SecretsDir: c.secrets.Dir,
@@ -239,7 +251,7 @@ func (e *Engine) openConfig() {
 	// The stages that render secrets get them from their credentials.
 	fill := func(st *confstore.State) *confstore.State { return st.WithSecrets(e.credentialBytes) }
 	c.apply, c.err = confapply.New(c.store, confapply.Options{Dir: dir, Notify: e.configNotice}, withSecrets(c.ifaces, fill), withSecrets(c.wifi, fill), c.wg, c.xdp, c.ips, stage,
-		withSecrets(c.ipsec, fill), withSecrets(c.routing, fill), withSecrets(c.ha, fill), withSecrets(c.services, fill), e.nac.stage, c.proxy)
+		withSecrets(c.ipsec, fill), withSecrets(c.routing, fill), withSecrets(c.ha, fill), withSecrets(c.services, fill), e.nac.stage, c.guacd, c.proxy)
 	if c.err != nil {
 		log.Printf("config: apply engine unavailable: %v", c.err)
 		c.store.Close()
@@ -333,6 +345,7 @@ func (e *Engine) startConfig(ctx context.Context) {
 	e.infraLoop(ctx)
 	e.infraSchedule(ctx)
 	e.wlcLoop(ctx)
+	e.remoteGatewayLoop(ctx)
 	e.roamLoop(ctx)
 	go e.grantLoop(ctx)
 	go e.credentialLoop(ctx)

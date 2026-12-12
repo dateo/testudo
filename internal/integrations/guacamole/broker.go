@@ -15,13 +15,10 @@ import (
 // recording on, lets the user open it, and returns the connection id. At
 // grant end the live session is killed and the connection deleted - the user
 // never saw a credential and nothing of theirs remains.
+// Recording is up to the template connection: when it has a recording or
+// typescript path, the copy's files are named after the grant.
 type Broker struct {
 	Client *Client
-	// RecordingPath / TypescriptPath are directories inside the guacd
-	// container/host where session recordings and SSH typescripts land.
-	// Empty disables that recording kind.
-	RecordingPath  string
-	TypescriptPath string
 }
 
 // Request is what the PAM layer knows about a grant and its resource.
@@ -69,17 +66,12 @@ func (b *Broker) Activate(ctx context.Context, req Request) (string, error) {
 			params["username"] = req.Login
 		}
 	}
-	// Recording: one file per grant, named so the grant id is in the path.
 	base := "pam-" + req.GrantID + "-${GUAC_USERNAME}-${GUAC_DATE}-${GUAC_TIME}"
-	if b.RecordingPath != "" {
-		params["recording-path"] = b.RecordingPath
+	if params["recording-path"] != "" {
 		params["recording-name"] = base
-		params["create-recording-path"] = "true"
 	}
-	if b.TypescriptPath != "" && protocol == "ssh" {
-		params["typescript-path"] = b.TypescriptPath
+	if params["typescript-path"] != "" {
 		params["typescript-name"] = base
-		params["create-typescript-path"] = "true"
 	}
 	id, err := b.Client.CreateConnection(ctx, ConnectionSpec{
 		Name:       "pam-" + req.GrantID + "-" + req.User,

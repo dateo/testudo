@@ -4,14 +4,14 @@ title: "Access resource (access_resource)"
 description: "AccessResource is something a just-in-time grant can open: a network target, optionally reached through a brokered ssh or rdp session, or a web application behind the proxy (https); the kind's fields, validation, references and permissions."
 tags: [model, configuration, access-resource]
 status: stable
-timestamp: "2026-12-08T18:25:23Z"
+timestamp: "2026-12-12T14:53:40Z"
 resource: "testudo:model/access_resource"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-08T18:25:23Z }
+generated: { by: process:docgen, at: 2026-12-12T14:53:40Z }
 ---
 
 # Access resource
@@ -34,9 +34,9 @@ AccessResource is something a just-in-time grant can open: a network target, opt
 | `backend_ca` | Ref[CertificateAuthority] | - | none | general | read | For https with verify: the authority whose certificate the backend presents; empty takes the system's authorities. |
 | `backend_server_name` | string | omitempty,hostname_rfc1123 | none | general | read | For https over HTTPS: the name sent to the backend (SNI) and checked on its certificate; empty is the target as written. |
 | `backend_tls` | string | omitempty,oneof=verify skip_verify | none | general | read | For https: how the proxy speaks to the backend: empty is plain HTTP, verify is HTTPS with its certificate checked against the backend authority (or the system's) and the backend name, skip_verify is HTTPS without the check (self-signed appliances). |
-| `broker_ref` | string | max=128 | none | general | read | The broker holds the credentials; none are stored here. |
 | `certificate` | Ref[Certificate] | - | none | general | read | For https: the certificate the proxy presents; it covers every name of the resource. |
 | `follow_lookups` | bool | - | none | general | read | For names whose addresses cannot be listed in advance (a wildcard such as *.svc.corp.example, a service behind a CDN): when a person with access resolves one of the names through the tunnel's resolver, the answered addresses are opened for that person's peers for the answer's time to live (1 minute to 1 hour). The resource has no target and is reached directly; addresses shared with other services are opened at the network layer too. A person who asks another resolver gets nothing opened. |
+| `gateway` | Ref[RemoteGateway] | - | none | general | read | For ssh and rdp: the remote gateway that makes the grant's session; empty takes the gateway that applies to the node. Without a gateway a grant opens the network only. |
 | `host_key` | string | max=4096 | none | general | read | For ssh: the target's public host key in authorized_keys form (such as /etc/ssh/ssh_host_ed25519_key.pub). The host CA signs it for the resource's names and addresses; installed as the target's HostCertificate, clients that trust the host CA connect by name without a prompt. A public key: nothing secret. |
 | `listeners` | []Ref[LBService] | max=8 | none | general | read | For https: the proxy services (protocol https, proxy mode) the resource is offered on. Their zones decide where it is exposed: a service in the VPN zone, one in the WAN zone, or both. The resource's names are routed there, behind a check of the person's grant. |
 | `login` | string | max=64 | none | general | read | The account name a brokered session logs in with; empty asks the person at connection time. |
@@ -67,6 +67,7 @@ AccessResource is something a just-in-time grant can open: a network target, opt
 | `targets.literal` | string |  | none | general | read | A value typed in the rule instead of an object, such as an address or a port. |
 | `targets.negate` | bool |  | none | general | read | Matches everything but this term. |
 | `targets.ref` | string |  | none | general | read | The object the term names (a host, group, alias or service); empty for a literal. |
+| `template` | string | max=128 | none | general | read | For ssh and rdp with an external gateway: the ID of the Guacamole connection, holding the target's credentials, that is copied for every grant. A managed gateway has no templates: ssh logs in with the grant's certificate and rdp asks for the password. |
 | `type` | string | required,oneof=network ssh rdp https | none | general | read | How the resource is reached: network (firewall rules only), ssh or rdp (a brokered session), https (a web application through the proxy, by its names). |
 | `virtual_addresses` | []string | max=2,dive,ip | none | general | read | The resource's addresses from the virtual pools (one IPv4, one IPv6), assigned when it is reached by a virtual address and kept for its whole life; a new one only when the pool changes and no longer holds it. |
 
@@ -74,6 +75,7 @@ AccessResource is something a just-in-time grant can open: a network target, opt
 
 - `backend_ca` (trusts: trusts certificates of)
 - `certificate` (signs_with: uses certificate)
+- `gateway` (uses: uses)
 - `listeners` (reached_on: is reached on)
 - `target_host` (gives_access: gives access to)
 

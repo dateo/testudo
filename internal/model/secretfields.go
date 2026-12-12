@@ -28,7 +28,6 @@ var MovedSecrets = []MovedSecret{
 	{Kind: KindIPSRuleSource, Field: "token", Credential: "credential", Type: "bearer"},
 	{Kind: KindBGPNeighbor, Field: "session_secret", Credential: "session_credential", Type: "password"},
 	{Kind: KindNodeSettings, Field: "sentry_dsn", Credential: "sentry_credential", Type: "password"},
-	{Kind: KindNodeSettings, Field: "guacamole_api_password", Credential: "guacamole_credential", Type: "password"},
 	{Kind: KindNodeSettings, Field: "maxmind_license_key", Credential: "maxmind_credential", Type: "password"},
 	{Kind: KindPPPoE, Field: "password", Credential: "credential", Type: "password"},
 	{Kind: KindSNMPUser, Field: "auth_password", Credential: "auth_credential", Type: "password", Needed: true},

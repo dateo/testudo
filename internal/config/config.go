@@ -29,25 +29,7 @@ type Thresholds struct {
 	// Integration endpoints. The project specification makes these configurable from the
 	// Settings tab; they're persisted to settings.json alongside the numeric
 	// thresholds so the same edit-and-save path works for both.
-	SentryDSN       string // empty disables Sentry; non-empty re-inits on save
-	GuacamoleURL    string // base URL of an Apache Guacamole instance
-	GuacamoleConnID string // connection identifier inside Guacamole
-
-	// GuacamoleTemplate is the URL pattern used to build a per-device
-	// quick-connect link. Supports {host}, {port}, {proto} placeholders.
-	// When blank, Testudo falls back to native browser URI handlers
-	// (ssh://, rdp://, vnc://) so the "Connect" button still works without
-	// a Guacamole instance.
-	GuacamoleTemplate string
-
-	// Guacamole REST API credentials for brokered PAM sessions (a Guacamole
-	// account allowed to manage connections). Empty disables brokering; grants
-	// then open the L3 path only. The recording paths are directories inside
-	// guacd where per-grant session recordings / SSH typescripts are written.
-	GuacamoleAPIUser        string
-	GuacamoleAPIPassword    string
-	GuacamoleRecordingPath  string
-	GuacamoleTypescriptPath string
+	SentryDSN string // empty disables Sentry; non-empty re-inits on save
 
 	// IPFIX flow export. The exporter (internal/ipfix) reconciles its
 	// live state against these on a 5-second cadence - toggling Enabled
@@ -382,10 +364,6 @@ type Config struct {
 
 	// SentryDSN, when set, sends panics + errors to Sentry.
 	SentryDSN string
-
-	// GuacamoleURL, when set, is appended with target hints in the TUI to
-	// produce a clickable Guacamole launch URL.
-	GuacamoleURL string
 }
 
 // SystemStorage is where the packaged service keeps its state.

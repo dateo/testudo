@@ -1,0 +1,48 @@
+# guacd for Testudo's brokered ssh and rdp sessions
+# (docs/decisions/0046-managed-guacd.md), started and stopped by Testudo
+# while the model has an enabled managed remote gateway for this node. It
+# listens on loopback only: Testudo's console is the only client, and the
+# guacd.env Testudo writes next to its guacd.conf says where.
+[Unit]
+Description=guacd (remote sessions) for Testudo
+Documentation=file:///usr/share/doc/testudo/operations.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=testudo-guacd
+Group=testudo-guacd
+EnvironmentFile=/var/lib/testudo/guacd/guacd.env
+ExecStart=/usr/lib/testudo/guacd/sbin/guacd $GUACD_ARGS
+Restart=on-failure
+RestartSec=2s
+# 0027: its recordings (0640) stay readable by root's group (Testudo).
+UMask=0027
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+# Connections to the targets (TCP) and FreeRDP's lookups.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+ProtectSystem=strict
+ReadWritePaths=/var/lib/testudo-guacd/recordings
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=multi-user.target

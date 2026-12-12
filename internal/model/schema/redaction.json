@@ -92,12 +92,6 @@
     },
     {
       "kind": "node_settings",
-      "path": "guacamole_api_password",
-      "sensitive": "secret",
-      "audit": "redact"
-    },
-    {
-      "kind": "node_settings",
       "path": "maxmind_license_key",
       "sensitive": "secret",
       "audit": "redact"

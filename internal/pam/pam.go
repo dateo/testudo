@@ -958,6 +958,24 @@ func (m *Manager) RecordPause(ctx context.Context, grantID string, paused bool, 
 	m.event(ctx, "system", action, grantID, detail)
 }
 
+// Session actions of the access log: a console session through the
+// managed remote gateway opened, closed, or refused (a cap, a grant not in
+// force); docs/decisions/0046-managed-guacd.md.
+const (
+	ActionSessionOpen    = "session_open"
+	ActionSessionClose   = "session_close"
+	ActionSessionRefused = "session_refused"
+)
+
+// RecordSession writes a console session's open, close or refusal to the
+// access log, with the person who opened it as the actor.
+func (m *Manager) RecordSession(ctx context.Context, actor, action, grantID, detail string) {
+	m.event(ctx, actor, action, grantID, detail)
+}
+
+// Resource is a resource of the catalog, its gateway filled in.
+func (m *Manager) Resource(id string) (storage.PAMResource, bool) { return m.cat.Resource(id) }
+
 func (m *Manager) event(ctx context.Context, actor, action, grantID, detail string) {
 	ev, err := m.store.AppendAccessEvent(ctx, storage.AccessEvent{
 		TS: m.opts.Now(), Actor: actor, Action: action, GrantID: grantID, Detail: detail,

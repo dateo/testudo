@@ -1,0 +1,16 @@
+Package: testudo-guacd
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: Testudo <testudo@users.noreply.github.com>
+Section: net
+Priority: optional
+Installed-Size: @SIZE@
+Depends: adduser, @DEPENDS@
+Homepage: https://github.com/dateo/testudo
+Description: guacd built for Testudo's brokered sessions
+ Apache Guacamole's proxy daemon (guacamole-server 1.6), built from the
+ signed upstream release with the SSH and RDP protocols only, installed
+ under /usr/lib/testudo/guacd and run by Testudo as testudo-guacd on
+ loopback while the model has a managed remote gateway. Testudo's console
+ is the web side; no Guacamole web application is installed.
+ Apache-2.0: the licence and notice are in /usr/share/doc/testudo-guacd.

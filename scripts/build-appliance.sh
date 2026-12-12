@@ -44,6 +44,8 @@ version=$(dpkg-deb -f "$deb" Version 2>/dev/null || basename "$deb" | sed 's/^te
 
 sh scripts/freeradius/build.sh --target debian-13 >/dev/null
 cp "$(ls dist/freeradius/debian-13/testudo-freeradius_*~debian13_*.deb | tail -1)" "$debs/"
+sh scripts/guacd/build.sh --target debian-13 >/dev/null
+cp "$(ls dist/guacd/debian-13/testudo-guacd_*~debian13_*.deb | tail -1)" "$debs/"
 
 # An image version may not hold "+" or "~" (it ends up in file names and
 # the os-release IMAGE_VERSION).

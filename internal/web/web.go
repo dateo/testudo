@@ -66,11 +66,14 @@ type Server struct {
 	index        *staticAsset  // index.html with versioned asset URLs
 	gallery      *staticAsset  // gallery.html (the component gallery)
 	wallPage     *staticAsset  // wall.html (wall mode, ADR O6)
+	sessionPage  *staticAsset  // session.html (remote sessions, ADR 0046)
 	wallPairs    wallPairs     // codes screens show until they are paired
 	mobileReplay mobileReplays // device signatures taken (ADR 0042)
 	// testPAM stands in for the engine's access manager in tests, which
 	// cannot start the real one (it needs netops).
 	testPAM *pam.Manager
+	// testSessions stands in for the engine's console sessions in tests.
+	testSessions remoteSessions
 	// testAnomalies stands in for the engine's anomaly detector in tests.
 	testAnomalies *anomaly.Detector
 	// push sends notices to registered phones (pushsend.go).
@@ -226,6 +229,11 @@ func (s *Server) buildMux() error {
 		return fmt.Errorf("read wall.html: %w", err)
 	}
 	s.wallPage = &staticAsset{body: s.static.Version(wallBytes), ctype: "text/html; charset=utf-8"}
+	sessionBytes, err := assetsFS.ReadFile("assets/session.html")
+	if err != nil {
+		return fmt.Errorf("read session.html: %w", err)
+	}
+	s.sessionPage = &staticAsset{body: s.static.Version(sessionBytes), ctype: "text/html; charset=utf-8"}
 	sum := sha256.Sum256(s.index.body)
 	s.index.hash = hex.EncodeToString(sum[:])[:12]
 	if s.index.gz, err = gzipBytes(s.index.body); err != nil {
@@ -332,6 +340,10 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("/api/pam/breakglass", s.protect(s.handlePAMBreakGlass))
 	mux.HandleFunc("/api/pam/ssh/cert", s.protect(s.handlePAMSSHCert))
 	mux.HandleFunc("/api/pam/ssh/host-cert", s.protect(s.handlePAMSSHHostCert))
+	// Console sessions through the managed remote gateway (ADR 0046).
+	mux.HandleFunc("GET /console/session", s.protect(s.handleSessionPage))
+	mux.HandleFunc("GET /api/pam/sessions/{grant}/tunnel", s.protect(s.handleRemoteTunnel))
+	mux.HandleFunc("GET /api/pam/sessions/{grant}/recordings", s.protect(s.handleRemoteRecordings))
 
 	mux.HandleFunc("/api/snapshot", s.protect(s.handleSnapshot))
 	mux.HandleFunc("/api/live", s.protect(s.handleLive))

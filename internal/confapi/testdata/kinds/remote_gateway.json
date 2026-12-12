@@ -1,0 +1,1 @@
+{"object": {"name": "t-gw", "scope": "global", "enabled": true, "mode": "external", "url": "https://guac.example/guacamole", "api_user": "testudo", "api_credential": "@cred"}, "setup": [{"as": "cred", "kind": "credential", "object": {"name": "guac-api", "scope": "global", "type": "password"}}]}

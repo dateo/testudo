@@ -3951,16 +3951,16 @@
           "doc": "For https: how the proxy speaks to the backend: empty is plain HTTP, verify is HTTPS with its certificate checked against the backend authority (or the system's) and the backend name, skip_verify is HTTPS without the check (self-signed appliances)."
         },
         {
-          "path": "broker_ref",
-          "doc": "The broker holds the credentials; none are stored here."
-        },
-        {
           "path": "certificate",
           "doc": "For https: the certificate the proxy presents; it covers every name of the resource."
         },
         {
           "path": "follow_lookups",
           "doc": "For names whose addresses cannot be listed in advance (a wildcard such as *.svc.corp.example, a service behind a CDN): when a person with access resolves one of the names through the tunnel's resolver, the answered addresses are opened for that person's peers for the answer's time to live (1 minute to 1 hour). The resource has no target and is reached directly; addresses shared with other services are opened at the network layer too. A person who asks another resolver gets nothing opened."
+        },
+        {
+          "path": "gateway",
+          "doc": "For ssh and rdp: the remote gateway that makes the grant's session; empty takes the gateway that applies to the node. Without a gateway a grant opens the network only."
         },
         {
           "path": "host_key",
@@ -4088,6 +4088,10 @@
         {
           "path": "targets.ref",
           "doc": "The object the term names (a host, group, alias or service); empty for a literal."
+        },
+        {
+          "path": "template",
+          "doc": "For ssh and rdp with an external gateway: the ID of the Guacamole connection, holding the target's credentials, that is copied for every grant. A managed gateway has no templates: ssh logs in with the grant's certificate and rdp asks for the password."
         },
         {
           "path": "type",
@@ -4278,6 +4282,11 @@
         {
           "path": "resource",
           "doc": "The resource this policy lets people ask for."
+        },
+        {
+          "path": "sessions",
+          "doc": "How many console sessions one grant may have open at once through the managed remote gateway; empty is one.",
+          "unit": "none"
         },
         {
           "path": "steps",
@@ -7861,35 +7870,6 @@
           "unit": "percent"
         },
         {
-          "path": "guacamole_api_user",
-          "doc": "The Guacamole account brokered sessions are made with."
-        },
-        {
-          "path": "guacamole_conn_id",
-          "doc": "The Guacamole connection used when a resource names none."
-        },
-        {
-          "path": "guacamole_credential",
-          "doc": "The credential with the Guacamole account's password."
-        },
-        {
-          "path": "guacamole_recording_path",
-          "doc": "Where Guacamole keeps session recordings."
-        },
-        {
-          "path": "guacamole_template",
-          "doc": "The URL a brokered session opens, with placeholders for the connection."
-        },
-        {
-          "path": "guacamole_typescript_path",
-          "doc": "Where Guacamole keeps the typescripts of SSH sessions."
-        },
-        {
-          "path": "guacamole_url",
-          "doc": "The Guacamole server's address; empty turns brokered sessions off.",
-          "format": "url"
-        },
-        {
           "path": "incident_cooldown",
           "doc": "For example 5m."
         },
@@ -10709,6 +10689,146 @@
         {
           "path": "to_zones",
           "doc": "Empty is any zone; This firewall for traffic addressed to the firewall."
+        }
+      ]
+    },
+    {
+      "kind": "remote_gateway",
+      "label": "Remote gateway",
+      "doc": "RemoteGateway is how brokered ssh and rdp sessions of access grants are made: managed runs guacd on every node it applies to and the console shows the session; external drives a Guacamole of its own over its REST API. The narrowest gateway that applies to a node is the node's.",
+      "risk": "high",
+      "propose": true,
+      "fields": [
+        {
+          "path": "api_credential",
+          "doc": "For external: the credential (type password) with the API user's password."
+        },
+        {
+          "path": "api_user",
+          "doc": "For external: the Guacamole account the per-grant connections are made with; it needs the right to make connections."
+        },
+        {
+          "path": "enabled",
+          "doc": "A disabled gateway makes no sessions: grants open the network only."
+        },
+        {
+          "path": "idle_timeout",
+          "doc": "For managed: a session without input for this long is closed; empty is 15 minutes."
+        },
+        {
+          "path": "listen",
+          "doc": "For managed: where guacd listens, a loopback address and port; empty is 127.0.0.1:4822. guacd is never reachable from a zone: only the console talks to it.",
+          "format": "host-port"
+        },
+        {
+          "path": "max_sessions",
+          "doc": "For managed: how many sessions a node runs at once; empty is 32.",
+          "unit": "none"
+        },
+        {
+          "path": "max_sessions_per_user",
+          "doc": "For managed: how many sessions one user has open at once over all their grants; empty is 4.",
+          "unit": "none"
+        },
+        {
+          "path": "meta.created_at",
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.created_by",
+          "doc": "The person or process that created the object; set by the server."
+        },
+        {
+          "path": "meta.description",
+          "doc": "Free text for people: what the object is for. Empty says nothing."
+        },
+        {
+          "path": "meta.id",
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.labels",
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them."
+        },
+        {
+          "path": "meta.made_with",
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made."
+        },
+        {
+          "path": "meta.made_with.id",
+          "doc": "The identifier of the object named.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.made_with.kind",
+          "doc": "The kind of the object named, such as nat_rule."
+        },
+        {
+          "path": "meta.name",
+          "doc": "Unique per type; letters digits dot dash underscore."
+        },
+        {
+          "path": "meta.overrides",
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere."
+        },
+        {
+          "path": "meta.overrides.scope",
+          "doc": "The site or node where the values apply."
+        },
+        {
+          "path": "meta.overrides.values",
+          "doc": "The fields replaced there and their values, by JSON name."
+        },
+        {
+          "path": "meta.scope",
+          "doc": "Global or one site or one node."
+        },
+        {
+          "path": "meta.updated_at",
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.updated_by",
+          "doc": "The person or process that last changed the object; set by the server."
+        },
+        {
+          "path": "meta.version",
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none"
+        },
+        {
+          "path": "mode",
+          "doc": "managed runs guacd on every node the gateway applies to, listening on loopback only, and the console opens the sessions; external makes a connection per grant in a Guacamole of your own, which holds the targets' passwords."
+        },
+        {
+          "path": "recording",
+          "doc": "For managed: guacd records every session (the screen as the user saw it) under the grant's ID in <storage>/recordings; the grant's page plays it back."
+        },
+        {
+          "path": "retention_days",
+          "doc": "For managed with recording: recordings older than this are deleted.",
+          "unit": "days"
+        },
+        {
+          "path": "retention_mb",
+          "doc": "For managed with recording: when the recordings take more than this, the oldest are deleted; empty has no cap but the days.",
+          "unit": "MB"
+        },
+        {
+          "path": "trust",
+          "doc": "For external: the authority that issued the Guacamole's certificate, when it is a private one; empty takes the system's authorities."
+        },
+        {
+          "path": "typescript",
+          "doc": "For managed: the text of ssh sessions (a typescript) is kept next to the recording, with the same retention."
+        },
+        {
+          "path": "url",
+          "doc": "For external: the Guacamole's address, such as https://guac.corp.example/guacamole; https unless it is on loopback.",
+          "format": "url"
         }
       ]
     },

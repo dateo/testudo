@@ -265,6 +265,7 @@
     "radius_accounting": "identity",
     "radius_client": "nac",
     "radius_server": "identity",
+    "remote_gateway": "access",
     "role": "identity",
     "rollout_policy": "cluster",
     "route": "routes",

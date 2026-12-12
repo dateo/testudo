@@ -15,7 +15,6 @@ import (
 	"github.com/dateo/testudo/internal/discovery"
 	"github.com/dateo/testudo/internal/engine"
 	"github.com/dateo/testudo/internal/flows"
-	"github.com/dateo/testudo/internal/integrations/guacamole"
 	sentryx "github.com/dateo/testudo/internal/integrations/sentry"
 	"github.com/dateo/testudo/internal/metrics"
 	"github.com/dateo/testudo/internal/netops"
@@ -1337,15 +1336,6 @@ func (t *settingsTab) rows() []thresholdRow {
 				// Re-init Sentry. Empty DSN deactivates; non-empty rotates the client.
 				_ = sentryx.Init(v, "testudo")
 			}},
-		{label: "Guacamole URL", isString: true, stringValue: th.GuacamoleURL,
-			stringHint:  "base URL, e.g. https://guac.example.com",
-			applyString: func(t *config.Thresholds, v string) { t.GuacamoleURL = v }},
-		{label: "Guacamole conn ID", isString: true, stringValue: th.GuacamoleConnID,
-			stringHint:  "Guacamole connection identifier",
-			applyString: func(t *config.Thresholds, v string) { t.GuacamoleConnID = v }},
-		{label: "Connect URL template", isString: true, stringValue: th.GuacamoleTemplate,
-			stringHint:  "uses {host}/{proto}/{port}; blank = native ssh:// rdp:// vnc:// URI handlers",
-			applyString: func(t *config.Thresholds, v string) { t.GuacamoleTemplate = v }},
 		// --- IPFIX flow export ------------------------------------------
 		{label: "IPFIX flow export", value: bool01(th.IPFIXEnabled), unit: "", isBool: true,
 			apply: func(t *config.Thresholds, v float64) { t.IPFIXEnabled = v != 0 }},
@@ -1593,8 +1583,6 @@ func (t *devicesTab) HelpHints() []KeyHint {
 		{Key: "s", Desc: "scan selected device (SSH / RDP / VNC / Telnet / HTTP / HTTPS)"},
 		{Key: "N", Desc: "nmap-scan an IP or CIDR and add discovered devices"},
 		{Key: "c", Desc: "show connect URLs for the selected device"},
-		{Key: "g", Desc: "Guacamole SSH launch (legacy quick-key)"},
-		{Key: "G", Desc: "Guacamole RDP launch (legacy quick-key)"},
 	}
 }
 func (t *devicesTab) Update(msg tea.Msg) tea.Cmd {
@@ -1643,10 +1631,6 @@ func (t *devicesTab) Update(msg tea.Msg) tea.Cmd {
 			return t.openNmapScanModal()
 		case "c":
 			return t.openConnectModal()
-		case "g":
-			return t.openGuacamoleLaunch("ssh")
-		case "G":
-			return t.openGuacamoleLaunch("rdp")
 		}
 	}
 	return nil
@@ -1748,16 +1732,13 @@ func validateScanTargetField(v string) error {
 }
 
 // openConnectModal lists every connection option detected on the selected
-// device and shows the resolved URL for each. The URL honours the
-// configured Connect Template (Guacamole-style {host}/{proto}/{port}) and
-// falls back to native ssh:// / rdp:// / vnc:// schemes when no template
-// is set.
+// device and shows the resolved URL for each: the native ssh:// rdp://
+// vnc:// schemes. Brokered sessions are access grants' (ADR 0046).
 func (t *devicesTab) openConnectModal() tea.Cmd {
 	if t.cursor < 0 || t.cursor >= len(t.devices) {
 		return nil
 	}
 	d := t.devices[t.cursor]
-	th := t.eng.Settings().Snapshot()
 	protos := discovery.ProtocolsForPorts(d.OpenPorts)
 	if len(protos) == 0 {
 		return statusCmd("no connectable ports known - press 's' to scan " + d.IP)
@@ -1765,7 +1746,7 @@ func (t *devicesTab) openConnectModal() tea.Cmd {
 	fields := make([]FormField, 0, len(protos))
 	for _, p := range protos {
 		port := preferredPort(p, d.OpenPorts)
-		url := buildTUIConnectURL(th.GuacamoleTemplate, d.IP, string(p), port)
+		url := buildTUIConnectURL(d.IP, string(p), port)
 		fields = append(fields, FormField{
 			Label: strings.ToUpper(string(p)),
 			Value: url,
@@ -1802,13 +1783,7 @@ func preferredPort(proto discovery.ConnectionProto, open []uint16) string {
 
 // buildTUIConnectURL mirrors the logic in internal/web/connect.go so the
 // TUI shows the exact same URL the web "Connect" button would launch.
-func buildTUIConnectURL(template, host, proto, port string) string {
-	if t := strings.TrimSpace(template); t != "" {
-		out := strings.ReplaceAll(t, "{host}", host)
-		out = strings.ReplaceAll(out, "{proto}", proto)
-		out = strings.ReplaceAll(out, "{port}", port)
-		return out
-	}
+func buildTUIConnectURL(host, proto, port string) string {
 	defaults := map[string]string{
 		"http":   "80",
 		"https":  "443",
@@ -1835,34 +1810,6 @@ func buildTUIConnectURL(template, host, proto, port string) string {
 	return ""
 }
 
-// openGuacamoleLaunch builds a deep-link URL into the operator's Guacamole
-// instance for the selected device and surfaces it via a modal so the
-// operator can copy/click it. Configuration lives in the Settings tab.
-func (t *devicesTab) openGuacamoleLaunch(proto string) tea.Cmd {
-	if t.cursor < 0 || t.cursor >= len(t.devices) {
-		return nil
-	}
-	d := t.devices[t.cursor]
-	th := t.eng.Settings().Snapshot()
-	if th.GuacamoleURL == "" {
-		return func() tea.Msg {
-			return statusMessageMsg("Guacamole URL not configured - set it in Settings")
-		}
-	}
-	spec := guacamole.LaunchSpec{Protocol: proto, Host: d.IP}
-	url, err := guacamole.BuildURL(th.GuacamoleURL, th.GuacamoleConnID, spec)
-	if err != nil {
-		return func() tea.Msg { return statusMessageMsg("guacamole: " + err.Error()) }
-	}
-	modal := NewFormModal(fmt.Sprintf("Guacamole %s launch - %s", strings.ToUpper(proto), d.IP),
-		[]FormField{
-			{Label: "url", Value: url, Hint: "open in browser (read-only); Esc to close"},
-		},
-		nil,
-	)
-	return t.app.SetModal(modal)
-}
-
 func (t *devicesTab) View(w, h int) string {
 	if t.showNeigh {
 		return t.renderNeighView(w, h)
@@ -1877,7 +1824,7 @@ func (t *devicesTab) View(w, h int) string {
 		}
 	}
 	rows := []string{headerStyle.Render(fmt.Sprintf(
-		"Devices - %d on local network · n=neighbours · s=scan · c=connect · g/G=guac legacy",
+		"Devices - %d on local network · n=neighbours · s=scan · c=connect",
 		len(t.devices)))}
 	if len(conflicts) > 0 {
 		rows = append(rows, errStyle.Render(fmt.Sprintf("  ⚠ %d duplicate-IP conflict(s) on the LAN - press 'n' for the neighbour table", len(conflicts))))

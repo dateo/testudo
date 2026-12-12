@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -216,6 +218,20 @@ var daemonSpecs = map[string]daemonSpec{
 	// A Wi-Fi access point, one per radio (docs/decisions/0037). The
 	// configuration holds the passphrase and is never on the command line.
 	// hostapd reads it only at a start: a change restarts it.
+	// guacd for the console's remote sessions (docs/decisions/0046):
+	// Testudo's own build, as testudo-guacd, on the loopback address and
+	// port the listen option names. It reads guacd.conf only at a start.
+	"guacd": {paths: []string{"/usr/lib/testudo/guacd/sbin/guacd", "/usr/sbin/guacd", "/usr/local/sbin/guacd"}, conf: "guacd.conf",
+		unit: "testudo-guacd", unitEnv: "guacd.env", optionOK: guacdListen,
+		args: func(r DaemonRequest) []string {
+			args := []string{"-f", "-L", "info"}
+			for _, o := range r.Options {
+				if host, port, ok := guacdHostPort(o); ok {
+					args = append(args, "-b", host, "-l", port)
+				}
+			}
+			return args
+		}},
 	"hostapd": {paths: []string{"/usr/sbin/hostapd", "/sbin/hostapd"}, perIface: true, ifaceConf: ".hostapd.conf", unit: "testudo-hostapd@",
 		args: func(r DaemonRequest) []string { return []string{r.ConfigFile} }},
 }
@@ -602,4 +618,27 @@ func suricataQueue(o string) bool {
 	}
 	n, err := strconv.Atoi(q)
 	return err == nil && n >= 0 && n <= 65535 && strconv.Itoa(n) == q
+}
+
+// guacdListen accepts "listen:<loopback address>:<port>".
+func guacdListen(o string) bool {
+	_, _, ok := guacdHostPort(o)
+	return ok
+}
+
+func guacdHostPort(o string) (host, port string, ok bool) {
+	hp, found := strings.CutPrefix(o, "listen:")
+	if !found {
+		return "", "", false
+	}
+	host, port, err := net.SplitHostPort(hp)
+	if err != nil {
+		return "", "", false
+	}
+	a, err := netip.ParseAddr(host)
+	n, perr := strconv.Atoi(port)
+	if err != nil || !a.IsLoopback() || perr != nil || n < 1 || n > 65535 || strconv.Itoa(n) != port {
+		return "", "", false
+	}
+	return a.String(), port, true
 }

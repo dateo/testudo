@@ -13,7 +13,6 @@ import (
 	"github.com/dateo/testudo/internal/confapply"
 	"github.com/dateo/testudo/internal/confstore"
 	"github.com/dateo/testudo/internal/dirauth"
-	"github.com/dateo/testudo/internal/integrations/guacamole"
 	"github.com/dateo/testudo/internal/intel"
 	"github.com/dateo/testudo/internal/mailer"
 	"github.com/dateo/testudo/internal/model"
@@ -151,11 +150,10 @@ func (e *Engine) TestCredential(ctx context.Context, credID string, user model.E
 	if err != nil {
 		return err
 	}
-	field := ""
 	for _, m := range model.MovedSecretsOf(user.Kind()) {
 		if r := m.Ref(user); r != nil && r.ID == credID {
 			if p := m.Inline(user); p != nil {
-				*p, field = value, m.Credential
+				*p = value
 			}
 		}
 	}
@@ -182,13 +180,16 @@ func (e *Engine) TestCredential(ctx context.Context, credID string, user model.E
 			return errors.New("the portal names no mail server and user to log in with")
 		}
 		return mailer.Check(u.SMTPServer, u.SMTPUser, u.SMTPPassword)
-	case *model.NodeSettings:
-		if field == "guacamole_credential" {
-			if u.GuacamoleURL == "" || u.GuacamoleAPIUser == "" {
-				return errors.New("the settings name no Guacamole URL and API user to log in with")
-			}
-			return (&guacamole.Client{BaseURL: u.GuacamoleURL, Username: u.GuacamoleAPIUser, Password: value}).CheckLogin(ctx)
+	case *model.RemoteGateway:
+		if u.Managed() || u.URL == "" || u.APIUser == "" {
+			return errors.New("the gateway names no Guacamole address and API user to log in with")
 		}
+		c, err := e.guacClient(u, value)
+		if err != nil {
+			return err
+		}
+		return c.CheckLogin(ctx)
+	case *model.NodeSettings:
 		return errors.New("cannot be tried from here: the key is used at its next update or report, and a failure shows in Alerts")
 	case *model.BGPNeighbor:
 		return errors.New("cannot be tried from here: the peer checks the password when the session comes up; see the session state under Routing")
