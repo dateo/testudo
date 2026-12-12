@@ -2527,6 +2527,32 @@
       "risk": "low"
     },
     {
+      "resource": "system.update_policy",
+      "kind": "update_policy",
+      "label": "Update policy",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "high"
+    },
+    {
       "resource": "vpn.ipsec_tunnel",
       "kind": "ipsec_tunnel",
       "label": "IPsec tunnel",

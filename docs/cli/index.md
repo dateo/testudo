@@ -16,6 +16,7 @@
 * [testudo replay](replay.md) - The command line, testudo replay: open a past session in the replay TUI.
 * [testudo routes](routes.md) - The command line, testudo routes: show kernel routing table.
 * [testudo sessions](sessions.md) - The command line, testudo sessions: interactive session browser.
+* [testudo update](update.md) - The command line, testudo update: this node's updates (signed releases, a backup first).
 * [testudo user](user.md) - The command line, testudo user: local users of the model (roles: read-only, approver, operator, admin).
 * [testudo version](version.md) - The command line, testudo version: print version.
 * [testudo web](web.md) - The command line, testudo web: start the HTTP UI (no TUI) - see flags with `web --help`.

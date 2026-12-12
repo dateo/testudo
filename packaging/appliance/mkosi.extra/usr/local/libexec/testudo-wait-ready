@@ -1,0 +1,23 @@
+#!/bin/sh
+# Waits up to $1 seconds for Testudo's /readyz (testudo-ready.service),
+# asked over the control socket: no port, no certificate.
+set -u
+limit=${1:-600}
+sock=/var/lib/testudo/control.sock
+start=$(date +%s)
+while :; do
+	if [ -S "$sock" ] && curl -fs --max-time 5 --unix-socket "$sock" http://testudo/readyz >/dev/null 2>&1; then
+		echo "testudo is ready"
+		exit 0
+	fi
+	# A Testudo that gave up (its restarts ran out) will not get ready.
+	if [ "$(systemctl show -P ActiveState testudo.service)" = failed ]; then
+		echo "testudo.service failed; this boot is not good" >&2
+		exit 1
+	fi
+	if [ $(( $(date +%s) - start )) -ge "$limit" ]; then
+		echo "testudo was not ready within ${limit}s; this boot is not good" >&2
+		exit 1
+	fi
+	sleep 5
+done

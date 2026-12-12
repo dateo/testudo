@@ -41,6 +41,7 @@ import (
 	"github.com/dateo/testudo/internal/quality"
 	"github.com/dateo/testudo/internal/sshca"
 	"github.com/dateo/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/update"
 	"github.com/dateo/testudo/internal/wireguard"
 )
 
@@ -91,6 +92,8 @@ type Engine struct {
 	conf confCore
 	// cluster is this node's place in a cluster, if it has one.
 	cluster clusterCore
+	// updates is the node's update manager (nil without kernel writes).
+	updates *update.Manager
 	// fabric is this node's part in the network between the sites.
 	fabric fabricCore
 	// attrIndex places flows in the appliance's terms (internal/flowattr).
@@ -353,6 +356,7 @@ func (e *Engine) Start(parent context.Context) error {
 	e.startConfig(ctx)
 	e.startLogs(ctx)
 	go e.clusterLoop(ctx)
+	e.startUpdates(ctx)
 	go e.anomalyLoop(ctx)
 	go e.temporaryRuleLoop(ctx)
 	go e.fabricLoop(ctx)

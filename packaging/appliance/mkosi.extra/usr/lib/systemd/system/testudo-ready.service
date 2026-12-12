@@ -1,0 +1,19 @@
+# A version is good once Testudo is ready (docs/decisions/0047-appliance-updates.md):
+# /readyz answers after the configuration is applied again. Until then
+# boot-complete.target waits, and systemd-bless-boot does not mark the
+# boot as good. A version that is not ready within ten minutes reboots;
+# after its third try systemd-boot boots the other slot.
+[Unit]
+Description=Testudo is ready (blesses this boot)
+Wants=testudo.service
+After=testudo.service
+Before=boot-complete.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/libexec/testudo-wait-ready 600
+FailureAction=reboot
+
+[Install]
+RequiredBy=boot-complete.target

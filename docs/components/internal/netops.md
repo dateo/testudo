@@ -4,12 +4,12 @@ title: "internal/netops"
 description: "Package netops wraps Linux netlink operations (interfaces, routes, firewall, NAT) behind a uniform read/write API."
 tags: [components, go, internal]
 status: stable
-timestamp: "2026-12-12T14:53:40Z"
+timestamp: "2026-12-12T17:36:45Z"
 resource: "testudo:go/internal/netops"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/netops/"
-generated: { by: process:docgen, at: 2026-12-12T14:53:40Z }
+generated: { by: process:docgen, at: 2026-12-12T17:36:45Z }
 ---
 
 # internal/netops
@@ -21,7 +21,7 @@ Package netops wraps Linux netlink operations (interfaces, routes, firewall, NAT
 | | |
 | --- | --- |
 | Package | `github.com/dateo/testudo/internal/netops` |
-| Files | 31 |
+| Files | 32 |
 
 ## Uses
 

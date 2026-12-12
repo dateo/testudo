@@ -95,7 +95,13 @@ var routeNeeds = map[string]routeNeed{
 	"GET /api/v1/overviews":           session,
 	"GET /api/v1/overviews/{area}":    {overview: true},
 	"POST /api/v1/wall-displays/pair": {action: "create", areas: []string{"system"}},
-	"GET /api/v1/summary":             session,
+	// Updates of this member (ADR 0047): system:read shows, system:write acts.
+	"GET /api/v1/system/updates":           {action: "view", areas: []string{"system"}},
+	"POST /api/v1/system/updates/check":    {action: "update", areas: []string{"system"}},
+	"POST /api/v1/system/updates/install":  {action: "update", areas: []string{"system"}},
+	"POST /api/v1/system/updates/reboot":   {action: "update", areas: []string{"system"}},
+	"POST /api/v1/system/updates/rollback": {action: "update", areas: []string{"system"}},
+	"GET /api/v1/summary":                  session,
 	// The Testudo app (ADR 0042). Pairing and the caller's phones are the
 	// caller's own; a request is checked against the access policies, a
 	// revoke by the access manager (own grants, or an approver's).

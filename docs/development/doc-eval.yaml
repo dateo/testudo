@@ -848,3 +848,15 @@ questions:
     question: "Where does the appliance keep the recordings of console sessions, and why not under Testudo's storage?"
     answer: "In /var/lib/testudo-guacd/recordings, named <grant>-<session>: guacd runs as testudo-guacd and cannot enter Testudo's root-only state directory."
     concepts: [technologies/daemons/guacamole, decisions/0046-managed-guacd]
+  - id: q225
+    question: "An appliance update does not come up. What brings the box back, and what happens to configuration changes made on the new version?"
+    answer: "systemd-boot tries the new version three times and boots the old slot when testudo-ready.service never blessed a boot; the old version restores the backup taken before the update if the new one left a model it cannot read, so changes made on the new version are lost."
+    concepts: [decisions/0047-appliance-updates, operations/runbooks/update-did-not-come-up]
+  - id: q226
+    question: "In a cluster with an HA pair, in which order do members install an update by themselves?"
+    answer: "One at a time: the standby of the pair before its preferred node, the others by ID, the leader last; a member waits until every member before it runs the release and all are in the group and healthy."
+    concepts: [decisions/0047-appliance-updates, operations/upgrades]
+  - id: q227
+    question: "An appliance update stopped with \"the new slot is not there\". How does Testudo write a release into the other slot, and where do I look?"
+    answer: "A transient unit runs systemd-sysupdate on the checked release in <storage>/updates/<version>; it unpacks the xz root image into the slot and relabels it testudo_<version>, then Testudo waits for udev's /dev/disk/by-partlabel link before carrying over the box's identity. journalctl -u testudo-update-image shows the install, lsblk -o NAME,PARTLABEL the slots."
+    concepts: [technologies/daemons/systemd-sysupdate, decisions/0047-appliance-updates]

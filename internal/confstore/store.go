@@ -98,8 +98,8 @@ func OpenWait(dir string, wait time.Duration) (*Store, error) {
 		}
 		if err == nil && r.Schema > model.SchemaVersion {
 			f.Close()
-			return nil, fmt.Errorf("confstore: record %d was written by a newer version (schema %d, this build knows %d)",
-				r.Index, r.Schema, model.SchemaVersion)
+			return nil, fmt.Errorf("confstore: record %d was %w (schema %d, this build knows %d)",
+				r.Index, ErrNewerSchema, r.Schema, model.SchemaVersion)
 		}
 		if err != nil || r.Index != st.index+1 {
 			// A torn final line after a crash is expected and dropped;
@@ -500,3 +500,8 @@ func IsRejection(err error) bool {
 	return errors.As(err, &v) || errors.As(err, &c) || errors.As(err, &r) || errors.As(err, &i) ||
 		errors.Is(err, ErrIfMatchNeeded) || errors.Is(err, ErrNotFound)
 }
+
+// ErrNewerSchema is a configuration a newer Testudo wrote: this build
+// does not read it (after an update the box went back from, it restores
+// the backup taken before, internal/update.Recover).
+var ErrNewerSchema = errors.New("written by a newer version")

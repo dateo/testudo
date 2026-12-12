@@ -71,6 +71,7 @@ var consumers = map[model.Kind][]string{
 	model.KindPolicySet:          {"policy sets (the rules made from them)"},
 	model.KindPolicySetInstance:  {"policy sets (the rules made from them)"},
 	model.KindDeviceCertificate:  {"network access (the handshake check)", "device onboarding"},
+	model.KindUpdatePolicy:       {"updates"},
 }
 
 // storedOnly are kinds nothing acts on yet, with the reason. Empty today;

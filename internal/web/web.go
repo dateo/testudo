@@ -363,6 +363,12 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("GET /console/wall/state", s.handleWallState)
 	mux.HandleFunc("GET /console/wall/pair", s.handleWallPair)
 	mux.HandleFunc("POST /api/v1/wall-displays/pair", s.protect(s.handleWallPairAPI))
+	// System › Updates: this member's own (ADR 0047).
+	mux.HandleFunc("GET /api/v1/system/updates", s.protect(s.handleUpdates))
+	mux.HandleFunc("POST /api/v1/system/updates/check", s.protect(s.handleUpdateCheck))
+	mux.HandleFunc("POST /api/v1/system/updates/install", s.protect(s.handleUpdateInstall))
+	mux.HandleFunc("POST /api/v1/system/updates/reboot", s.protect(s.handleUpdateReboot))
+	mux.HandleFunc("POST /api/v1/system/updates/rollback", s.protect(s.handleUpdateRollback))
 	// The Testudo app (ADR 0042): pairing, device tokens, the caller and
 	// their privileged access.
 	mux.HandleFunc("POST /api/v1/me/devices/pair", s.protect(s.handleMobilePairStart))
@@ -828,7 +834,7 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 		"roles": rec.principal.Roles,
 		// The area overviews the session may open: the console skips the
 		// others instead of loading them into a refusal.
-		"overviews": s.openOverviews(rec),
+		"overviews":    s.openOverviews(rec),
 		"source":       rec.principal.Source,
 		"permissions":  rec.principal.Permissions,
 		"break_glass":  rec.principal.BreakGlass,

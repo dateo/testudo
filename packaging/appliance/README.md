@@ -54,9 +54,9 @@ Testudo stick plugged in beside it.
 
 | Partition       | Size        | Made        | Holds |
 | --------------- | ----------- | ----------- | ----- |
-| ESP             | 512 MB      | image       | systemd-boot, the kernel |
-| `root-a`        | 8 GB        | image       | the system |
-| `_empty` (slot B) | 8 GB      | first boot, where there is room | nothing yet (see Updates) |
+| ESP             | 512 MB      | image       | systemd-boot, one kernel (UKI) per version |
+| `testudo_<version>` (slot A) | 8 GB | image | the system |
+| `_empty` (slot B) | 8 GB      | first boot, where there is room | the next version (see Updates) |
 | `testudo-state` | rest of disk, 2 GB or more | first boot | `/var/lib/testudo` |
 
 `systemd-repart` (Debian's package of that name, not part of `systemd`)
@@ -91,10 +91,39 @@ an image with another password, kept as it is (a test box);
 
 ## Updates
 
-For now the system is updated in place, with `apt` and the Testudo package
-([Upgrade Testudo](../../docs/operations/upgrades.md)). Slot B is reserved
-so image-based A/B updates (`systemd-sysupdate`) can come later without
-repartitioning a box in the field.
+The box updates as a whole: Testudo, its daemons and Debian's fixes come
+as one signed image ([Upgrade Testudo](../../docs/operations/upgrades.md),
+[ADR 0047](../../docs/decisions/0047-appliance-updates.md)). `apt` is not
+used on the appliance.
+
+- **Slots.** Each root slot is labelled with its version
+  (`testudo_<version>`), and each version's kernel (a UKI,
+  `testudo-fw6d_<version>.efi` in the ESP) names its own root
+  (`root=PARTLABEL=testudo_<version>`). An update goes into the other
+  slot with `systemd-sysupdate` (`/usr/lib/testudo/sysupdate.d`); the
+  running version is never written.
+- **Back by itself.** A new version boots with three tries
+  (`…+3.efi`). `testudo-ready.service` blesses the boot only once Testudo
+  is ready (`/readyz` on the control socket); after three tries that were
+  not, systemd-boot boots the old version again.
+- **Before every update** a backup goes to `/var/lib/testudo/backups`;
+  the old version restores it when the new one left a configuration it
+  cannot read.
+- **Carried over:** root's password and `authorized_keys`, the SSH host
+  keys, the machine ID. Testudo's own state is on the state partition.
+- **Trusted keys.** `/usr/share/testudo/update-keys/*.pub`; a build puts
+  them there with `UPDATE_KEYS=<dir>`. An image without keys installs
+  nothing.
+- **Without slot B** (a 16 GB disk) the box takes the release's package
+  instead, the same way.
+- **A release** of an image: `RELEASE=1 sh scripts/build-appliance.sh`
+  writes `dist/appliance/release/<version>/` (root image, UKI, package,
+  `release.json`, `SHA256SUMS`) to be signed
+  (`testudo update sign`, `testudo update index`).
+
+An image from before this layout (root labelled `root-a`) updates by
+package; writing the image again with the installer stick gives it the
+slots.
 
 ## Port names
 

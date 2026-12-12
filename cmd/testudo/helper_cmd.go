@@ -178,6 +178,7 @@ func runHelper() error {
 		netops.SetProxyRunner(runner.RunProxy)
 		netops.SetPAMRunner(runner.RunPAM)
 		netops.SetDaemonRunner(runner.RunDaemon)
+		netops.SetUpdateRunner(runner.RunUpdate)
 		defer runner.Close()
 	}
 

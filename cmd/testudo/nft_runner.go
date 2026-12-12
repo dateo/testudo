@@ -73,6 +73,8 @@ func runNftRunner() error {
 			res = netops.RunPAM(*req.PAM)
 		case req.Daemon != nil:
 			res = netops.RunDaemon(*req.Daemon)
+		case req.Update != nil:
+			res = netops.RunUpdate(*req.Update)
 		default:
 			res = netops.NftResult{Error: "empty request"}
 		}
@@ -89,6 +91,7 @@ type runnerRequest struct {
 	Proxy  *netops.ProxyRequest  `json:"proxy,omitempty"`
 	PAM    *netops.PAMRequest    `json:"pam,omitempty"`
 	Daemon *netops.DaemonRequest `json:"daemon,omitempty"`
+	Update *netops.UpdateRequest `json:"update,omitempty"`
 }
 
 func readLine(r *bufio.Reader) ([]byte, error) {
@@ -158,6 +161,11 @@ func (p *nftRunnerProc) RunPAM(req netops.PAMRequest) netops.NftResult {
 // RunDaemon sends one request for the daemon supervisor.
 func (p *nftRunnerProc) RunDaemon(req netops.DaemonRequest) netops.NftResult {
 	return p.send(runnerRequest{Daemon: &req})
+}
+
+// RunUpdate sends one appliance update action.
+func (p *nftRunnerProc) RunUpdate(req netops.UpdateRequest) netops.NftResult {
+	return p.send(runnerRequest{Update: &req})
 }
 
 // send serialises requests: one at a time over the pipe.

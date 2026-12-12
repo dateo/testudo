@@ -1,0 +1,24 @@
+# The release's unified kernel image (kernel, initrd and a command line
+# naming its own root, root=PARTLABEL=testudo_<v>) into the ESP, with three
+# tries: systemd-boot boots it at most three times unless
+# testudo-ready.service blesses it (boot-complete.target).
+[Transfer]
+ProtectVersion=%A
+
+[Source]
+Type=regular-file
+Path=/
+PathRelativeTo=explicit
+MatchPattern=testudo-fw6d_@v.efi
+
+[Target]
+Type=regular-file
+Path=/EFI/Linux
+PathRelativeTo=boot
+MatchPattern=testudo-fw6d_@v+@l-@d.efi \
+             testudo-fw6d_@v+@l.efi \
+             testudo-fw6d_@v.efi
+Mode=0444
+TriesLeft=3
+TriesDone=0
+InstancesMax=2

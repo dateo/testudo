@@ -7,4 +7,5 @@
 * [Lost quorum](quorum-lost.md) - Most voters of the cluster are destroyed or gone for good: recover the surviving node as a cluster of one and join the others again.
 * [A service's configuration check is refused](service-check-refused.md) - Kea, Unbound, chrony or charon refuse a rendered configuration: usually an AppArmor profile that was not reloaded.
 * [A site cut off from the cluster](site-cut-off.md) - A site that loses the cluster keeps running read-only; an urgent local change is an emergency override.
+* [An update did not come up](update-did-not-come-up.md) - update.rolled_back or update.failed: the appliance went back to the old version by itself, or an install stopped; what Testudo did, what was restored, and how to find out why.
 * [A WireGuard peer has no handshake](wireguard-no-handshake.md) - A remote access or site-to-site WireGuard peer shows WARN, ERROR or CRITICAL for its handshake: reachability, keys and allowed IPs, then the rules.

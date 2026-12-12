@@ -23,6 +23,7 @@
 * [SNMP: Net-SNMP and gosnmp](snmp.md) - The SNMP agent other monitoring polls Testudo with, and the SNMP client Testudo polls switches and network devices with.
 * [strongSwan](strongswan.md) - IPsec: charon and swanctl run the site-to-site and remote-access tunnels, configured over the VICI interface.
 * [Suricata](suricata.md) - The intrusion prevention system: rules and threat lists rendered from the model, its EVE log read back as alerts and application protocols.
+* [systemd-sysupdate and udev (udevadm)](systemd-sysupdate.md) - Write a checked release into the other root slot and its kernel into the ESP; udevadm waits for the slot's new name.
 * [tcpdump](tcpdump.md) - Packet captures on demand: the helper runs tcpdump for selective captures, with the file limited and rotated.
 * [Traefik](traefik.md) - The reverse proxy of load balancing and published services: its file provider configured from the model, its access log read back.
 * [Unbound](unbound.md) - The DNS resolver: local zones from hosts and leases, DNS filtering through a response policy zone, and dnstap for the names flows are joined with.
