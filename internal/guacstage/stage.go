@@ -27,11 +27,17 @@ const (
 	ConfFile = "guacd.conf"
 )
 
+// ConfDir holds guacd.conf, which guacd reads at its start, and the
+// unit's guacd.env, which systemd reads: root's, in guacd's group, so
+// that guacd reads its configuration but cannot change it or its own
+// listen address (packaging/guacd/postinst). Testudo's state (root
+// only) is closed to guacd: a guacd.conf there stops it.
+const ConfDir = "/var/lib/testudo-guacd"
+
 // Recordings is where guacd keeps recordings and typescripts, flat, named
-// after the grant: its own directory, as Testudo's state (root only) is
-// closed to it; root's group, setgid, so that Testudo reads and prunes
-// them (packaging/guacd/postinst).
-const Recordings = "/var/lib/testudo-guacd/recordings"
+// after the grant: its own directory; root's group, setgid, so that
+// Testudo reads and prunes them (packaging/guacd/postinst).
+const Recordings = ConfDir + "/recordings"
 
 // Runner is the privileged side. *netops.Writer implements it.
 type Runner interface {
@@ -43,7 +49,7 @@ type Runner interface {
 type Stage struct {
 	Runner Runner
 	Locate func(*confstore.State) (siteID, nodeID string)
-	// Dir holds guacd.conf and the unit's guacd.env: <storage>/guacd.
+	// Dir holds guacd.conf and the unit's guacd.env: ConfDir.
 	// RunDir holds its pid file where it runs as a child.
 	Dir, RunDir string
 	// Dial checks guacd answers; nil dials TCP.
@@ -173,7 +179,13 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 	}
 	mode := netops.DaemonEnsure
 	if old, err := os.ReadFile(path); err != nil || string(old) != res.Conf {
-		if err := os.WriteFile(path+".tmp", []byte(res.Conf), 0o600); err != nil {
+		// guacd reads it through the directory's group; it holds no
+		// secret (an address and a log level). Chmod, as Testudo's umask
+		// (0077 under its unit) would leave it root's alone.
+		if err := os.WriteFile(path+".tmp", []byte(res.Conf), 0o644); err != nil {
+			return err
+		}
+		if err := os.Chmod(path+".tmp", 0o644); err != nil {
 			return err
 		}
 		if err := os.Rename(path+".tmp", path); err != nil {

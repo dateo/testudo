@@ -1,6 +1,9 @@
 #!/bin/sh
 set -e
-# guacd runs as its own unprivileged user. Its recordings and typescripts
+# guacd runs as its own unprivileged user. /var/lib/testudo-guacd is
+# root's, in guacd's group: Testudo writes guacd.conf (guacd reads it) and
+# the unit's guacd.env there, and guacd cannot change either. Its
+# recordings and typescripts
 # are under /var/lib/testudo-guacd/recordings: its own and root's group's,
 # setgid, so that Testudo (root without capabilities) plays them back and
 # deletes the old ones through the group; guacd writes them 0640.
@@ -9,7 +12,7 @@ if [ "$1" = configure ]; then
 		adduser --system --group --no-create-home --home /var/lib/testudo-guacd \
 			--shell /usr/sbin/nologin testudo-guacd >/dev/null
 	fi
-	install -d -m 0750 -o testudo-guacd -g root /var/lib/testudo-guacd
+	install -d -m 0750 -o root -g testudo-guacd /var/lib/testudo-guacd
 	install -d -m 2770 -o testudo-guacd -g root /var/lib/testudo-guacd/recordings
 	if [ -d /run/systemd/system ]; then
 		systemctl daemon-reload >/dev/null || true

@@ -107,7 +107,10 @@ echo "== remote sessions"
 # Testudo while the model has an enabled managed remote gateway, on
 # loopback only; stopped without one.
 check "guacd is installed (testudo-guacd)" test -x /usr/lib/testudo/guacd/sbin/guacd
-rec=/var/lib/testudo-guacd/recordings
+conf=/var/lib/testudo-guacd
+[ "$(stat -c '%U:%G %a' "$conf" 2>/dev/null)" = "root:testudo-guacd 750" ] && ok "$conf is root's, guacd's group (guacd reads its configuration, cannot change it)" ||
+	bad "$conf is $(stat -c '%U:%G %a' "$conf" 2>/dev/null || echo missing), not root:testudo-guacd 750"
+rec=$conf/recordings
 [ "$(stat -c '%U:%G %a' "$rec" 2>/dev/null)" = "testudo-guacd:root 2770" ] && ok "$rec is guacd's, root's group, setgid" ||
 	bad "$rec is $(stat -c '%U:%G %a' "$rec" 2>/dev/null || echo missing), not testudo-guacd:root 2770"
 managed=no
