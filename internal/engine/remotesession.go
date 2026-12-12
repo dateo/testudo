@@ -171,15 +171,24 @@ func (e *Engine) policyOf(id string) *model.AccessPolicy {
 	return nil
 }
 
-// sessionKey makes a key pair for one session and has the SSH CA sign it
-// for the login until the grant ends. Without a source-address: guacd
-// connects from this node, not from the person's peers. The private key
-// goes to guacd over loopback and is kept nowhere.
+// sessionKey has the SSH CA certify a key made for one session, audited.
 func (e *Engine) sessionKey(ctx context.Context, user, grantID, resource, login string, ends time.Time) (key, cert string, err error) {
 	ca, err := e.SSHCA()
 	if err != nil {
 		return "", "", err
 	}
+	key, cert, err = SessionCredentials(ca, user, grantID, resource, login, ends)
+	e.auditOp(ctx, user, "pam_ssh_cert", fmt.Sprintf(`{"grant":%q,"resource":%q,"principal":%q,"for":"gateway session"}`, grantID, resource, login), err)
+	return key, cert, err
+}
+
+// SessionCredentials makes a key pair for one session and has the CA
+// certify it for the login until the grant ends: the private key in
+// OpenSSH form and the certificate, as guacd takes them (private-key,
+// public-key). Without a source-address: guacd connects from this node,
+// not from the person's peers. The private key goes to guacd over
+// loopback and is kept nowhere.
+func SessionCredentials(ca *sshca.CA, user, grantID, resource, login string, ends time.Time) (key, cert string, err error) {
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		return "", "", err
@@ -193,7 +202,6 @@ func (e *Engine) sessionKey(ctx context.Context, user, grantID, resource, login 
 		Principals: []string{login}, ValidAfter: time.Now().Add(-time.Minute), ValidBefore: ends,
 		Extensions: map[string]string{UserCertResourceExt: resource},
 	})
-	e.auditOp(ctx, user, "pam_ssh_cert", fmt.Sprintf(`{"grant":%q,"resource":%q,"principal":%q,"for":"gateway session"}`, grantID, resource, login), err)
 	if err != nil {
 		return "", "", err
 	}
