@@ -1,7 +1,7 @@
 # Directories
 
 * [cmd](cmd/) - 1 concepts
-* [internal](internal/) - 145 concepts
+* [internal](internal/) - 146 concepts
 * [scripts](scripts/) - 1 concepts
 
 # Component

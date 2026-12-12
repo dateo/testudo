@@ -40,8 +40,8 @@ alert.[^adr] Changes made on the new version are then lost.
 1. Read why the new version was not ready. Its journal is still on the
    box: `journalctl --list-boots`, then `journalctl -b -1 -u testudo -u
    testudo-ready`. "testudo.service failed" means the service gave up;
-   "not ready within 600s" means the configuration was not applied in
-   time.
+   "restarted 5 times" means it kept crashing; "not ready within 600s"
+   means the configuration was not applied in time.
 2. Check what runs now: `testudo update status`. The failed version's
    boot entry is marked bad (`bootctl list`); the next update writes over
    its slot.

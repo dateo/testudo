@@ -15,6 +15,13 @@ while :; do
 		echo "testudo.service failed; this boot is not good" >&2
 		exit 1
 	fi
+	# Nor does one that keeps crashing: its restarts are 2 s apart, slower
+	# than systemd's start limit, so it never fails by itself. A slow
+	# start (a migration) does not restart.
+	if [ "$(systemctl show -P NRestarts testudo.service)" -ge 5 ] 2>/dev/null; then
+		echo "testudo.service restarted 5 times; this boot is not good" >&2
+		exit 1
+	fi
 	if [ $(( $(date +%s) - start )) -ge "$limit" ]; then
 		echo "testudo was not ready within ${limit}s; this boot is not good" >&2
 		exit 1

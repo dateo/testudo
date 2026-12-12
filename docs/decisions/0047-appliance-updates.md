@@ -55,7 +55,8 @@ came. The image reserved a second root slot for this from the start.
    `boot-complete.target` requires `testudo-ready.service`: it waits up
    to ten minutes for `/readyz` on the control socket, which answers once
    the configuration is applied again, and fails at once when
-   `testudo.service` has given up. If Testudo never gets ready, the unit
+   `testudo.service` has given up or has restarted five times (a crash
+   loop, 2 s apart, never trips systemd's start limit). If Testudo never gets ready, the unit
    fails, the box reboots (`FailureAction=reboot`), and the boot is not
    blessed. After the third try systemd-boot boots the old slot. The new
    version counts the update as completed only once it is ready, the same

@@ -4,12 +4,12 @@ title: "cmd/testudo"
 description: "Testudo - terminal-native network quality observatory."
 tags: [components, go, cmd]
 status: stable
-timestamp: "2026-12-12T17:36:45Z"
+timestamp: "2026-12-12T20:24:14Z"
 resource: "testudo:go/cmd/testudo"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/cmd/testudo/"
-generated: { by: process:docgen, at: 2026-12-12T17:36:45Z }
+generated: { by: process:docgen, at: 2026-12-12T20:24:14Z }
 ---
 
 # cmd/testudo
@@ -47,6 +47,7 @@ Testudo - terminal-native network quality observatory.[^package]
 - [internal/setupconsole](../internal/setupconsole.md)
 - [internal/storage](../internal/storage.md)
 - [internal/tui](../internal/tui.md)
+- [internal/update](../internal/update.md)
 - [internal/web](../internal/web.md)
 
 ## Technologies
