@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -53,6 +54,7 @@ func gwOp(typ confstore.OpType, g *model.RemoteGateway) confstore.Op {
 // TestGuacdFollowsTheModel: a managed gateway starts guacd on its address,
 // a change of the address restarts it, an external one or none stops it.
 func TestGuacdFollowsTheModel(t *testing.T) {
+	defer syscall.Umask(syscall.Umask(0o077))
 	store, err := confstore.Open(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -94,6 +96,11 @@ func TestGuacdFollowsTheModel(t *testing.T) {
 	conf, _ := os.ReadFile(filepath.Join(s.Dir, ConfFile))
 	if string(conf) != r.Conf {
 		t.Fatalf("guacd.conf: %q", conf)
+	}
+	// guacd (another user) reads it, whatever Testudo's umask: its unit
+	// sets 0077, the test process sets it below.
+	if fi, err := os.Stat(filepath.Join(s.Dir, ConfFile)); err != nil || fi.Mode().Perm() != 0o644 {
+		t.Fatalf("guacd.conf mode: %v %v", fi.Mode(), err)
 	}
 	// Again, unchanged: ensure only.
 	apply()

@@ -49,7 +49,9 @@ A **remote gateway** object says which guacd serves a node's grants:
   on loopback only (`127.0.0.1:4822` unless set). Testudo starts, restarts
   and stops it from the model.[^stage] The console's tunnel makes guacd's
   handshake itself[^proto] and copies the session between guacd and the
-  browser. Recordings go to `/var/lib/testudo-guacd/recordings`, named
+  browser. Its configuration (`guacd.conf`, and the unit's `guacd.env`)
+  is in `/var/lib/testudo-guacd`, which guacd reads but cannot change.
+  Recordings go to `/var/lib/testudo-guacd/recordings`, named
   `<grant>-<session>`.
 - **External**: a Guacamole of your own. Testudo copies a connection there
   for each grant through Guacamole's REST API, and deletes it when the

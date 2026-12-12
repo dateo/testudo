@@ -32,7 +32,7 @@ CFLAGS="-O2 -g0 -ffile-prefix-map=$build=. -fstack-protector-strong -D_FORTIFY_S
 LDFLAGS="-Wl,-z,relro -Wl,-z,now -Wl,-rpath,$prefix/lib" \
 ./configure -q \
 	--prefix="$prefix" \
-	--with-guacd-conf=/var/lib/testudo/guacd/guacd.conf \
+	--with-guacd-conf=/var/lib/testudo-guacd/guacd.conf \
 	--with-freerdp-plugin-dir="$prefix/lib/freerdp3" \
 	--without-vnc --without-telnet --without-kubernetes --without-pulse \
 	--without-vorbis --without-libavcodec --without-libavformat --without-libavutil \

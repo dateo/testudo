@@ -236,7 +236,7 @@ func (e *Engine) openConfig() {
 	e.nac.stage = e.newNACStage()
 	// guacd reaches the targets of brokered sessions over the routes and
 	// tunnels above; nothing depends on it.
-	c.guacd = &guacstage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "guacd"), RunDir: guacdRunDir}
+	c.guacd = &guacstage.Stage{Locate: e.locate, Dir: guacstage.ConfDir, RunDir: guacdRunDir}
 	if e.netops != nil {
 		c.guacd.Runner = e.netops
 	}

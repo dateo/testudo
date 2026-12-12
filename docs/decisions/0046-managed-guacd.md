@@ -51,12 +51,17 @@ the session, its recording and its end were outside the access log.
    takes only for loopback. The unit is off by preset, and
    testudo-box-check checks it.
 
-4. **Recordings live in `/var/lib/testudo-guacd/recordings`, not under
+4. **guacd's files live in `/var/lib/testudo-guacd`, not under
    `<storage>`.** guacd runs as `testudo-guacd` and cannot enter
-   Testudo's root-only state directory. The recordings directory is
-   guacd's, in root's group, setgid, mode 2770, so Testudo reads and prunes
-   it without capabilities. A recording is named `<grant>-<session>`, and
-   a typescript `<grant>-<session>.typescript`. The gateway's retention
+   Testudo's root-only state directory; a configuration it cannot open
+   stops it. The directory is root's, in guacd's group, mode 0750.
+   Testudo writes `guacd.conf` there (an address and a log level, no
+   secret), which guacd reads, and the unit's `guacd.env`, which only
+   systemd reads. guacd can change neither, so it cannot pick its own
+   listen address. The recordings directory under it is guacd's, in
+   root's group, setgid, mode 2770, so Testudo reads and prunes it
+   without capabilities. A recording is named `<grant>-<session>`, and a
+   typescript `<grant>-<session>.typescript`. The gateway's retention
    prunes them every hour, by age and then the oldest over the cap.
 
 5. **Sessions open in the console, through Testudo.** The browser
