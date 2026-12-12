@@ -15,8 +15,8 @@ import (
 // pamSchema holds the privileged-access tables: what may be reached
 // (resources), who may ask for it and on what terms (policies), the grants
 // themselves, and the tamper-evident access-event log. None of these tables
-// ever hold credentials - a resource's broker_ref is an identifier inside
-// Guacamole or the SSH CA, never a password or key.
+// ever hold credentials - a resource's broker_ref is a connection ID
+// inside an external Guacamole, never a password or key.
 const pamSchema = `
 CREATE TABLE IF NOT EXISTS pam_resources (
     id         TEXT PRIMARY KEY,
@@ -97,12 +97,16 @@ type PAMResource struct {
 	CIDR string `json:"cidr"`
 	// More are a network resource's more targets, resolved to addresses
 	// and networks (ADR 0041); not stored, filled from the model.
-	More      []string  `json:"more,omitempty"`
-	Proto     string    `json:"proto"`
-	PortLo    uint16    `json:"port_lo"`
-	PortHi    uint16    `json:"port_hi"`
-	Login     string    `json:"login"`
-	BrokerRef string    `json:"broker_ref"`
+	More   []string `json:"more,omitempty"`
+	Proto  string   `json:"proto"`
+	PortLo uint16   `json:"port_lo"`
+	PortHi uint16   `json:"port_hi"`
+	Login  string   `json:"login"`
+	// Gateway is the remote gateway of an ssh or rdp resource, empty for
+	// the node's (not stored, filled from the model); Template its
+	// external Guacamole's connection (column broker_ref).
+	Gateway   string    `json:"gateway,omitempty"`
+	Template  string    `json:"template"`
 	Notes     string    `json:"notes"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
@@ -194,7 +198,7 @@ func (s *Store) UpsertPAMResource(ctx context.Context, r PAMResource) error {
 		ON CONFLICT(id) DO UPDATE SET name=excluded.name, kind=excluded.kind, cidr=excluded.cidr,
 		  proto=excluded.proto, port_lo=excluded.port_lo, port_hi=excluded.port_hi, login=excluded.login,
 		  broker_ref=excluded.broker_ref, notes=excluded.notes, updated_at=excluded.updated_at`,
-		r.ID, r.Name, r.Kind, r.CIDR, r.Proto, int(r.PortLo), int(r.PortHi), r.Login, r.BrokerRef, r.Notes,
+		r.ID, r.Name, r.Kind, r.CIDR, r.Proto, int(r.PortLo), int(r.PortHi), r.Login, r.Template, r.Notes,
 		r.CreatedAt.UnixMilli(), now.UnixMilli())
 	return err
 }
@@ -243,7 +247,7 @@ func scanResources(rows *sql.Rows) ([]PAMResource, error) {
 		var r PAMResource
 		var lo, hi int
 		var c, u int64
-		if err := rows.Scan(&r.ID, &r.Name, &r.Kind, &r.CIDR, &r.Proto, &lo, &hi, &r.Login, &r.BrokerRef, &r.Notes, &c, &u); err != nil {
+		if err := rows.Scan(&r.ID, &r.Name, &r.Kind, &r.CIDR, &r.Proto, &lo, &hi, &r.Login, &r.Template, &r.Notes, &c, &u); err != nil {
 			return nil, err
 		}
 		r.PortLo, r.PortHi = uint16(lo), uint16(hi)

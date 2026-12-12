@@ -73,9 +73,6 @@ func fromModel(t *config.Thresholds, ns *model.NodeSettings) {
 	t.MobilePushEnabled = ns.MobilePushEnabled
 	t.MobileVPNEnabled = ns.MobileVPNEnabled
 	t.SentryDSN = ns.SentryDSN
-	t.GuacamoleURL, t.GuacamoleConnID, t.GuacamoleTemplate = ns.GuacamoleURL, ns.GuacamoleConnID, ns.GuacamoleTemplate
-	t.GuacamoleAPIUser, t.GuacamoleAPIPassword = ns.GuacamoleAPIUser, ns.GuacamoleAPIPassword
-	t.GuacamoleRecordingPath, t.GuacamoleTypescriptPath = ns.GuacamoleRecordingPath, ns.GuacamoleTypescriptPath
 	t.MaxMindEnabled, t.MaxMindDBDir, t.MaxMindAccountID = ns.MaxMindEnabled, ns.MaxMindDBDir, ns.MaxMindAccountID
 	t.MaxMindLicenseKey, t.MaxMindEditions = ns.MaxMindLicenseKey, ns.MaxMindEditions
 	t.MaxMindAutoUpdate, t.MaxMindRefreshHours = ns.MaxMindAutoUpdate, ns.MaxMindRefreshHours
@@ -99,9 +96,6 @@ func toModel(t config.Thresholds) *model.NodeSettings {
 		IPFIXEnabled: t.IPFIXEnabled, IPFIXEndpoint: t.IPFIXEndpoint, IPFIXDomainID: t.IPFIXDomainID, IPFIXProtocol: t.IPFIXProtocol,
 		EBPFEnabled: t.EBPFEnabled, FlowCollectorPort: t.FlowCollectorPort, SentryDSN: t.SentryDSN,
 		MobilePushEnabled: t.MobilePushEnabled, MobileVPNEnabled: t.MobileVPNEnabled,
-		GuacamoleURL: t.GuacamoleURL, GuacamoleConnID: t.GuacamoleConnID, GuacamoleTemplate: t.GuacamoleTemplate,
-		GuacamoleAPIUser: t.GuacamoleAPIUser, GuacamoleAPIPassword: t.GuacamoleAPIPassword,
-		GuacamoleRecordingPath: t.GuacamoleRecordingPath, GuacamoleTypescriptPath: t.GuacamoleTypescriptPath,
 		MaxMindEnabled: t.MaxMindEnabled, MaxMindDBDir: t.MaxMindDBDir, MaxMindAccountID: t.MaxMindAccountID,
 		MaxMindLicenseKey: t.MaxMindLicenseKey, MaxMindEditions: t.MaxMindEditions,
 		MaxMindAutoUpdate: t.MaxMindAutoUpdate, MaxMindRefreshHours: t.MaxMindRefreshHours,
@@ -120,6 +114,7 @@ func toModel(t config.Thresholds) *model.NodeSettings {
 // global settings on the first node, as this node's own when another
 // member's are already global and this node's differ.
 func (e *Engine) migrateSettings(ctx context.Context) {
+	e.migrateLegacyGuacamole(ctx)
 	st := e.conf.store.Current()
 	site, node := e.locate(st)
 	if nodeSettings(st, site, node) != nil {
@@ -211,7 +206,7 @@ func (e *Engine) syncSettings(ctx context.Context) {
 // still keep a secret inline (not moved into a credential yet).
 func hasInlineSettingSecrets(st *confstore.State, site, node string) bool {
 	ns := nodeSettings(st, site, node)
-	return ns != nil && (ns.SentryDSN != "" || ns.GuacamoleAPIPassword != "" || ns.MaxMindLicenseKey != "")
+	return ns != nil && (ns.SentryDSN != "" || ns.MaxMindLicenseKey != "")
 }
 
 // NodeSettings is the node settings object that applies to this node

@@ -520,26 +520,43 @@ func mustJSON(e model.Entity) json.RawMessage {
 // apply folds a committed record into the state without re-validating it:
 // the log is trusted, and validation rules may have changed since.
 func (s *State) apply(r Record) (*State, error) {
+	// Each change as this schema has it, with what older schemas' steps
+	// split off it (put after the record's own changes).
+	type put struct {
+		kind  model.Kind
+		id    string
+		after json.RawMessage
+	}
+	var puts []put
 	kinds := make([]model.Kind, 0, len(r.Changes))
 	for _, c := range r.Changes {
 		kinds = append(kinds, c.Kind)
-	}
-	next := s.with(r.Index, kinds...)
-	for _, c := range r.Changes {
-		if c.Type == OpDelete {
-			delete(next.objects[c.Kind], c.ID)
-			continue
+		var before json.RawMessage
+		if c.Type != OpDelete {
+			before = c.After
 		}
-		after, err := migrate(r.Schema, c.Kind, c.After)
+		after, derived, err := upgrade(r.Schema, c.Kind, c.ID, before)
 		if err != nil {
 			return nil, fmt.Errorf("confstore: record %d: %w", r.Index, err)
 		}
-		e, err := model.Decode(c.Kind, after)
+		puts = append(puts, put{c.Kind, c.ID, after})
+		for _, d := range derived {
+			kinds = append(kinds, d.Kind)
+			puts = append(puts, put{d.Kind, d.ID, d.Object})
+		}
+	}
+	next := s.with(r.Index, kinds...)
+	for _, p := range puts {
+		if p.after == nil {
+			delete(next.objects[p.kind], p.id)
+			continue
+		}
+		e, err := model.Decode(p.kind, p.after)
 		if err != nil {
 			return nil, fmt.Errorf("confstore: record %d: %w", r.Index, err)
 		}
 		restoreRevision(e, r.Index)
-		next.objects[c.Kind][c.ID] = e
+		next.objects[p.kind][p.id] = e
 	}
 	if r.PutChangeSet != nil || len(r.DeleteChangeSets) > 0 {
 		next.changesets = maps.Clone(s.changesets)

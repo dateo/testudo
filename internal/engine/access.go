@@ -45,7 +45,7 @@ func (c accessCatalog) state() *confstore.State {
 
 // pamResource translates a resource of the model.
 func (c accessCatalog) pamResource(st *confstore.State, r *model.AccessResource) storage.PAMResource {
-	out := storage.PAMResource{ID: r.ID, Name: r.Name, Login: r.Login, BrokerRef: r.BrokerRef}
+	out := storage.PAMResource{ID: r.ID, Name: r.Name, Login: r.Login, Gateway: r.Gateway.ID, Template: r.Template}
 	switch r.Type {
 	case "ssh":
 		out.Kind = pam.KindSSH
@@ -736,7 +736,7 @@ func (e *Engine) migratePAMCatalog(ctx context.Context) {
 		}
 		m := &model.AccessResource{Meta: model.Meta{ID: confstore.NewID(), Name: name, Description: "Moved from the access manager"},
 			Type: "network", Target: strings.TrimSuffix(strings.TrimSuffix(r.CIDR, "/32"), "/128"), Protocol: "any",
-			Login: r.Login, BrokerRef: r.BrokerRef} // as it was: pauses no standing access, cuts no sessions
+			Login: r.Login, Template: r.Template} // as it was: pauses no standing access, cuts no sessions
 		switch r.Kind {
 		case pam.KindSSH:
 			m.Type = "ssh"

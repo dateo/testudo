@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/dateo/testudo/internal/anomaly"
+	"github.com/dateo/testudo/internal/guacsession"
 	"github.com/dateo/testudo/internal/tsdb"
 	"log/slog"
 	"os"
@@ -99,7 +100,9 @@ type Engine struct {
 	pam *pam.Manager
 	// sshca signs short-lived user certificates for brokered ssh grants;
 	// opened lazily (see SSHCA).
-	sshcaMu   sync.Mutex
+	sshcaMu sync.Mutex
+	// sessions are the console's open remote sessions (ADR 0046).
+	sessions  guacsession.Registry
 	sshca     *sshca.CA
 	incidents *incidents.Engine
 	inventory *discovery.Inventory

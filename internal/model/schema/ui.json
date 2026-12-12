@@ -11168,12 +11168,24 @@
           "perm_group": "general"
         },
         {
-          "name": "broker_ref",
-          "label": "Broker connection",
-          "type": "string",
+          "name": "gateway",
+          "label": "Remote gateway",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "remote_gateway",
+          "role": "uses",
           "order": 60,
-          "help": "The broker holds the credentials; none are stored here",
-          "doc": "The broker holds the credentials; none are stored here.",
+          "help": "ssh and rdp: the gateway that makes its sessions; empty takes the one of the node",
+          "doc": "For ssh and rdp: the remote gateway that makes the grant's session; empty takes the gateway that applies to the node. Without a gateway a grant opens the network only.",
+          "perm_group": "general"
+        },
+        {
+          "name": "template",
+          "label": "Guacamole connection",
+          "type": "string",
+          "order": 61,
+          "help": "ssh and rdp with an external gateway: the Guacamole connection that holds the target's credentials; it is copied for every grant",
+          "doc": "For ssh and rdp with an external gateway: the ID of the Guacamole connection, holding the target's credentials, that is copied for every grant. A managed gateway has no templates: ssh logs in with the grant's certificate and rdp asks for the password.",
           "perm_group": "general"
         },
         {
@@ -21859,73 +21871,6 @@
           "perm_group": "integrations"
         },
         {
-          "name": "guacamole_url",
-          "label": "Guacamole URL",
-          "type": "string",
-          "group": "Integrations",
-          "order": 220,
-          "doc": "The Guacamole server's address; empty turns brokered sessions off.",
-          "format": "url",
-          "perm_group": "integrations"
-        },
-        {
-          "name": "guacamole_conn_id",
-          "label": "Guacamole connection",
-          "type": "string",
-          "group": "Integrations",
-          "order": 230,
-          "doc": "The Guacamole connection used when a resource names none.",
-          "perm_group": "integrations"
-        },
-        {
-          "name": "guacamole_template",
-          "label": "Connect URL template",
-          "type": "string",
-          "group": "Integrations",
-          "order": 240,
-          "doc": "The URL a brokered session opens, with placeholders for the connection.",
-          "perm_group": "integrations"
-        },
-        {
-          "name": "guacamole_api_user",
-          "label": "Guacamole API user",
-          "type": "string",
-          "group": "Integrations",
-          "order": 250,
-          "doc": "The Guacamole account brokered sessions are made with.",
-          "perm_group": "integrations"
-        },
-        {
-          "name": "guacamole_credential",
-          "label": "Guacamole API password",
-          "type": "ref",
-          "widget": "ref-picker",
-          "ref": "credential",
-          "role": "authenticates_with",
-          "group": "Integrations",
-          "order": 260,
-          "doc": "The credential with the Guacamole account's password.",
-          "perm_group": "integrations"
-        },
-        {
-          "name": "guacamole_recording_path",
-          "label": "Guacamole recording path",
-          "type": "string",
-          "group": "Integrations",
-          "order": 270,
-          "doc": "Where Guacamole keeps session recordings.",
-          "perm_group": "integrations"
-        },
-        {
-          "name": "guacamole_typescript_path",
-          "label": "Guacamole typescript path",
-          "type": "string",
-          "group": "Integrations",
-          "order": 280,
-          "doc": "Where Guacamole keeps the typescripts of SSH sessions.",
-          "perm_group": "integrations"
-        },
-        {
           "name": "mobile_push_enabled",
           "label": "Push notices to phones",
           "type": "boolean",
@@ -22642,20 +22587,6 @@
           "order": 2109,
           "help": "Kept in a credential now; see Sentry DSN",
           "doc": "Kept in a credential now; see Sentry DSN.",
-          "sensitive": "secret",
-          "readonly": true,
-          "perm_group": "integrations",
-          "secret": true
-        },
-        {
-          "name": "guacamole_api_password",
-          "label": "Guacamole API password (moved)",
-          "type": "string",
-          "widget": "readonly",
-          "group": "Integrations",
-          "order": 2609,
-          "help": "Kept in a credential now; see Guacamole API password",
-          "doc": "Kept in a credential now; see Guacamole API password.",
           "sensitive": "secret",
           "readonly": true,
           "perm_group": "integrations",
@@ -29657,6 +29588,354 @@
           "doc": "Where its rules start among the filter rules; they take this and the next numbers.",
           "unit": "none",
           "perm_group": "general"
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "doc": "Global or one site or one node.",
+          "perm_group": "scope",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+          "perm_group": "scope",
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "doc": "The site or node where the values apply.",
+              "perm_group": "general",
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "doc": "The fields replaced there and their values, by JSON name.",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid",
+          "readonly": true,
+          "perm_group": "meta",
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901,
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902,
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903,
+          "doc": "The person or process that created the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904,
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905,
+          "doc": "The person or process that last changed the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906,
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+          "perm_group": "meta"
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+          "readonly": true,
+          "perm_group": "meta",
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "doc": "The kind of the object named, such as nat_rule.",
+              "perm_group": "general",
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "doc": "The identifier of the object named.",
+              "format": "uuid",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "remote_gateway",
+      "plural": "remote-gateways",
+      "title": "Remote gateway",
+      "menu": "access/remote-gateways",
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "doc": "Unique per type; letters digits dot dash underscore.",
+          "perm_group": "general",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2,
+          "doc": "Free text for people: what the object is for. Empty says nothing.",
+          "perm_group": "general"
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5,
+          "doc": "A disabled gateway makes no sessions: grants open the network only.",
+          "perm_group": "general"
+        },
+        {
+          "name": "mode",
+          "label": "Mode",
+          "type": "string",
+          "widget": "select",
+          "order": 10,
+          "help": "managed: guacd on this node and sessions in the console; external: a Guacamole of your own",
+          "doc": "managed runs guacd on every node the gateway applies to, listening on loopback only, and the console opens the sessions; external makes a connection per grant in a Guacamole of your own, which holds the targets' passwords.",
+          "perm_group": "general",
+          "required": true,
+          "enum": [
+            "managed",
+            "external"
+          ]
+        },
+        {
+          "name": "listen",
+          "label": "guacd listens on",
+          "type": "string",
+          "order": 20,
+          "help": "managed: a loopback address and port; empty is 127.0.0.1:4822. guacd is never reachable from a zone",
+          "doc": "For managed: where guacd listens, a loopback address and port; empty is 127.0.0.1:4822. guacd is never reachable from a zone: only the console talks to it.",
+          "format": "host-port",
+          "perm_group": "general",
+          "rules": [
+            "hostport"
+          ]
+        },
+        {
+          "name": "recording",
+          "label": "Record sessions",
+          "type": "boolean",
+          "order": 30,
+          "help": "managed: every session is recorded under its grant and can be played back on the grant's page",
+          "doc": "For managed: guacd records every session (the screen as the user saw it) under the grant's ID in <storage>/recordings; the grant's page plays it back.",
+          "perm_group": "general"
+        },
+        {
+          "name": "retention_days",
+          "label": "Keep recordings (days)",
+          "type": "integer",
+          "order": 31,
+          "help": "managed with recording: older recordings are deleted",
+          "doc": "For managed with recording: recordings older than this are deleted.",
+          "unit": "days",
+          "perm_group": "general"
+        },
+        {
+          "name": "retention_mb",
+          "label": "Recordings at most (MB)",
+          "type": "integer",
+          "order": 32,
+          "help": "managed with recording: the oldest recordings are deleted above this; empty has no cap but the days",
+          "doc": "For managed with recording: when the recordings take more than this, the oldest are deleted; empty has no cap but the days.",
+          "unit": "MB",
+          "perm_group": "general"
+        },
+        {
+          "name": "typescript",
+          "label": "SSH typescripts",
+          "type": "boolean",
+          "order": 33,
+          "help": "managed: the text of ssh sessions is kept next to their recording",
+          "doc": "For managed: the text of ssh sessions (a typescript) is kept next to the recording, with the same retention.",
+          "perm_group": "general"
+        },
+        {
+          "name": "idle_timeout",
+          "label": "Idle timeout",
+          "type": "string",
+          "order": 40,
+          "help": "managed: a session nobody typed in for this long is closed; empty is 15m",
+          "doc": "For managed: a session without input for this long is closed; empty is 15 minutes.",
+          "perm_group": "general",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "max_sessions",
+          "label": "Most sessions",
+          "type": "integer",
+          "order": 41,
+          "help": "managed: sessions at once on a node; empty is 32",
+          "doc": "For managed: how many sessions a node runs at once; empty is 32.",
+          "unit": "none",
+          "perm_group": "general"
+        },
+        {
+          "name": "max_sessions_per_user",
+          "label": "Most sessions per user",
+          "type": "integer",
+          "order": 42,
+          "help": "managed: sessions one user has open at once; empty is 4",
+          "doc": "For managed: how many sessions one user has open at once over all their grants; empty is 4.",
+          "unit": "none",
+          "perm_group": "general"
+        },
+        {
+          "name": "url",
+          "label": "Guacamole URL",
+          "type": "string",
+          "order": 50,
+          "help": "external: such as https://guac.corp.example/guacamole",
+          "doc": "For external: the Guacamole's address, such as https://guac.corp.example/guacamole; https unless it is on loopback.",
+          "format": "url",
+          "perm_group": "general"
+        },
+        {
+          "name": "api_user",
+          "label": "API user",
+          "type": "string",
+          "order": 60,
+          "help": "external: the Guacamole account the per-grant connections are made with",
+          "doc": "For external: the Guacamole account the per-grant connections are made with; it needs the right to make connections.",
+          "perm_group": "general"
+        },
+        {
+          "name": "api_credential",
+          "label": "API password",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "order": 70,
+          "help": "external: a credential of type password",
+          "doc": "For external: the credential (type password) with the API user's password.",
+          "perm_group": "security"
+        },
+        {
+          "name": "trust",
+          "label": "Trusted authority",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "certificate_authority",
+          "role": "trusts",
+          "order": 80,
+          "help": "external: the authority of the Guacamole's certificate when it is a private one; empty takes the system's",
+          "doc": "For external: the authority that issued the Guacamole's certificate, when it is a private one; empty takes the system's authorities.",
+          "perm_group": "security"
         },
         {
           "name": "scope",

@@ -27,7 +27,7 @@ type fakeGuac struct {
 func newFakeGuac() *fakeGuac {
 	f := &fakeGuac{connections: map[string]map[string]any{}, perms: map[string][]string{}, active: map[string]ActiveConnection{}, nextID: 100}
 	f.connections["7"] = map[string]any{"name": "prod-bastion", "protocol": "ssh",
-		"parameters": map[string]string{"hostname": "10.1.0.9", "port": "22", "username": "deploy", "password": "s3cret"}}
+		"parameters": map[string]string{"hostname": "10.1.0.9", "port": "22", "username": "deploy", "password": "s3cret", "recording-path": "/recordings"}}
 	f.active["a1"] = ActiveConnection{Identifier: "a1", ConnectionIdentifier: "7", Username: "alice"}
 	return f
 }
@@ -147,7 +147,7 @@ func TestBrokerActivateClonesTemplateAndRecords(t *testing.T) {
 	srv := httptest.NewServer(f.handler())
 	defer srv.Close()
 	c := &Client{BaseURL: srv.URL, Username: "api", Password: "pw", HTTP: srv.Client()}
-	b := &Broker{Client: c, RecordingPath: "/recordings", TypescriptPath: "/typescripts"}
+	b := &Broker{Client: c}
 
 	id, err := b.Activate(context.Background(), Request{GrantID: "grant-1", User: "alice", Kind: "ssh", TemplateID: "7"})
 	if err != nil {
@@ -161,8 +161,7 @@ func TestBrokerActivateClonesTemplateAndRecords(t *testing.T) {
 	if params["hostname"] != "10.1.0.9" || params["password"] != "s3cret" || params["username"] != "deploy" {
 		t.Fatalf("template params not cloned: %v", params)
 	}
-	if params["recording-path"] != "/recordings" || !strings.HasPrefix(params["recording-name"], "pam-grant-1-") ||
-		params["typescript-path"] != "/typescripts" || params["create-recording-path"] != "true" {
+	if params["recording-path"] != "/recordings" || !strings.HasPrefix(params["recording-name"], "pam-grant-1-") {
 		t.Fatalf("recording params: %v", params)
 	}
 	if perms := f.perms["alice"]; len(perms) != 1 || perms[0] != id {
@@ -214,7 +213,7 @@ func TestBrokerWithoutTemplateAndUnknownUser(t *testing.T) {
 		t.Fatalf("params = %v", params)
 	}
 	if _, ok := params["recording-path"]; ok {
-		t.Fatal("recording set without a path configured")
+		t.Fatal("recording set without a template that records")
 	}
 	if _, err := b.Activate(context.Background(), Request{GrantID: "g3", User: "x", Kind: "l3", Host: "10.0.0.1"}); err == nil {
 		t.Fatal("l3 brokered")

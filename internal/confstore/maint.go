@@ -43,6 +43,61 @@ func migrate(from int, kind model.Kind, object json.RawMessage) (json.RawMessage
 	return object, nil
 }
 
+// A Split moves part of an object into objects of their own as a schema
+// step drops it: it gets the object as it is before the step, nil when
+// the object is deleted, and returns the objects to put (Object set) or
+// delete (Object nil). The ID of what it makes must follow from the
+// object's, so that every member replaying the log makes the same.
+type Split func(kind model.Kind, id string, object json.RawMessage) []SplitOff
+
+// SplitOff is an object a Split puts or deletes, in the schema of the step
+// that splits it off.
+type SplitOff struct {
+	Kind   model.Kind
+	ID     string
+	Object json.RawMessage
+}
+
+var splits = map[int]Split{}
+
+// RegisterSplit installs the split of the step from schema `from`.
+func RegisterSplit(from int, f Split) { splits[from] = f }
+
+// upgrade is migrate, with the objects the steps split off on the way,
+// themselves brought up to date. object nil (a deletion) only splits.
+func upgrade(from int, kind model.Kind, id string, object json.RawMessage) (json.RawMessage, []SplitOff, error) {
+	if from == 0 {
+		from = 1
+	}
+	var out []SplitOff
+	for v := from; v < model.SchemaVersion; v++ {
+		if sp, ok := splits[v]; ok {
+			for _, d := range sp(kind, id, object) {
+				if d.Object != nil {
+					o, err := migrate(v+1, d.Kind, d.Object)
+					if err != nil {
+						return nil, nil, err
+					}
+					d.Object = o
+				}
+				out = append(out, d)
+			}
+		}
+		if object == nil {
+			continue
+		}
+		m, ok := migrations[v]
+		if !ok {
+			return nil, nil, fmt.Errorf("no migration from schema %d to %d", v, v+1)
+		}
+		var err error
+		if object, err = m(kind, object); err != nil {
+			return nil, nil, fmt.Errorf("migrate %s from schema %d: %w", kind, v, err)
+		}
+	}
+	return object, out, nil
+}
+
 // Snapshot is the whole model in one document: the backup format, the input
 // of Import, and the base a compacted log starts from. It contains secrets.
 type Snapshot struct {
@@ -77,24 +132,39 @@ func (s *State) ImportOps(snap Snapshot) ([]Op, error) {
 	}
 	var ops []Op
 	wanted := map[string]bool{}
+	want := func(kind model.Kind, raw json.RawMessage) error {
+		e, err := model.Decode(kind, raw)
+		if err != nil {
+			return err
+		}
+		id := e.GetMeta().ID
+		wanted[string(kind)+"/"+id] = true
+		cur := s.peek(kind, id)
+		switch {
+		case cur == nil:
+			ops = append(ops, Op{Type: OpCreate, Kind: kind, ID: id, Object: raw})
+		case len(diffFieldsRaw(e, cur)) > 0:
+			ops = append(ops, Op{Type: OpUpdate, Kind: kind, ID: id, Object: raw, IfMatch: cur.GetMeta().Version})
+		}
+		return nil
+	}
+	var split []SplitOff
 	for _, info := range model.Kinds() {
 		for _, raw := range snap.Objects[info.Kind] {
-			raw, err := migrate(snap.Schema, info.Kind, raw)
+			raw, derived, err := upgrade(snap.Schema, info.Kind, objectID(raw), raw)
 			if err != nil {
 				return nil, err
 			}
-			e, err := model.Decode(info.Kind, raw)
-			if err != nil {
+			split = append(split, derived...)
+			if err := want(info.Kind, raw); err != nil {
 				return nil, err
 			}
-			id := e.GetMeta().ID
-			wanted[string(info.Kind)+"/"+id] = true
-			cur := s.peek(info.Kind, id)
-			switch {
-			case cur == nil:
-				ops = append(ops, Op{Type: OpCreate, Kind: info.Kind, ID: id, Object: raw})
-			case len(diffFieldsRaw(e, cur)) > 0:
-				ops = append(ops, Op{Type: OpUpdate, Kind: info.Kind, ID: id, Object: raw, IfMatch: cur.GetMeta().Version})
+		}
+	}
+	for _, d := range split {
+		if d.Object != nil && !wanted[string(d.Kind)+"/"+d.ID] {
+			if err := want(d.Kind, d.Object); err != nil {
+				return nil, err
 			}
 		}
 	}
@@ -111,6 +181,15 @@ func (s *State) ImportOps(snap Snapshot) ([]Op, error) {
 		}
 	}
 	return ops, nil
+}
+
+// objectID is the id of an object's JSON form.
+func objectID(raw json.RawMessage) string {
+	var m struct {
+		ID string `json:"id"`
+	}
+	_ = json.Unmarshal(raw, &m)
+	return m.ID
 }
 
 // diffFieldsRaw is diffFields without masking, so a changed secret counts.
@@ -159,19 +238,37 @@ func loadSnapshot(path string) (*State, error) {
 		return nil, fmt.Errorf("confstore: %s was written by a newer version (schema %d)", path, snap.Schema)
 	}
 	st.index, st.hash = snap.Index, snap.Hash
+	put := func(kind model.Kind, raw json.RawMessage) error {
+		e, err := model.Decode(kind, raw)
+		if err != nil {
+			return fmt.Errorf("confstore: %s: %w", path, err)
+		}
+		restoreRevision(e, snap.Index)
+		if st.objects[kind] == nil {
+			st.objects[kind] = map[string]model.Entity{}
+		}
+		st.objects[kind][e.GetMeta().ID] = e
+		return nil
+	}
+	var split []SplitOff
 	for kind, objs := range snap.Objects {
 		st.objects[kind] = map[string]model.Entity{}
 		for _, raw := range objs {
-			raw, err := migrate(snap.Schema, kind, raw)
+			raw, derived, err := upgrade(snap.Schema, kind, objectID(raw), raw)
 			if err != nil {
 				return nil, err
 			}
-			e, err := model.Decode(kind, raw)
-			if err != nil {
-				return nil, fmt.Errorf("confstore: %s: %w", path, err)
+			split = append(split, derived...)
+			if err := put(kind, raw); err != nil {
+				return nil, err
 			}
-			restoreRevision(e, snap.Index)
-			st.objects[kind][e.GetMeta().ID] = e
+		}
+	}
+	for _, d := range split {
+		if _, ok := st.objects[d.Kind][d.ID]; d.Object != nil && !ok {
+			if err := put(d.Kind, d.Object); err != nil {
+				return nil, err
+			}
 		}
 	}
 	for i := range snap.ChangeSets {

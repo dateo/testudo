@@ -27,7 +27,8 @@ import (
 // Version 6: an SNMP profile's version is snmp_version (#46).
 // Version 7: an access policy is a workflow of steps; resources are exclusive unless combinable (ADR 0043).
 // Version 8: grants combine; a resource pauses standing access instead of being exclusive, a grant may wait without an end (ADR 0045).
-const SchemaVersion = 8
+// Version 9: the Guacamole fields of node settings become a remote gateway; a resource's broker_ref is its template (ADR 0046).
+const SchemaVersion = 9
 
 // Kind names an entity type on the wire, in URLs and in references.
 type Kind string

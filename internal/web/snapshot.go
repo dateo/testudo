@@ -620,12 +620,6 @@ type thresholdsView struct {
 	IncidentCooldownSec float64 `json:"incident_cooldown_sec"`
 	AllowNetopsWrite    bool    `json:"allow_netops_write"`
 	SentryDSN           string  `json:"sentry_dsn"`
-	GuacamoleURL        string  `json:"guacamole_url"`
-	GuacamoleConnID     string  `json:"guacamole_conn_id"`
-	GuacamoleTemplate   string  `json:"guacamole_template"`
-	GuacamoleAPIUser    string  `json:"guacamole_api_user"` // the password is never sent to the page
-	GuacamoleRecording  string  `json:"guacamole_recording_path"`
-	GuacamoleTypescript string  `json:"guacamole_typescript_path"`
 	IPFIXEnabled        bool    `json:"ipfix_enabled"`
 	IPFIXEndpoint       string  `json:"ipfix_endpoint"`
 	IPFIXIntervalSec    int     `json:"ipfix_interval_sec"`
@@ -1181,12 +1175,6 @@ func (s *Server) buildSnapshot() snapshot {
 		IncidentCooldownSec: th.IncidentCooldown.Seconds(),
 		AllowNetopsWrite:    th.AllowNetopsWrite,
 		SentryDSN:           th.SentryDSN,
-		GuacamoleURL:        th.GuacamoleURL,
-		GuacamoleConnID:     th.GuacamoleConnID,
-		GuacamoleTemplate:   th.GuacamoleTemplate,
-		GuacamoleAPIUser:    th.GuacamoleAPIUser,
-		GuacamoleRecording:  th.GuacamoleRecordingPath,
-		GuacamoleTypescript: th.GuacamoleTypescriptPath,
 		IPFIXEnabled:        th.IPFIXEnabled,
 		IPFIXEndpoint:       th.IPFIXEndpoint,
 		IPFIXIntervalSec:    th.IPFIXIntervalSec,

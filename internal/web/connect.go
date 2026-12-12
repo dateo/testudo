@@ -130,20 +130,11 @@ type nmapScanDevice struct {
 }
 
 // handleConnect builds the launch URL for a host+protocol+port triple and
-// 303-redirects the browser to it. The URL is taken from:
-//
-//  1. GuacamoleTemplate when set - operator-supplied pattern with
-//     {host}, {port}, {proto} placeholders, e.g.
-//     `https://guac.example.com/#/client/?host={host}&protocol={proto}&port={port}`
-//  2. Otherwise, native URI scheme:
-//     - http://host:port/ and https://host:port/ for the web protocols
-//     - ssh://host:port, rdp://host:port, vnc://host:port for the rest
-//     The browser hands these to the system's registered URL handler
-//     (PuTTY / OpenSSH / mstsc / xfreerdp / TightVNC etc.).
-//
-// Either way Testudo acts as the *launchpad* - the user always clicks one
-// thing in the device row, regardless of how the underlying session is
-// brokered.
+// 303-redirects the browser to it: a native URI scheme,
+// http://host:port/ and https://host:port/ for the web protocols and
+// ssh://, rdp://, vnc:// for the rest, which the browser hands to the
+// system's registered handler (PuTTY, OpenSSH, mstsc, xfreerdp, TightVNC).
+// Brokered sessions are access grants' (docs/decisions/0046-managed-guacd.md).
 func (s *Server) handleConnect(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	host := strings.TrimSpace(q.Get("host"))
@@ -153,7 +144,7 @@ func (s *Server) handleConnect(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "host and proto required", http.StatusBadRequest)
 		return
 	}
-	url := buildConnectURL(s.Engine.Settings().Snapshot().GuacamoleTemplate, host, proto, port)
+	url := buildConnectURL(host, proto, port)
 	if url == "" {
 		http.Error(w, "unsupported proto: "+proto, http.StatusBadRequest)
 		return
@@ -161,15 +152,8 @@ func (s *Server) handleConnect(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, url, http.StatusSeeOther)
 }
 
-// buildConnectURL prefers an operator-supplied Guacamole template; falls
-// back to native URI schemes so the launchpad UX works out of the box.
-func buildConnectURL(template, host, proto, port string) string {
-	if t := strings.TrimSpace(template); t != "" {
-		out := strings.ReplaceAll(t, "{host}", host)
-		out = strings.ReplaceAll(out, "{proto}", proto)
-		out = strings.ReplaceAll(out, "{port}", port)
-		return out
-	}
+// buildConnectURL is the native URI of a host's service.
+func buildConnectURL(host, proto, port string) string {
 	switch proto {
 	case "http":
 		if port == "" || port == "80" {
