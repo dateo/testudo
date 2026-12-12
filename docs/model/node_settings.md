@@ -4,14 +4,14 @@ title: "Node settings (node_settings)"
 description: "NodeSettings are a node's monitoring thresholds and integrations; the kind's fields, validation, references and permissions."
 tags: [model, configuration, node-settings]
 status: stable
-timestamp: "2026-12-06T19:08:55Z"
+timestamp: "2026-12-12T14:53:40Z"
 resource: "testudo:model/node_settings"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-06T19:08:55Z }
+generated: { by: process:docgen, at: 2026-12-12T14:53:40Z }
 ---
 
 # Node settings
@@ -56,14 +56,6 @@ NodeSettings are a node's monitoring thresholds and integrations. The object wit
 | `expected_up_mbps` | float64, Mbit/s | min=0 | none | thresholds | read | The upload the uplink should give; the quality grade compares with it. |
 | `flow_collector_port` | int | omitempty,min=1,max=65535 | none | flow_export | read | Receive IPFIX and NetFlow v9 from switches and routers on this UDP port (4739 is IPFIX's); a filter rule must let them in. |
 | `flow_retrans_pct` | float64, percent | min=0,max=100 | none | thresholds | read | Flows with more retransmissions than this are flagged. |
-| `guacamole_api_password` | string | max=256 | secret | integrations | none | Kept in a credential now; see Guacamole API password. Deprecated: use guacamole_credential. |
-| `guacamole_api_user` | string | max=128 | none | integrations | read | The Guacamole account brokered sessions are made with. |
-| `guacamole_conn_id` | string | max=128 | none | integrations | read | The Guacamole connection used when a resource names none. |
-| `guacamole_credential` | Ref[Credential] | - | none | integrations | read | The credential with the Guacamole account's password. |
-| `guacamole_recording_path` | string | max=512 | none | integrations | read | Where Guacamole keeps session recordings. |
-| `guacamole_template` | string | max=512 | none | integrations | read | The URL a brokered session opens, with placeholders for the connection. |
-| `guacamole_typescript_path` | string | max=512 | none | integrations | read | Where Guacamole keeps the typescripts of SSH sessions. |
-| `guacamole_url` | string | omitempty,url,max=512 | none | integrations | read | The Guacamole server's address; empty turns brokered sessions off. |
 | `incident_cooldown` | string | omitempty,duration | none | thresholds | read | For example 5m. |
 | `ipfix_domain_id` | uint32 | - | none | flow_export | read | The observation domain the IPFIX records carry. |
 | `ipfix_enabled` | bool | - | none | flow_export | read | Exports flow records to the collector. |
@@ -123,7 +115,6 @@ NodeSettings are a node's monitoring thresholds and integrations. The object wit
 
 - `apns_credential` (authenticates_with: authenticates with)
 - `assistant_endpoint` (uses: uses)
-- `guacamole_credential` (authenticates_with: authenticates with)
 - `maxmind_credential` (authenticates_with: authenticates with)
 - `mobile_vpn_tunnel` (uses: uses)
 - `scan_snmp_community` (authenticates_with: authenticates with)

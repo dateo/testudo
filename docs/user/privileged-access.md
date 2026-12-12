@@ -278,6 +278,46 @@ grants, *waiting* ones too
 ([pair a phone](users-groups-and-roles.md#pair-a-phone-with-the-testudo-app)).
 It offers only the resources a policy lets you request.
 
+## Open a session in the browser
+
+With a **remote gateway** (**Remote gateways** tab), the Testudo console opens
+an active SSH or RDP grant in the browser. You do not need an SSH client,
+a key of your own or a VPN on that machine.[^session]
+
+- **Managed**: the gateway runs guacd on the appliance, on loopback only.
+  **Open session** on your active grant opens the session in its own tab.
+  It shows the remote screen, the time the grant has left, and a
+  **Clipboard** panel that works both ways.
+- **External**: a Guacamole of your own. Testudo copies the resource's
+  **Template** connection there for each grant, and **Open session**
+  opens it in that Guacamole.
+
+To make the appliance's gateway:
+
+1. On **Remote gateways**, click **Create remote gateway**.
+2. Choose **managed**. Turn on **Record sessions** and set the days to
+   keep them, and a size cap if you want one.
+3. Click **Apply**.
+
+Only the grant's own user can open its session, and only while the grant
+is in force. Testudo makes the connection itself, so the browser never
+names a host or a login.
+
+- **SSH** logs in as the resource's login with a key made for this
+  session alone, certified by Testudo's SSH CA until the grant ends. The
+  target must trust the CA (`TrustedUserCAKeys`, shown on **Grants**).
+- **RDP** asks you for the password in the session. Testudo does not keep
+  it.
+- The session closes when the grant ends or is revoked, and after the
+  gateway's idle timeout (15 minutes unless set).
+- A grant has one session at a time, unless its access policy allows
+  more (**Sessions per grant**). The gateway caps sessions per person
+  (4) and per node (32).
+- With recording on, each session is recorded under its grant.
+  **Recordings** on a grant plays them back for anyone who may view
+  access, and each playback is written to the audit log. Recordings past
+  the gateway's retention are deleted every hour.
+
 ## Approve or deny
 
 1. Open the request in the **Overview**'s request queue or on **Grants**.
@@ -332,8 +372,10 @@ It raises a WARN alert and shows on the Overview, so it is never silent.
 
 ## The access-event log
 
-Every request, approval, denial, revoke and expiry, and every switch
-between grants (`suspended`, `resumed`), is written to a hash-chained
+Every request, approval, denial, revoke and expiry, every switch
+between grants (`suspended`, `resumed`), and every console session
+opened, closed or refused (`session_open`, `session_close`,
+`session_refused`, with the target), is written to a hash-chained
 access-event log, one chain per member (**Logs ›
 Authentication & access**): an edited or deleted entry breaks the chain,
 and the console says so. Each entry names the person who acted.
@@ -356,6 +398,10 @@ and the console says so. Each entry names the person who acted.
 | Connections were cut; the grant shows *expired* | Its time ran out | Request access again |
 | The grant shows *waiting* | A policy makes its resource one at a time with a grant of yours in force | End the other grant, and this one comes into force with its full time ([FAQ](../faq/can-i-have-two-access-grants-at-once.md)) |
 | No **Request access** card | Your role may not request | Ask an administrator for a role that may |
+| **Open session** says *Not allowed* | The grant is not yours, has ended, or waits for another one | Open the session from your own active grant |
+| It says *Too many sessions* | The grant's session is already open (in another tab), or you are at the gateway's per-person cap | Close the other session; ask for **Sessions per grant** in the policy if you need two |
+| It says *The gateway does not answer* | guacd is not running on this node | **Overview › Health** has *remote-gateway*; `testudo-box-check` says whether guacd is installed and listening |
+| An SSH session closes at once | The target does not trust Testudo's SSH CA, or the resource's login does not exist there | Add the CA line to the target's `TrustedUserCAKeys`; check **Login** on the resource |
 
 More: [Troubleshooting](troubleshooting.md).
 
@@ -372,6 +418,8 @@ More: [Troubleshooting](troubleshooting.md).
 
 - `pam`: [Privileged access](https://github.com/dateo/testudo/blob/main/internal/pam/pam.go)
 - `page`: [The Zero-trust access page: requests and grants](https://github.com/dateo/testudo/blob/main/internal/web/assets/app.js)
+- `session`: [Console sessions through the remote gateway](https://github.com/dateo/testudo/blob/main/internal/web/remotesession.go)
 
 [^pam]: Privileged access
 [^page]: The Zero-trust access page: requests and grants
+[^session]: Console sessions through the remote gateway

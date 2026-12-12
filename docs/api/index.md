@@ -135,6 +135,7 @@
 * [/api/connect](console-connect.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
 * [/api/conntrack/flush](console-conntrack-flush.md) - A route of the console (outside /api/v1): any method: needs update on firewall.
 * [/console/_gallery](console-console-_gallery.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
+* [/console/session](console-console-session.md) - A route of the console (outside /api/v1): GET: needs a signed-in session.
 * [/api/device/nmap-scan](console-device-nmap-scan.md) - A route of the console (outside /api/v1): any method: needs scan.start on discovery.
 * [/api/device/scan](console-device-scan.md) - A route of the console (outside /api/v1): any method: needs scan.start on discovery.
 * [/api/devices/{id}](console-devices-id.md) - A route of the console (outside /api/v1): GET: needs view on discovery.
@@ -155,6 +156,8 @@
 * [/api/pam/deny](console-pam-deny.md) - A route of the console (outside /api/v1): any method: needs an approver's or an administrator's role.
 * [/api/pam/request](console-pam-request.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
 * [/api/pam/revoke](console-pam-revoke.md) - A route of the console (outside /api/v1): any method: needs delete on access.
+* [/api/pam/sessions/{grant}/recordings](console-pam-sessions-grant-recordings.md) - A route of the console (outside /api/v1): GET: needs view on access.
+* [/api/pam/sessions/{grant}/tunnel](console-pam-sessions-grant-tunnel.md) - A route of the console (outside /api/v1): GET: needs a signed-in session.
 * [/api/pam/ssh/cert](console-pam-ssh-cert.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
 * [/api/pam/ssh/host-cert](console-pam-ssh-host-cert.md) - A route of the console (outside /api/v1): any method: needs update on access.
 * [/api/pam](console-pam.md) - A route of the console (outside /api/v1): any method: needs view on access.
@@ -610,6 +613,12 @@
 * [/api/v1/radius-servers/{id}/uses](radius-servers-id-uses.md) - GET List the objects this RADIUS server references.
 * [/api/v1/radius-servers/{id}](radius-servers-id.md) - DELETE Delete a RADIUS server; GET Read a RADIUS server; PUT Replace a RADIUS server.
 * [/api/v1/radius-servers](radius-servers.md) - GET List RADIUS server objects; POST Create a RADIUS server.
+* [/api/v1/remote-gateways/{id}/effective](remote-gateways-id-effective.md) - GET The Remote gateway as one site or node sees it, with the origin of every overridden field.
+* [/api/v1/remote-gateways/{id}/references](remote-gateways-id-references.md) - GET What this Remote gateway uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
+* [/api/v1/remote-gateways/{id}/used-by](remote-gateways-id-used-by.md) - GET List the objects that reference this Remote gateway.
+* [/api/v1/remote-gateways/{id}/uses](remote-gateways-id-uses.md) - GET List the objects this Remote gateway references.
+* [/api/v1/remote-gateways/{id}](remote-gateways-id.md) - DELETE Delete a Remote gateway; GET Read a Remote gateway; PUT Replace a Remote gateway.
+* [/api/v1/remote-gateways](remote-gateways.md) - GET List Remote gateway objects; POST Create a Remote gateway.
 * [/api/v1/roles/{id}/effective](roles-id-effective.md) - GET The Role as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/roles/{id}/references](roles-id-references.md) - GET What this Role uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
 * [/api/v1/roles/{id}/used-by](roles-id-used-by.md) - GET List the objects that reference this Role.

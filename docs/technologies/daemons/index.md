@@ -7,7 +7,7 @@
 * [fence-agents](fence-agents.md) - Fencing for HA pairs: the agents that power off a failed member through its management controller before the standby takes over.
 * [FreeRADIUS](freeradius.md) - The RADIUS server of network access control (802.1X and MAB): built by Testudo as its own package, configured from the model, deciding through Testudo.
 * [FRR](frr.md) - The routing suite behind dynamic routing: Testudo renders frr.conf for BGP, OSPF and static routes and reloads it.
-* [Apache Guacamole](guacamole.md) - The broker of browser sessions to SSH and RDP targets for privileged access; Testudo talks to its API, Guacamole holds the target passwords.
+* [Apache Guacamole](guacamole.md) - guacd opens the SSH and RDP sessions of access grants: Testudo's own build on the appliance (managed remote gateway, sessions in the console), or a Guacamole of your own (external).
 * [hostapd, iw and wireless-regdb](hostapd.md) - The access-point daemon Testudo runs per Wi-Fi radio, the tool the box check reads the radio with, and the regulatory database the kernel needs for the country's channels.
 * [iproute2 and netlink](iproute2-and-netlink.md) - Interfaces, addresses, routes and neighbours: the iproute2 tools on the host and the netlink libraries Testudo talks to the kernel with.
 * [iptables](iptables.md) - The legacy packet filter: Testudo only reads it, to show rules other software still loads through it.

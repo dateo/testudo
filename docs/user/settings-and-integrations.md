@@ -1,7 +1,7 @@
 ---
 type: How-to
 title: "Settings and integrations"
-description: "System › Settings in the console: node settings with their scope, log export to a SIEM, the SNMP agent, the integrations (IPFIX, Sentry, Guacamole, the morning summary), name resolution and time, default data, and this node's own switch and account."
+description: "System › Settings in the console: node settings with their scope, log export to a SIEM, the SNMP agent, the integrations (IPFIX, Sentry, the remote gateways, the morning summary), name resolution and time, default data, and this node's own switch and account."
 status: draft
 tags: [user-guide, settings, integrations, siem, snmp]
 sources:
@@ -69,8 +69,11 @@ Node settings also hold:
   `netflow9` for collectors that only speak NetFlow v9); **Flow collector
   port** to receive IPFIX and NetFlow from your own switches;
   **eBPF telemetry**.
-- **Integrations**: **Sentry DSN** (a credential), and the Guacamole
-  address, connection, API user and password credential.
+- **Integrations**: **Sentry DSN** (a credential). Guacamole is no longer
+  here: it is a remote gateway under **Zero-trust access › Remote
+  gateways** ([Privileged access](privileged-access.md#open-a-session-in-the-browser)).
+  Settings that named a Guacamole became an external gateway of the same
+  scope when Testudo was updated.
 - **Name resolution & time**, **Sign-in page**, **Assistant**,
   **Network scan** and **Morning summary**, described below.
 
@@ -120,10 +123,10 @@ Reading your switches over SNMP is a different thing: see
 
 **Integrations** shows one card each for **Log export (syslog, CEF,
 JSON)**, **IPFIX / NetFlow**, **SNMP**, **MaxMind GeoIP**, **Sentry**,
-**Guacamole**, **Morning summary** and **Intelligence sources**, with a
+**Remote gateways (Guacamole)**, **Morning summary** and **Intelligence sources**, with a
 state (*off*, *not configured*, *configured*, the number of
 destinations) and **Configure**, which opens the form that holds
-it.[^integ] **Sentry**, **Guacamole** and **Morning summary** read the
+it.[^integ] **Sentry** and **Morning summary** read the
 node settings that apply to this node: the narrowest scope, with its
 overrides. Sentry is *configured* when a credential is picked in
 **Sentry DSN**.
@@ -133,8 +136,10 @@ overrides. Sentry is *configured* when a credential is picked in
 - **MaxMind GeoIP** says *moved*: the country and AS databases are now
   external data, under **Objects › Dynamic lists › External data** (see
   [Services and dynamic lists](services-and-dynamic-lists.md)).
-- **Guacamole** brokers the SSH and RDP sessions of access grants
-  ([Privileged access](privileged-access.md)).
+- **Remote gateways (Guacamole)** lists the enabled gateways: guacd on the
+  node (*managed*) or your Guacamole (*external*). They open the SSH and
+  RDP sessions of access grants
+  ([Privileged access](privileged-access.md#open-a-session-in-the-browser)).
 - **Integrations status** is the same question as an overview page:
   **Integrations**, **Healthy**, **Log exports** and an **Integration
   status** table.
