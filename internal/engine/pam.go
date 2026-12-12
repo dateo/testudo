@@ -146,7 +146,7 @@ func (e *Engine) IssueSSHCert(ctx context.Context, actor string, grantID, userPu
 func (e *Engine) publishAccessEvent(ev storage.AccessEvent) {
 	sev := events.SevInfo
 	switch ev.Action {
-	case "break_glass", "denied", "activation_failed", "capture_failed":
+	case "break_glass", "denied", "activation_failed", "capture_failed", pam.ActionSessionRefused:
 		sev = events.SevWarn
 	case "resource_upsert", "resource_delete", "policy_upsert", "policy_delete", "peer_bind":
 		// Configuration changes are in the access log; no alert noise.

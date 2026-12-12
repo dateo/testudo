@@ -944,6 +944,17 @@ type AccessPolicy struct {
 	// order, from who to the grant. A step may apply only when its guard
 	// holds.
 	Steps []AccessStep `json:"steps" yaml:"steps" validate:"required,min=2,max=16,dive" ui:"label=Workflow,widget=workflow,order=20,help=Checks from who to the grant; every one must pass. A step with a guard applies only when the guard holds" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The workflow: checks that must all pass, in order, from who may ask to the longest grant. A step with a guard (when) applies only when the guard holds and is skipped otherwise."`
+	// Sessions caps the console sessions one grant has open at once
+	// through the managed remote gateway (ADR 0046).
+	Sessions int `json:"sessions,omitempty" yaml:"sessions,omitempty" validate:"omitempty,min=1,max=16" ui:"label=Sessions per grant,order=30,help=Console sessions one grant may have open at once; empty is one" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" unit:"none" doc:"How many console sessions one grant may have open at once through the managed remote gateway; empty is one."`
+}
+
+// SessionsPerGrant is the cap on a grant's open console sessions.
+func (p *AccessPolicy) SessionsPerGrant() int {
+	if p == nil || p.Sessions <= 0 {
+		return 1
+	}
+	return p.Sessions
 }
 
 func (AccessPolicy) Kind() Kind { return KindAccessPolicy }

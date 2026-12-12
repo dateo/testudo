@@ -12020,6 +12020,16 @@
           ]
         },
         {
+          "name": "sessions",
+          "label": "Sessions per grant",
+          "type": "integer",
+          "order": 30,
+          "help": "Console sessions one grant may have open at once; empty is one",
+          "doc": "How many console sessions one grant may have open at once through the managed remote gateway; empty is one.",
+          "unit": "none",
+          "perm_group": "general"
+        },
+        {
           "name": "scope",
           "label": "Scope",
           "type": "string",

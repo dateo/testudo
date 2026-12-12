@@ -71,6 +71,8 @@ type Server struct {
 	// testPAM stands in for the engine's access manager in tests, which
 	// cannot start the real one (it needs netops).
 	testPAM *pam.Manager
+	// testSessions stands in for the engine's console sessions in tests.
+	testSessions remoteSessions
 	// testAnomalies stands in for the engine's anomaly detector in tests.
 	testAnomalies *anomaly.Detector
 	// push sends notices to registered phones (pushsend.go).
@@ -332,6 +334,9 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("/api/pam/breakglass", s.protect(s.handlePAMBreakGlass))
 	mux.HandleFunc("/api/pam/ssh/cert", s.protect(s.handlePAMSSHCert))
 	mux.HandleFunc("/api/pam/ssh/host-cert", s.protect(s.handlePAMSSHHostCert))
+	// Console sessions through the managed remote gateway (ADR 0046).
+	mux.HandleFunc("GET /api/pam/sessions/{grant}/tunnel", s.protect(s.handleRemoteTunnel))
+	mux.HandleFunc("GET /api/pam/sessions/{grant}/recordings", s.protect(s.handleRemoteRecordings))
 
 	mux.HandleFunc("/api/snapshot", s.protect(s.handleSnapshot))
 	mux.HandleFunc("/api/live", s.protect(s.handleLive))

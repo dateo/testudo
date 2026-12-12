@@ -105,7 +105,7 @@ func splitGateway(kind model.Kind, id string, object json.RawMessage) []SplitOff
 		"id": gw.ID, "name": "guacamole-" + ns.Name, "scope": ns.Scope,
 		"description": "Moved from the Guacamole fields of the node settings " + ns.Name + ".",
 		"made_with":   map[string]string{"kind": string(model.KindNodeSettings), "id": id},
-		"mode": model.GatewayExternal, "url": ns.URL, "api_user": ns.APIUser,
+		"mode":        model.GatewayExternal, "url": ns.URL, "api_user": ns.APIUser,
 	}
 	cred := ""
 	_ = json.Unmarshal(ns.Credential, &cred)

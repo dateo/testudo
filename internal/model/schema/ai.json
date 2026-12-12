@@ -4284,6 +4284,11 @@
           "doc": "The resource this policy lets people ask for."
         },
         {
+          "path": "sessions",
+          "doc": "How many console sessions one grant may have open at once through the managed remote gateway; empty is one.",
+          "unit": "none"
+        },
+        {
           "path": "steps",
           "doc": "The workflow: checks that must all pass, in order, from who may ask to the longest grant. A step with a guard (when) applies only when the guard holds and is skipped otherwise."
         },

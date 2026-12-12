@@ -1002,6 +1002,13 @@
             "type": "string",
             "x-rule": "scope"
           },
+          "sessions": {
+            "description": "How many console sessions one grant may have open at once through the managed remote gateway; empty is one.",
+            "maximum": 16,
+            "minimum": 1,
+            "title": "Sessions per grant",
+            "type": "integer"
+          },
           "steps": {
             "description": "The workflow: checks that must all pass, in order, from who may ask to the longest grant. A step with a guard (when) applies only when the guard holds and is skipped otherwise.",
             "items": {
