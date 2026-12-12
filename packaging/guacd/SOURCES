@@ -1,0 +1,15 @@
+# The guacamole-server source Testudo builds (docs/decisions/0046-managed-guacd.md):
+# Debian dropped guacd after bullseye, so the appliance carries its own.
+# scripts/guacd/build.sh refuses to build anything that does not match
+# every line here. Change them only together, for a new upstream release.
+VERSION=1.6.0
+TARBALL=guacamole-server-1.6.0.tar.gz
+URL=https://downloads.apache.org/guacamole/1.6.0/source/guacamole-server-1.6.0.tar.gz
+MIRROR=https://archive.apache.org/dist/guacamole/1.6.0/source/guacamole-server-1.6.0.tar.gz
+SHA256=8bc45675da96d7b6f39728160181e3d4ff3c08f460f6d26de5805b642bf13f2b
+# Michael Jumper (CODE SIGNING KEY), the key in Apache Guacamole's KEYS
+# file that signed the 1.6.0 release (checked 2026-12-12).
+SIGNING_KEY=F467E54ACC52F1D2778826865B2977AEE5E4518F
+# 2025-06-19, the release signature's time: fixes every timestamp the
+# build writes.
+SOURCE_DATE_EPOCH=1750369721

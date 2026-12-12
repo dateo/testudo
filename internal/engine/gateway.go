@@ -13,6 +13,8 @@ import (
 
 	"github.com/dateo/testudo/internal/confstore"
 	"github.com/dateo/testudo/internal/guacsession"
+	"github.com/dateo/testudo/internal/guacstage"
+	"github.com/dateo/testudo/internal/health"
 	"github.com/dateo/testudo/internal/integrations/guacamole"
 	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/pam"
@@ -33,29 +35,6 @@ const (
 	externalRef = "ext:"
 )
 
-// nodeGateway is the narrowest enabled remote gateway that applies to the
-// node, or nil.
-func nodeGateway(st *confstore.State, site, node string) *model.RemoteGateway {
-	var best *model.RemoteGateway
-	for _, o := range st.List(model.KindRemoteGateway) {
-		if !model.AppliesTo(o, site, node) {
-			continue
-		}
-		eff, _, err := model.Effective(o, site, node)
-		if err != nil {
-			continue
-		}
-		g := eff.(*model.RemoteGateway)
-		if !g.Enabled {
-			continue
-		}
-		if best == nil || scopeRank[g.Scope.Level()] > scopeRank[best.Scope.Level()] {
-			best = g
-		}
-	}
-	return best
-}
-
 // RemoteGateway is the gateway of a resource on this node: the one it
 // names, else the node's; nil while there is none or it is disabled.
 func (e *Engine) RemoteGateway(id string) *model.RemoteGateway {
@@ -65,7 +44,7 @@ func (e *Engine) RemoteGateway(id string) *model.RemoteGateway {
 	st := e.conf.store.Current()
 	site, node := e.locate(st)
 	if id == "" {
-		return nodeGateway(st, site, node)
+		return guacstage.NodeGateway(st, site, node)
 	}
 	o, ok := st.Get(model.KindRemoteGateway, id)
 	if !ok {
@@ -259,3 +238,69 @@ func (e *Engine) migrateLegacyGuacamole(ctx context.Context) {
 
 // Sessions are the console's open remote sessions on this node.
 func (e *Engine) Sessions() *guacsession.Registry { return &e.sessions }
+
+// GatewaySubsystem is the managed gateway's entry in Health.
+const GatewaySubsystem = "remote-gateway"
+
+// remoteGatewayLoop reports guacd into Health every 30 s and prunes the
+// recordings by the gateway's retention every hour.
+func (e *Engine) remoteGatewayLoop(ctx context.Context) {
+	if e.conf.guacd == nil {
+		return
+	}
+	e.wg.Add(1)
+	go func() {
+		defer e.wg.Done()
+		tick := time.NewTicker(30 * time.Second)
+		defer tick.Stop()
+		var pruned time.Time
+		for {
+			e.checkGateway(ctx)
+			if time.Since(pruned) > time.Hour {
+				e.pruneRecordings(time.Now())
+				pruned = time.Now()
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+			}
+		}
+	}()
+}
+
+// checkGateway marks the subsystem: OK while guacd runs and answers,
+// degraded otherwise; gone while no managed gateway applies.
+func (e *Engine) checkGateway(ctx context.Context) {
+	name, state, answers, err := e.conf.guacd.Status(ctx)
+	if name == "" && err == nil {
+		if _, was := e.sup.Registry().Get(GatewaySubsystem); was {
+			e.MarkSubsystem(GatewaySubsystem, false, health.StateOK, "", "")
+		}
+		return
+	}
+	switch {
+	case err != nil:
+		e.MarkSubsystem(GatewaySubsystem, false, health.StateDegraded, err.Error(), "")
+	case state != "running":
+		e.MarkSubsystem(GatewaySubsystem, false, health.StateDegraded, "guacd of the remote gateway "+name+" is "+state, "the stage starts it again at the next drift check")
+	case !answers:
+		e.MarkSubsystem(GatewaySubsystem, false, health.StateDegraded, "guacd of the remote gateway "+name+" runs but does not answer", "")
+	default:
+		e.MarkSubsystem(GatewaySubsystem, false, health.StateOK, "", "")
+	}
+}
+
+// pruneRecordings applies the node's managed gateway's retention.
+func (e *Engine) pruneRecordings(now time.Time) {
+	g := e.RemoteGateway("")
+	if g == nil || !g.Managed() || !g.Recording {
+		return
+	}
+	n, err := guacstage.Prune(guacstage.Recordings, g.RetentionDays, g.RetentionMB, now)
+	if err != nil {
+		log.Printf("remote gateway: pruning the recordings: %v", err)
+	} else if n > 0 {
+		log.Printf("remote gateway: %d recording files past the retention of %s deleted", n, g.Name)
+	}
+}

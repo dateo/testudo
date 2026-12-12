@@ -1,0 +1,17 @@
+# Build image for Testudo's guacd on Debian 13, the base of the appliance
+# image (packaging/appliance): the same base digest and snapshot as the
+# FreeRADIUS build. guacd with the SSH (libssh2) and RDP (FreeRDP 3)
+# protocols; no VNC, telnet, Kubernetes, audio or guacenc.
+ARG BASE=debian@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
+FROM ${BASE}
+ARG SNAPSHOT=20261124T000000Z
+ENV DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 TZ=UTC
+RUN rm -f /etc/apt/sources.list.d/debian.sources \
+ && printf 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/%s trixie main\ndeb [check-valid-until=no] http://snapshot.debian.org/archive/debian/%s trixie-updates main\ndeb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/%s trixie-security main\n' \
+      "$SNAPSHOT" "$SNAPSHOT" "$SNAPSHOT" > /etc/apt/sources.list \
+ && apt-get -o Acquire::Retries=5 update \
+ && apt-get install -y --no-install-recommends \
+      build-essential dpkg-dev file pkgconf ca-certificates gpgv gnupg \
+      libcairo2-dev libjpeg62-turbo-dev libpng-dev libwebp-dev uuid-dev \
+      libpango1.0-dev libssh2-1-dev libssl-dev freerdp3-dev \
+ && rm -rf /var/lib/apt/lists/*
