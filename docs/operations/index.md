@@ -13,7 +13,7 @@
 * [Send logs to a SIEM](logs-and-siem.md) - Where logged packets go, exporting firewall, alert, access, audit and configuration records as syslog, CEF or JSON, and flow export.
 * [Monitor Testudo](monitoring.md) - Health and readiness endpoints, the Prometheus scrape with a read-only token, the metrics worth alerting on, and SNMP.
 * [Upgrade from a build before the model](upgrade-from-before-the-model.md) - What the first start of a model-based build does with the files of an older installation, and what to check before upgrading.
-* [Upgrade Testudo](upgrades.md) - Back up, upgrade the standby of a pair first, one node at a time across sites, and check readiness.
+* [Upgrade Testudo](upgrades.md) - Install signed releases from System › Updates or testudo update: a backup first, the appliance into its other slot and back by itself when the new version does not come up; other installs by package; one cluster member at a time.
 
 # Overview
 

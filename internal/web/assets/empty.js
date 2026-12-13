@@ -35,6 +35,7 @@
     'objects.uses': ['running', 'This {kind} uses nothing else', 'Objects it refers to are listed here.'],
     'traffic.cluster': ['off', 'No connection seen at more than one member', 'Flow capture has to run on the members; start it under Flows on each.'],
     // Cluster
+    'updates.nopolicy': ['off', 'No update policy for this node', 'Without one it looks for no release. Add one under Update policies: where releases are and when to take them.', { label: 'Update policies', href: '#/update-policies' }],
     'cluster.alone': ['off', 'This node runs alone', 'To make it part of a cluster, start it with --cluster-raft and --cluster-api, on addresses of the site mesh, never on a WAN interface.'],
     // Anomalies
     'netdev.none': ['first', 'No network device yet', 'A discovery finds switches, access points and routers over SNMP and LLDP: add one under Network devices, Discovery.'],

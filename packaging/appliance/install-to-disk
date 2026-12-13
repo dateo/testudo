@@ -60,11 +60,15 @@ fi
 name=$(basename "$dev")
 what="$dev ($(lsblk -dno SIZE,MODEL "$dev" | tr -s ' ' | sed 's/^ //; s/ $//'))"
 
-# The image's version (testudo-fw6d_<version>.raw.zst), and the version
-# the disk holds now (IMAGE_VERSION of root-a's os-release), if any.
+# The image's version (testudo-fw6d_<version>.raw.zst), and the versions
+# the disk holds now: the labels of its root slots (testudo_<version>,
+# docs/decisions/0047-appliance-updates.md), or IMAGE_VERSION of an older
+# image's root-a, if any.
 version=$(basename "$img" .raw.zst); version=${version#testudo-fw6d_}
 installed() {
 	local root mnt v=
+	v=$(lsblk -lnpo PARTLABEL "$dev" | sed -n 's/^testudo_//p' | paste -sd/ -)
+	if [ -n "$v" ]; then echo "$v"; return 0; fi
 	root=$(lsblk -lnpo NAME,PARTLABEL "$dev" | awk '$2 == "root-a" {print $1; exit}')
 	[ -n "$root" ] || return 0
 	mnt=$(mktemp -d)

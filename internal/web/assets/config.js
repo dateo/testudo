@@ -123,7 +123,7 @@ const PANE = {
   access_resource: 'access', access_policy: 'access', remote_gateway: 'access', holiday_calendar: 'access', mdm_connection: 'access', access_grant: 'access', access_settings: 'access', captive_portal: 'guests', voucher_batch: 'guests',
   user: 'identity', group: 'identity', role: 'identity', sign_in_settings: 'identity', api_token: 'identity', wall_display: 'identity', mobile_device: 'identity', oidc_provider: 'identity', ldap_directory: 'identity',
   radius_server: 'identity', tacacs_server: 'identity', saml_provider: 'identity', radius_accounting: 'identity',
-  node_settings: 'settings', log_export: 'settings', snmp_agent: 'settings', snmp_user: 'settings', ai_endpoint: 'settings', certificate: 'certs', credential: 'certs',
+  node_settings: 'settings', update_policy: 'settings', log_export: 'settings', snmp_agent: 'settings', snmp_user: 'settings', ai_endpoint: 'settings', certificate: 'certs', credential: 'certs',
   lb_service: 'lb', lb_router: 'lb', lb_backend_pool: 'lb', middleware: 'lb',
   site: 'cluster', cluster_node: 'cluster', ha_pair: 'cluster', rollout_policy: 'cluster', fence_device: 'cluster',
   dhcp_scope: 'dhcp', router_advert: 'dhcp', dhcp_relay: 'dhcp', dns_resolver: 'dns', dns_record: 'dns', dynamic_dns: 'dns', ntp_service: 'ntp',
@@ -137,7 +137,7 @@ const LABEL = {
   filter_rule: 'Rules', zone: 'Zones', policy_set: 'Policy sets', policy_set_instance: 'Set placements', alias: 'Lists', geo_region: 'Regions', host: 'Hosts', host_group: 'Host groups', service: 'Services', service_group: 'Service groups', firewall_policy: 'Default rules', nat_rule: 'NAT rules', intel_source: 'Intelligence sources', ips_policy: 'IPS policy', ips_rule_source: 'Signature sources', app_rule: 'Applications', xdp_filter: 'Early drop', credential: 'Credentials',
   interface: 'Interfaces', bond: 'Bonds', bridge: 'Bridges', vlan: 'VLANs', pppoe: 'PPPoE', dhcpv6_client: 'DHCPv6', wifi_radio: 'Wi-Fi radios', wifi_network: 'Wi-Fi networks', wifi_roaming_group: 'Wi-Fi roaming', route: 'Static routes', gateway: 'Gateways', bgp_neighbor: 'BGP', ospf_area: 'OSPF', vrf: 'VRFs', policy_route: 'Policy routes',
   wg_tunnel: 'Tunnels', wg_peer: 'Peers', ipsec_tunnel: 'IPsec', access_resource: 'Resources', access_policy: 'Access policies', remote_gateway: 'Remote gateways', holiday_calendar: 'Holiday calendars', mdm_connection: 'MDM connections', access_grant: 'Grants', access_settings: 'Access settings', captive_portal: 'Captive portals', voucher_batch: 'Vouchers',
-  user: 'Users', group: 'User groups', role: 'Roles', sign_in_settings: 'Sign-in settings', node_settings: 'Node settings', ai_endpoint: 'Assistant models', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens', wall_display: 'Wall displays', mobile_device: 'Phones',
+  user: 'Users', group: 'User groups', role: 'Roles', sign_in_settings: 'Sign-in settings', node_settings: 'Node settings', ai_endpoint: 'Assistant models', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens', update_policy: 'Update policies', wall_display: 'Wall displays', mobile_device: 'Phones',
   lb_service: 'Load balancer services', lb_router: 'Routers', lb_backend_pool: 'Pools', middleware: 'Middlewares',
   site: 'Sites', cluster_node: 'Nodes', fabric: 'Fabric', path_policy: 'Path policies', ha_pair: 'HA pairs', rollout_policy: 'Rollout', fence_device: 'Fence devices',
   dhcp_scope: 'Scopes', router_advert: 'Router advertisements', dns_resolver: 'Resolver', dns_record: 'Records', dynamic_dns: 'Dynamic DNS', ntp_service: 'Service', dhcp_relay: 'Relays', scan_schedule: 'Schedules', device_merge: 'Merges', snmp_profile: 'SNMP profiles', infra_discovery: 'Discovery', device_class: 'Device classes', network_device: 'Adopted', check_exception: 'Intended findings', firmware_baseline: 'Firmware', wireless_controller: 'Controllers', snmp_agent: 'SNMP', snmp_user: 'SNMP users',
@@ -174,7 +174,7 @@ const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', routes: 'routes',
   guests: 'captive-portals' };
 // Views that are not a kind, and the entry each belongs to.
 const VIEW_PANE = { 'integrations-overview': 'settings', 'service-catalog': 'svccat', 'dhcp-overview': 'dhcp', 'dhcp-leases': 'dhcp',
-  'dns-overview': 'dns', 'ntp-overview': 'ntp', naming: 'settings', 'default-data': 'settings', 'cluster-overview': 'cluster', 'site-flows': 'cluster', changesets: 'changes', history: 'changes', audit: 'changes',
+  'dns-overview': 'dns', 'ntp-overview': 'ntp', naming: 'settings', 'default-data': 'settings', updates: 'settings', 'cluster-overview': 'cluster', 'site-flows': 'cluster', changesets: 'changes', history: 'changes', audit: 'changes',
   data: 'intel' };
 const paneOf = seg => VIEW_PANE[seg] || PANE[S.forms.find(f => f.plural === seg)?.kind];
 const paneEl = name => document.querySelector(`.pane[data-pane="${name}"]`);
@@ -279,6 +279,8 @@ function buildBars() {
   add('dns', ['services'], 'unshift', { plural: 'dns-overview', label: 'DNS service' });
   add('ntp', ['services'], 'unshift', { plural: 'ntp-overview', label: 'Overview' });
   add('settings', ['settings'], 'push', { plural: 'naming', label: 'Name resolution & time' }, { plural: 'default-data', label: 'Data & first run' });
+  // This node's updates (ADR 0047): system:read shows them.
+  add('settings', ['system'], 'unshift', { plural: 'updates', label: 'Updates' });
   // External data (ADR 0032, E9): the catalogue beside the sources.
   add('intel', ['firewall'], 'push', { plural: 'data', label: 'External data' });
   add('cluster', ['cluster'], 'unshift', { plural: 'cluster-overview', label: 'Cluster status' }, { plural: 'site-flows', label: 'Flows across sites' });
@@ -446,6 +448,7 @@ async function route(ev) {
   if (/^(dhcp|dns|ntp)-overview$/.test(seg)) { S.form = null; return serviceOverview(seg.split('-')[0]); }
   if (seg === 'naming') { S.form = null; return namingView(); }
   if (seg === 'default-data') { S.form = null; return dataView(); }
+  if (seg === 'updates') { S.form = null; return updatesView(); }
   if (seg === 'data') { S.form = null; return ExtDataPages.view(id, query); }
   if (seg === 'dhcp-leases') { S.form = null; return leasesView(); }
   if (seg === 'service-catalog') { S.form = null; return serviceCatalogView(); }
@@ -2436,6 +2439,71 @@ async function firstRunNote() {
     ? `${n(made, 'default data source is', 'default data sources are')} fetched: countries, networks, services and threat lists${more ? `, and ${n(more, 'more is', 'more are')} offered` : ''}. Data only; no rule uses them until you make one.`
     : `${n(more, 'default data source is', 'default data sources are')} offered: countries, networks, services and threat lists. Nothing is fetched until you add them.`;
   Feedback.banner(host, 'first-run', { level: 'info', text, action: { label: 'Review the data sources', run: () => { location.hash = '#/default-data'; } } });
+}
+
+// System › Updates (docs/decisions/0047-appliance-updates.md): this node's
+// version and slots, the release its update policy offers with its
+// signature, the backups taken before updates, and the actions.
+async function updatesView() {
+  const g = gen, main = $('#cfg-main');
+  const stop = Feedback.later(main, 10);
+  const r = await api('GET', '/system/updates');
+  stop();
+  if (g !== gen) return;
+  const head = el('header', {}, el('h2', { text: 'Updates' }));
+  if (!r.ok) return fill(main, head, Empty.failed(problem(r, 'The updates of this node could not be read'), updatesView));
+  const u = r.data, st = u.state || {}, sl = u.slots || {};
+  const pol = S.byKind.update_policy, writable = pol && can(pol, 'write');
+  const ago = t => t && !String(t).startsWith('0001') ? TQ.ago(t) : '';
+  const act = async (what, path, body, done) => {
+    const res = await api('POST', '/system/updates/' + path, body);
+    if (!res.ok) return toast(problem(res, `${what}: not done`), 'err');
+    toast(done);
+    updatesView();
+  };
+  const row = (k, v) => el('div', { class: 'kv' }, el('span', { class: 'dim', text: k }), el('span', { text: v }));
+  const other = u.rollback_to;
+  const running = el('section', { class: 'card', 'aria-label': 'Running' }, el('h3', { text: 'This node' }),
+    row('Running', u.running || 'a development build'),
+    row('Slots', sl.ab ? (sl.slots || []).map(v => v || 'empty').join(' · ') : 'one: updates come as a package'),
+    ...(u.slots_error ? [row('Slots', u.slots_error)] : []),
+    row('Trusted signing keys', (u.trusted_keys || []).join(', ') || 'none: no release can be installed'));
+  const a = st.available;
+  const busy = ['installing', 'rebooting'].includes(st.phase);
+  const avail = el('section', { class: 'card', 'aria-label': 'Available' }, el('h3', { text: 'Available' }),
+    !u.policy ? Empty.node('updates.nopolicy', { compact: true })
+      : a ? el('div', {}, row('Version', a.version), row('Signature', `good, key ${st.key_id || '?'}`),
+          a.date ? row('Released', ago(a.date)) : null, a.notes ? el('pre', { class: 'upd-notes', text: a.notes }) : null)
+        : el('p', { class: 'dim', text: st.check_error ? `The last check failed: ${st.check_error}` : 'This node runs the newest release of its channel.' }),
+    u.policy ? row('Checked', ago(st.checked_at) || 'not yet') : null,
+    u.policy ? row('Window', u.in_window ? 'open now' : 'closed now') : null,
+    u.waiting_for ? row('Waits', u.waiting_for) : null);
+  const last = el('section', { class: 'card', 'aria-label': 'Last update' }, el('h3', { text: 'Last update' }),
+    st.target ? row('Update', `${st.from} → ${st.target}`) : el('p', { class: 'dim', text: 'None yet.' }),
+    st.target ? row('State', st.outcome ? st.outcome.replace('_', ' ') : st.phase) : null,
+    st.error ? row('Error', st.error) : null,
+    row('Last backup', (u.backups || [])[0] ? `${u.backups[0].split('/').pop()}${st.backup_at ? ', ' + ago(st.backup_at) : ''}` : 'none'));
+  const buttons = !writable ? [] : [
+    u.policy && el('button', { type: 'button', text: 'Check now', disabled: busy, onclick: () => act('Check', 'check', {}, 'Checked') }),
+    a && st.phase !== 'installed' && el('button', { type: 'button', class: 'primary', text: 'Install now', disabled: busy, onclick: async () => {
+      if (!await Feedback.confirm({ title: `Install ${a.version} now?`, confirmLabel: 'Install now', danger: true,
+        body: sl.ab ? `A backup is taken first, ${a.version} is written into the other slot, and the node reboots into it. If it does not come up, the node boots back into ${u.running} by itself.`
+          : `A backup is taken first, then the package is installed and Testudo restarts.` })) return;
+      act('Install', 'install', { version: a.version, when: 'now' }, `Installing ${a.version}`);
+    } }),
+    a && sl.ab && st.phase !== 'installed' && el('button', { type: 'button', text: 'Install in the window', disabled: busy,
+      onclick: () => act('Install', 'install', { version: a.version, when: 'window' }, `${a.version} is installed and boots in the window`) }),
+    st.phase === 'installed' && el('button', { type: 'button', class: 'primary', text: `Reboot into ${st.target} now`,
+      onclick: () => act('Reboot', 'reboot', {}, 'Rebooting') }),
+    sl.ab && other && el('button', { type: 'button', text: `Roll back to ${other}`, disabled: busy, onclick: async () => {
+      if (!await Feedback.confirm({ title: `Roll back to ${other}?`, confirmLabel: 'Roll back', danger: true,
+        body: `The node reboots into ${other}. A configuration ${u.running} has changed in a way ${other} cannot read is restored from the backup taken before the update; changes made since are lost.` })) return;
+      act('Roll back', 'rollback', {}, `Rolling back to ${other}`);
+    } }),
+  ].filter(Boolean);
+  fill(main, head, el('div', { class: 'upd' }, running, avail, last, buttons.length ? el('div', { class: 'cfg-actions' }, buttons) : null));
+  // An install runs in the background: follow it while this view is open.
+  if (busy) setTimeout(() => { if (g === gen) updatesView(); }, 3000);
 }
 
 async function dataView() {

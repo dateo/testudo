@@ -49,6 +49,7 @@ state of its own):
 | `objects.usedBy` | running | Nothing uses this {kind} | Rules, groups and settings that refer to it are listed here. |  |
 | `objects.uses` | running | This {kind} uses nothing else | Objects it refers to are listed here. |  |
 | `traffic.cluster` | off | No connection seen at more than one member | Flow capture has to run on the members; start it under Flows on each. |  |
+| `updates.nopolicy` | off | No update policy for this node | Without one it looks for no release. Add one under Update policies: where releases are and when to take them. | Update policies |
 | `cluster.alone` | off | This node runs alone | To make it part of a cluster, start it with --cluster-raft and --cluster-api, on addresses of the site mesh, never on a WAN interface. |  |
 | `netdev.none` | first | No network device yet | A discovery finds switches, access points and routers over SNMP and LLDP: add one under Network devices, Discovery. |  |
 | `anomalies.none` | running | No open anomalies | Every watched figure is compared with its usual range for the weekday and hour; what leaves it for long enough shows here. |  |

@@ -1,0 +1,19 @@
+# The root file system of a release into the free root slot
+# (docs/decisions/0047-appliance-updates.md). Testudo has fetched the
+# release and checked its signature before; systemd-sysupdate takes it
+# from that local directory only (--transfer-source).
+[Transfer]
+ProtectVersion=%A
+
+[Source]
+Type=regular-file
+Path=/
+PathRelativeTo=explicit
+MatchPattern=testudo-fw6d_@v.root.raw.xz
+
+[Target]
+Type=partition
+Path=auto
+MatchPattern=testudo_@v
+MatchPartitionType=root
+InstancesMax=2

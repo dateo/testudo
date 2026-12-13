@@ -280,6 +280,7 @@
     "snmp_profile": "netdev",
     "snmp_user": "settings",
     "tacacs_server": "identity",
+    "update_policy": "settings",
     "user": "identity",
     "vlan": "ifaces",
     "voucher_batch": "guests",
@@ -614,6 +615,12 @@
       "section": "settings",
       "plural": "default-data",
       "label": "Data \u0026 first run"
+    },
+    {
+      "section": "settings",
+      "plural": "updates",
+      "label": "Updates",
+      "first": true
     },
     {
       "section": "intel",

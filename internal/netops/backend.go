@@ -89,6 +89,8 @@ type Op struct {
 	Proxy   *ProxyRequest  `json:"proxy,omitempty"`
 	PAM     *PAMRequest    `json:"pam,omitempty"`
 	Daemon  *DaemonRequest `json:"daemon,omitempty"`
+	// Update is an appliance update action (OpSystemUpdate).
+	Update *UpdateRequest `json:"update,omitempty"`
 	// Hostapd is a BSS's neighbor list for OpHostapdNeighbors.
 	Hostapd *HostapdNeighbors `json:"hostapd,omitempty"`
 
@@ -206,6 +208,10 @@ func (w *Writer) queryDirect(op Op) ([]byte, error) {
 			return nil, fmt.Errorf("daemon status missing request")
 		}
 		return marshalResult(runDaemon(DaemonRequest{Name: op.Daemon.Name, Mode: DaemonStatus, RunDir: op.Daemon.RunDir, Interface: op.Daemon.Interface}))
+	case OpQuerySlots:
+		return marshalResult(querySlots())
+	case OpQueryImageState:
+		return json.Marshal(imageState())
 	case OpQueryPAMAuth:
 		if op.PAM == nil {
 			return nil, fmt.Errorf("pam login missing request")
@@ -285,6 +291,11 @@ func (w *Writer) applyDirect(op Op) error {
 		}
 		_, err := runDaemon(*op.Daemon)
 		return err
+	case OpSystemUpdate:
+		if op.Update == nil {
+			return fmt.Errorf("system update missing request")
+		}
+		return runSystemUpdate(*op.Update)
 	case OpHostapdNeighbors:
 		if op.Hostapd == nil {
 			return fmt.Errorf("hostapd neighbors missing request")

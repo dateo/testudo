@@ -87,6 +87,7 @@
 * [SNMP profile (snmp_profile)](snmp_profile.md) - SNMPProfile is a way to ask devices over SNMP: SNMPv3 with a user and its keys (or v2c with a community); the kind's fields, validation, references and permissions.
 * [SNMP user (snmp_user)](snmp_user.md) - SNMPUser is an SNMPv3 user of the node's SNMP agent: authenticated with SHA-256 and encrypted with AES, read-only; the kind's fields, validation, references and permissions.
 * [TACACS+ server (tacacs_server)](tacacs_server.md) - TACACSServer proves console logins against TACACS+ servers (PAP); the groups come from an authorization request for the console's service; the kind's fields, validation, references and permissions.
+* [Update policy (update_policy)](update_policy.md) - UpdatePolicy says where a node finds signed releases of Testudo (a channel or a pinned version at a source), how often it checks, and when it may install them and reboot: in its maintenance window, by itself only with auto_install; the kind's fields, validation, references and permissions.
 * [User (user)](user.md) - User is an identity known to the appliance; the kind's fields, validation, references and permissions.
 * [VLAN (vlan)](vlan.md) - VLAN is a tagged sub-interface of a node's device; the kind's fields, validation, references and permissions.
 * [Guest vouchers (voucher_batch)](voucher_batch.md) - VoucherBatch is a set of voucher codes for a captive portal, made from a key the cluster keeps: the console shows them for printing; the kind's fields, validation, references and permissions.

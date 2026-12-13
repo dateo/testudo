@@ -235,7 +235,7 @@ func loadSnapshot(path string) (*State, error) {
 		return nil, fmt.Errorf("confstore: %s: %w", path, err)
 	}
 	if snap.Schema > model.SchemaVersion {
-		return nil, fmt.Errorf("confstore: %s was written by a newer version (schema %d)", path, snap.Schema)
+		return nil, fmt.Errorf("confstore: %s was %w (schema %d)", path, ErrNewerSchema, snap.Schema)
 	}
 	st.index, st.hash = snap.Index, snap.Hash
 	put := func(kind model.Kind, raw json.RawMessage) error {

@@ -84,6 +84,7 @@ var viewDocs = map[string]string{
 	"ntp-overview":          "The time service: chrony, its sources and the interfaces it serves.",
 	"naming":                "Name resolution and time on this node: DNS servers, search domains, time sources and zone, with where each comes from; test a name and the clock.",
 	"default-data":          "Data and first run: the default data sources (GeoIP, threat lists, signatures), each with its size, licence and a switch.",
+	"updates":               "Updates of this node: the running version and its root slots, the newest signed release its update policy offers with its notes, the last update and backup, and Install now, Install in the window, Reboot into and Roll back.",
 	"data":                  "External data: the catalogue of threat lists, countries, regions, AS and cloud ranges, with a lookup of an address or name.",
 	"cluster-overview":      "Cluster status: members, the leader, HA pairs and replication.",
 	"site-flows":            "Flows across sites: traffic between the sites of a cluster.",

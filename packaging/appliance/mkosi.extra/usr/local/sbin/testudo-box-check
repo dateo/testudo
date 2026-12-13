@@ -40,11 +40,17 @@ disk=$(basename "$(readlink -f "/sys/dev/block/$(mountpoint -d /)/..")")
 info "system disk: $(lsblk -dno NAME,TRAN,SIZE,MODEL "/dev/$disk" 2>/dev/null | tr -s ' ')"
 [ "$(lsblk -dno TRAN "/dev/$disk" 2>/dev/null)" = usb ] && info "the system runs from a USB disk: the internal disk is installed by writing the image to it (README.md)"
 labels=$(lsblk -nro PARTLABEL "/dev/$disk" 2>/dev/null)
-for label in root-a testudo-state; do
-	echo "$labels" | grep -qx "$label" && ok "partition $label on $disk" || bad "partition $label on $disk"
-done
+# Root slots are labelled with their version (testudo_<version>, ADR 0047);
+# an image from before that has root-a.
+running=$(sed -n 's/^IMAGE_VERSION=//p' /usr/lib/os-release | tr -d '"')
+echo "$labels" | grep -qx -e "testudo_$running" -e root-a && ok "partition of the running version $running on $disk" || bad "partition testudo_$running on $disk"
+echo "$labels" | grep -qx testudo-state && ok "partition testudo-state on $disk" || bad "partition testudo-state on $disk"
+slots=$(echo "$labels" | grep -c -e '^testudo_' -e '^_empty$')
 # Slot B is dropped on a disk without room for it (16 GB).
-echo "$labels" | grep -qx _empty && ok "partition _empty (slot B)" || info "no slot B: the disk has no room for it (fine on 16 GB; updates need 32 GB)"
+[ "$slots" -ge 2 ] && ok "two root slots: $(echo "$labels" | grep -e '^testudo_' -e '^_empty$' | paste -sd' ' -)" || info "one root slot: updates come as a package (slot B needs a disk of 32 GB)"
+[ -x /usr/lib/systemd/systemd-sysupdate ] && ok "systemd-sysupdate" || bad "systemd-sysupdate missing (systemd-container)"
+n=$(ls /usr/share/testudo/update-keys/*.pub 2>/dev/null | wc -l)
+[ "$n" -gt 0 ] && ok "$n trusted release key(s)" || info "no trusted release key: this image installs no update"
 src=$(findmnt -n -o SOURCE /var/lib/testudo 2>/dev/null)
 state=$(readlink -f /dev/testudo-state 2>/dev/null)
 [ -n "$src" ] && [ -n "$state" ] && [ "$(readlink -f "$src")" = "$state" ] && /usr/local/libexec/testudo-on-root-disk "${state#/dev/}" && ok "/var/lib/testudo on testudo-state of $disk ($src)" || bad "/var/lib/testudo on testudo-state of $disk (mounted from: ${src:-nothing})"
@@ -53,7 +59,7 @@ state=$(readlink -f /dev/testudo-state 2>/dev/null)
 # has the same partition UUIDs, and the boot may take root from either.
 for d in $(lsblk -dnro NAME,TYPE | awk '$2 == "disk" {print $1}'); do
 	[ "$d" = "$disk" ] && continue
-	lsblk -nro PARTLABEL "/dev/$d" 2>/dev/null | grep -qx -e root-a -e testudo-state || continue
+	lsblk -nro PARTLABEL "/dev/$d" 2>/dev/null | grep -qx -e root-a -e testudo-state -e '^testudo_.*' || continue
 	if lsblk -nro PARTUUID "/dev/$d" | grep -qxF "$(lsblk -ndo PARTUUID "$rootdev")"; then
 		bad "$d holds the same image as $disk (same partition UUIDs): take it out before the next boot"
 	else

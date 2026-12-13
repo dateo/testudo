@@ -8,7 +8,8 @@
 # Debian 13 with the Testudo package of this tree, Testudo's FreeRADIUS
 # for Debian 13 and the daemons Testudo drives. Needs docker (the two
 # packages) and mkosi 25 or newer; mkosi builds in its default tools tree,
-# so the host's distribution does not matter.
+# so the host's distribution does not matter. Arguments go to mkosi for
+# the image, such as --extra-tree=DIR or --workspace-directory=DIR.
 #
 # Environment:
 #   VERSION        image and package version (default: as scripts/build-deb.sh)
@@ -16,7 +17,15 @@
 #                  testudo, which root has to change at the first login;
 #                  one given here is kept (a test box)
 #   ROOT_SSH_KEY   a public key file root accepts over SSH (a test box)
+#   UPDATE_KEYS    a directory of release keys (*.pub, testudo update
+#                  keygen) the image trusts for updates, in
+#                  /usr/share/testudo/update-keys
 #   INSTALLER      0: no installer stick (default 1: build it as well)
+#   PACKAGES       a directory with the testudo, testudo-freeradius and
+#                  testudo-guacd packages to take instead of building them
+#                  (no docker needed); VERSION then defaults to testudo's
+#   RELEASE        1: also write the release of this image for updates
+#                  (scripts/release-appliance.sh: dist/appliance/release)
 #   MKOSI          how to run mkosi (default: mkosi, or sudo mkosi where
 #                  the kernel keeps capabilities from unprivileged user
 #                  namespaces, as Ubuntu's does)
@@ -38,22 +47,35 @@ mv=$(mkosi --version 2>/dev/null | grep -o '[0-9][0-9]*' | head -1)
 debs="$root/dist/appliance/debs"
 rm -rf "$debs" && mkdir -p "$debs"
 
-deb=$(sh scripts/build-deb.sh | tail -1)
-cp "$deb" "$debs/"
-version=$(dpkg-deb -f "$deb" Version 2>/dev/null || basename "$deb" | sed 's/^testudo_//; s/_[^_]*\.deb$//')
-
-sh scripts/freeradius/build.sh --target debian-13 >/dev/null
-cp "$(ls dist/freeradius/debian-13/testudo-freeradius_*~debian13_*.deb | tail -1)" "$debs/"
-sh scripts/guacd/build.sh --target debian-13 >/dev/null
-cp "$(ls dist/guacd/debian-13/testudo-guacd_*~debian13_*.deb | tail -1)" "$debs/"
+if [ -n "${PACKAGES:-}" ]; then
+	cp "$PACKAGES"/testudo_*.deb "$PACKAGES"/testudo-freeradius_*.deb "$PACKAGES"/testudo-guacd_*.deb "$debs/"
+	deb=$(ls "$debs"/testudo_*.deb | tail -1)
+else
+	deb=$(sh scripts/build-deb.sh | tail -1)
+	cp "$deb" "$debs/"
+	sh scripts/freeradius/build.sh --target debian-13 >/dev/null
+	cp "$(ls dist/freeradius/debian-13/testudo-freeradius_*~debian13_*.deb | tail -1)" "$debs/"
+	sh scripts/guacd/build.sh --target debian-13 >/dev/null
+	cp "$(ls dist/guacd/debian-13/testudo-guacd_*~debian13_*.deb | tail -1)" "$debs/"
+fi
+version=${VERSION:-$(dpkg-deb -f "$deb" Version 2>/dev/null || basename "$deb" | sed 's/^testudo_//; s/_[^_]*\.deb$//')}
 
 # An image version may not hold "+" or "~" (it ends up in file names and
 # the os-release IMAGE_VERSION).
 imgver=$(echo "$version" | tr '+~' '..')
+# Root A is labelled with the version, and the UKI names it as its root:
+# each slot boots its own kernel with its own root
+# (docs/decisions/0047-appliance-updates.md). repart takes no specifier
+# for the version in a label, so the definitions get it here.
+repart="$root/dist/appliance/repart"
+rm -rf "$repart" && mkdir -p "$repart"
+for f in packaging/appliance/repart/*.conf; do
+	sed "s/@VERSION@/$imgver/g" "$f" >"$repart/$(basename "$f")"
+done
 # root's password: the default testudo is changed at the first login; one
 # given here is kept, so a test box does not ask for a new one
 # (packaging/appliance/BOX-TEST.md).
-set --
+# The arguments of this script go to mkosi as they are, before these.
 marker="$root/dist/appliance/root-password-set"
 rm -rf "$marker"
 if [ -n "${ROOT_PASSWORD:-}" ]; then
@@ -66,6 +88,12 @@ if [ -n "${ROOT_SSH_KEY:-}" ]; then
 	rm -rf "$keys" && install -d -m 0700 "$keys/root/.ssh"
 	install -m 0600 "$ROOT_SSH_KEY" "$keys/root/.ssh/authorized_keys"
 	set -- "$@" --extra-tree="$keys"
+fi
+if [ -n "${UPDATE_KEYS:-}" ]; then
+	ukeys="$root/dist/appliance/update-keys"
+	rm -rf "$ukeys" && install -d -m 0755 "$ukeys/usr/share/testudo/update-keys"
+	install -m 0644 "$UPDATE_KEYS"/*.pub "$ukeys/usr/share/testudo/update-keys/"
+	set -- "$@" --extra-tree="$ukeys"
 fi
 # mkosi builds unprivileged in a user namespace, through systemd-nsresourced
 # or, without it (systemd before 256), one of its own. A kernel that keeps
@@ -94,6 +122,9 @@ $mkosi -C packaging/appliance \
 	--tools-tree=default \
 	--package-directory="$debs" \
 	--image-version="$imgver" \
+	--repart-directory="$repart" \
+	--kernel-command-line="root=PARTLABEL=testudo_$imgver" \
+	--split-artifacts=yes \
 	--output-directory="$root/dist/appliance" \
 	"$@" --force build
 
@@ -118,5 +149,8 @@ if [ "${INSTALLER:-1}" = 1 ]; then
 fi
 if [ "$asroot" = 1 ]; then
 	sudo chown -R "$(id -u):$(id -g)" "$root/dist/appliance"
+fi
+if [ "${RELEASE:-0}" = 1 ]; then
+	sh scripts/release-appliance.sh "$imgver" "$deb"
 fi
 ls -l dist/appliance | sed 1d

@@ -11,8 +11,10 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
+	"log"
 	"os"
 	"os/signal"
 	"strings"
@@ -21,12 +23,14 @@ import (
 
 	"github.com/dateo/testudo/internal/capture"
 	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/confstore"
 	"github.com/dateo/testudo/internal/engine"
 	sentryx "github.com/dateo/testudo/internal/integrations/sentry"
 	"github.com/dateo/testudo/internal/netops"
 	"github.com/dateo/testudo/internal/privsep"
 	"github.com/dateo/testudo/internal/storage"
 	"github.com/dateo/testudo/internal/tui"
+	"github.com/dateo/testudo/internal/update"
 )
 
 const banner = `      ___    __________ ________   ______ __________  __   __   _______     ______
@@ -55,6 +59,14 @@ func run() error {
 	}
 	if len(os.Args) > 1 && os.Args[1] == proxyExecArg {
 		return runProxyExec(os.Args[2:])
+	}
+	// What the transient units of an appliance update run, as root outside
+	// testudo.service's sandbox (internal/netops.RunUpdate).
+	if len(os.Args) == 4 && os.Args[1] == netops.SlotInstallArg {
+		return netops.InstallImage(os.Args[2], os.Args[3])
+	}
+	if len(os.Args) == 2 && os.Args[1] == netops.SlotMarkBadArg {
+		return netops.MarkRunningBad()
 	}
 
 	cmd := "live"
@@ -88,6 +100,8 @@ func run() error {
 		return cmdCluster(args)
 	case "backup":
 		return cmdBackup(args)
+	case "update":
+		return cmdUpdate(args)
 	case "ha":
 		return cmdHA(args)
 	case "web":
@@ -133,6 +147,8 @@ func usage() {
 	fmt.Println("  backup create --out FILE                       encrypted backup of model, secrets, users and certificates")
 	fmt.Println("  backup inspect --in FILE                       check an archive and list what it holds")
 	fmt.Println("  backup restore --in FILE [--force]             put an archive back (daemon stopped)")
+	fmt.Println("  update status|check|apply|reboot|rollback      this node's updates (signed releases, a backup first)")
+	fmt.Println("  update keygen|sign|index                       release side: keys, signatures, channel indexes")
 	fmt.Println("  firewall status                                the model's rules, counters, whether the kernel holds them")
 	fmt.Println("  firewall rules                                 the ruleset as nft loads it")
 	fmt.Println("  discover [--active] [--lldp] [--snmp-community]  one-shot scan (ARP/ICMP/mDNS/LLDP/SNMP)")
@@ -200,6 +216,17 @@ func cmdLive(args []string) error {
 
 	if err := cfg.EnsureDirs(); err != nil {
 		return err
+	}
+	// Back on the version an update came from, with a configuration the
+	// newer one wrote: the backup taken before the update comes back
+	// (docs/decisions/0047-appliance-updates.md).
+	if msg, err := update.Recover(cfg.StorageDir, update.Running(engine.Version), func() bool {
+		_, err := confstore.ReadState(engine.ConfigDir(cfg))
+		return errors.Is(err, confstore.ErrNewerSchema)
+	}); err != nil {
+		log.Printf("update: %v", err)
+	} else if msg != "" {
+		log.Printf("update: %s", msg)
 	}
 	store, err := storage.Open(cfg.SQLitePath)
 	if err != nil {

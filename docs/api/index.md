@@ -171,6 +171,11 @@
 * [/api/snapshot](console-snapshot.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
 * [/api/v1/summary/send](console-summary-send.md) - A route of the console (outside /api/v1): POST: needs diagnose on interfaces or firewall or routing.
 * [/api/v1/summary](console-summary.md) - A route of the console (outside /api/v1): GET: needs a signed-in session.
+* [/api/v1/system/updates/check](console-system-updates-check.md) - A route of the console (outside /api/v1): POST: needs update on system.
+* [/api/v1/system/updates/install](console-system-updates-install.md) - A route of the console (outside /api/v1): POST: needs update on system.
+* [/api/v1/system/updates/reboot](console-system-updates-reboot.md) - A route of the console (outside /api/v1): POST: needs update on system.
+* [/api/v1/system/updates/rollback](console-system-updates-rollback.md) - A route of the console (outside /api/v1): POST: needs update on system.
+* [/api/v1/system/updates](console-system-updates.md) - A route of the console (outside /api/v1): GET: needs view on system.
 * [/api/tcpdump/download](console-tcpdump-download.md) - A route of the console (outside /api/v1): GET: needs tcpdump.start on firewall or interfaces.
 * [/api/tcpdump/remove](console-tcpdump-remove.md) - A route of the console (outside /api/v1): any method: needs tcpdump.start on firewall or interfaces.
 * [/api/tcpdump/start](console-tcpdump-start.md) - A route of the console (outside /api/v1): any method: needs tcpdump.start on firewall or interfaces.
@@ -718,6 +723,12 @@
 * [/api/v1/tacacs-servers](tacacs-servers.md) - GET List TACACS+ server objects; POST Create a TACACS+ server.
 * [/api/v1/tokens](tokens.md) - POST Create an API token for the caller with some of the caller's own permissions; the token is returned this one time.
 * [/api/v1/topology](topology.md) - GET The topology's graph of a view, built from the model and what this node observes: nodes with their semantic rank (Logical: WAN, firewalls, zones; Physical: firewall, core, distribution, access, edge; Sites), their group (HA pair, zone, building, floor, site), state with why and counts; edges with both ends and ports, state, throughput and speed; the problems; laid out by the browser.
+* [/api/v1/update-policies/{id}/effective](update-policies-id-effective.md) - GET The Update policy as one site or node sees it, with the origin of every overridden field.
+* [/api/v1/update-policies/{id}/references](update-policies-id-references.md) - GET What this Update policy uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
+* [/api/v1/update-policies/{id}/used-by](update-policies-id-used-by.md) - GET List the objects that reference this Update policy.
+* [/api/v1/update-policies/{id}/uses](update-policies-id-uses.md) - GET List the objects this Update policy references.
+* [/api/v1/update-policies/{id}](update-policies-id.md) - DELETE Delete a Update policy; GET Read a Update policy; PUT Replace a Update policy.
+* [/api/v1/update-policies](update-policies.md) - GET List Update policy objects; POST Create a Update policy.
 * [/api/v1/users/{id}/credentials](users-id-credentials.md) - GET Whether a local user has a password and a second factor.
 * [/api/v1/users/{id}/effective](users-id-effective.md) - GET The User as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/users/{id}/password](users-id-password.md) - POST Set a local user's password (at least 10 characters); kept as a bcrypt hash in the replicated secret store.

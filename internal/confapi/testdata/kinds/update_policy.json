@@ -1,0 +1,1 @@
+{"object": {"name": "stable-at-night", "scope": "global", "channel": "stable", "source": "https://releases.example.net/testudo", "check_interval": "12h", "window_days": ["sat", "sun"], "window_from": "02:00", "window_to": "05:00", "window_tz": "Europe/Berlin", "reboot": "in_window"}}
