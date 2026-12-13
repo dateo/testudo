@@ -300,6 +300,23 @@ func TestStartAppliesTheModel(t *testing.T) {
 	}
 }
 
+// TestStartFailsWhenAStageCannotApply: a stage that cannot bring the model
+// in at boot (the load balancer without Traefik, issue #184) fails the
+// start, so the node does not count as ready.
+func TestStartFailsWhenAStageCannotApply(t *testing.T) {
+	r := newRig(t, time.Hour)
+	r.eng.Apply(ctx, "alice", "", addAlias("web"))
+	r.eng.Confirm("alice")
+	r.store.Close()
+	r.a.running, r.b.running = "", ""
+
+	r.open(t, time.Hour)
+	r.b.failApply = "web"
+	if err := r.eng.Start(ctx); err == nil {
+		t.Fatal("start succeeded although a stage could not apply")
+	}
+}
+
 func TestManualRollbackAndPlan(t *testing.T) {
 	r := newRig(t, time.Hour)
 	arts, changes, err := r.eng.Plan(ctx, "alice", addAlias("web"))

@@ -205,6 +205,13 @@ and is spent once an administrator exists (made with the code, or with
 the console's new password). Wrong codes count like failed logins. A host
 account in `testudo-admin` can still sign in (the link under the form).
 
-## Not in the image yet
-- **Traefik**, which Debian does not package (proxy mode of the load
-  balancer).
+Debian packages no Traefik, so the image carries Testudo's package
+`testudo-traefik` (`scripts/traefik/build.sh`): the upstream release of
+the version in `packaging/traefik/SOURCES`, checked against its pinned
+SHA-256, as `/usr/bin/traefik`. It is part of every release image, so an
+update brings it along; a binary put into `/usr/local/bin` by hand would
+be gone after the next update (issue #184). `testudo-box-check` says which
+version runs. While the model has a proxy-mode load balancer or an https
+access resource and the image has no Traefik, the start apply fails,
+`/readyz` stays unready, and the boot is not blessed: an update that
+lost it rolls back.

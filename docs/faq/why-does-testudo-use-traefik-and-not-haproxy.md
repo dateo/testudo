@@ -17,7 +17,7 @@ generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 
 **Short answer:** The load balancer's proxy mode is Traefik, because its file provider reloads without dropping connections; kernel mode needs no proxy at all.
 
-Layer-7 load balancing (HTTP, TLS, SNI, ACME) runs Traefik through its file provider, which changes routers and services at run time; TCP and UDP balancing runs in the kernel through nftables.[^lbrender] Debian does not package Traefik, so its release binary goes to `/usr/local/bin/traefik`.
+Layer-7 load balancing (HTTP, TLS, SNI, ACME) runs Traefik through its file provider, which changes routers and services at run time; TCP and UDP balancing runs in the kernel through nftables.[^lbrender] Debian does not package Traefik, so Testudo ships the upstream release of the version it tests as its own package, `testudo-traefik` (`/usr/bin/traefik`), in the appliance image.
 
 **Read more:** [Traefik](../technologies/daemons/traefik.md).
 

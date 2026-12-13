@@ -1,0 +1,13 @@
+# The Traefik release Testudo is tested with and ships (issue #184): the
+# appliance image, the netns test image and the e2e tests all take this
+# version. scripts/traefik/build.sh refuses a tarball whose SHA-256 is not
+# the one here; the checksums are the ones in upstream's
+# traefik_v<version>_checksums.txt (upstream signs no release files).
+# Change them only together, for a new upstream release, and run the tests.
+VERSION=3.3.4
+URL_BASE=https://github.com/traefik/traefik/releases/download/v3.3.4
+SHA256_amd64=b7064553cbde78a566c014e0b0e8e63212eff39a8caeddad8e38a9b19341a196
+SHA256_arm64=76cfe7a3b0bb0ac8669b7bd94c46cb0e252e199cf920f2836c495507f5b6e394
+# 2025-02-25T10:18:58Z, the release's publication: fixes every timestamp
+# the package holds.
+SOURCE_DATE_EPOCH=1740478738
