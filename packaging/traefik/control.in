@@ -1,0 +1,14 @@
+Package: testudo-traefik
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: Testudo <testudo@users.noreply.github.com>
+Section: net
+Priority: optional
+Installed-Size: @SIZE@
+Homepage: https://github.com/dateo/testudo
+Description: Traefik for Testudo's load balancer and HTTPS access
+ The upstream Traefik release Testudo is tested with, installed as
+ /usr/bin/traefik. Testudo starts it while the model has a proxy-mode load
+ balancer or an https access resource, and configures it through files; it
+ is not enabled as a service of its own.
+ MIT: the licence is in /usr/share/doc/testudo-traefik.

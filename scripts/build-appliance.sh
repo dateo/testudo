@@ -6,8 +6,8 @@
 #   dist/appliance/testudo-fw6d-installer_<version>.raw   the installer stick
 #
 # Debian 13 with the Testudo package of this tree, Testudo's FreeRADIUS
-# for Debian 13 and the daemons Testudo drives. Needs docker (the two
-# packages) and mkosi 25 or newer; mkosi builds in its default tools tree,
+# and guacd for Debian 13, Testudo's Traefik and the daemons Testudo
+# drives. Needs docker (all but Traefik's package) and mkosi 25 or newer; mkosi builds in its default tools tree,
 # so the host's distribution does not matter. Arguments go to mkosi for
 # the image, such as --extra-tree=DIR or --workspace-directory=DIR.
 #
@@ -21,8 +21,9 @@
 #                  keygen) the image trusts for updates, in
 #                  /usr/share/testudo/update-keys
 #   INSTALLER      0: no installer stick (default 1: build it as well)
-#   PACKAGES       a directory with the testudo, testudo-freeradius and
-#                  testudo-guacd packages to take instead of building them
+#   PACKAGES       a directory with the testudo, testudo-freeradius,
+#                  testudo-guacd and testudo-traefik packages to take
+#                  instead of building them
 #                  (no docker needed); VERSION then defaults to testudo's
 #   RELEASE        1: also write the release of this image for updates
 #                  (scripts/release-appliance.sh: dist/appliance/release)
@@ -48,7 +49,7 @@ debs="$root/dist/appliance/debs"
 rm -rf "$debs" && mkdir -p "$debs"
 
 if [ -n "${PACKAGES:-}" ]; then
-	cp "$PACKAGES"/testudo_*.deb "$PACKAGES"/testudo-freeradius_*.deb "$PACKAGES"/testudo-guacd_*.deb "$debs/"
+	cp "$PACKAGES"/testudo_*.deb "$PACKAGES"/testudo-freeradius_*.deb "$PACKAGES"/testudo-guacd_*.deb "$PACKAGES"/testudo-traefik_*.deb "$debs/"
 	deb=$(ls "$debs"/testudo_*.deb | tail -1)
 else
 	deb=$(sh scripts/build-deb.sh | tail -1)
@@ -57,6 +58,7 @@ else
 	cp "$(ls dist/freeradius/debian-13/testudo-freeradius_*~debian13_*.deb | tail -1)" "$debs/"
 	sh scripts/guacd/build.sh --target debian-13 >/dev/null
 	cp "$(ls dist/guacd/debian-13/testudo-guacd_*~debian13_*.deb | tail -1)" "$debs/"
+	cp "$(sh scripts/traefik/build.sh --arch amd64)" "$debs/"
 fi
 version=${VERSION:-$(dpkg-deb -f "$deb" Version 2>/dev/null || basename "$deb" | sed 's/^testudo_//; s/_[^_]*\.deb$//')}
 

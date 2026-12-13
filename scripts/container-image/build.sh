@@ -27,6 +27,7 @@ ctx=$(mktemp -d "${TESTUDO_BUILD_TMP:-${TMPDIR:-/tmp}}/testudo-image.XXXXXX")
 trap 'rm -rf "$ctx"' EXIT
 cp "$root/scripts/netns-image/Dockerfile" "$ctx/"
 cp "$deb" "$ctx/testudo-freeradius.deb"
+cp "$("$root/scripts/traefik/build.sh" --arch amd64)" "$ctx/testudo-traefik.deb"
 (cd "$root" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false \
 	-ldflags "-s -w -X github.com/dateo/testudo/internal/engine.Version=$version" -o "$ctx/testudo" ./cmd/testudo)
 tags=""

@@ -116,7 +116,10 @@ func readProxyEnv(configFile string) []string {
 // the proxy has no use for before it becomes the proxy.
 var ProxyWrapper []string
 
-var proxyPaths = []string{"/usr/local/bin/traefik", "/usr/bin/traefik"}
+// proxyPaths: the package's binary first (testudo-traefik, the tested
+// version, in the appliance image: issue #184), then one an operator put
+// in by hand on a host without the package.
+var proxyPaths = []string{"/usr/bin/traefik", "/usr/local/bin/traefik"}
 
 func proxyBinary() (string, error) {
 	for _, p := range proxyPaths {

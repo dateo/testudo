@@ -138,6 +138,20 @@ else
 fi
 info "recordings: $(find "$rec" -type f 2>/dev/null | wc -l) files, $(du -sh "$rec" 2>/dev/null | cut -f1)"
 
+echo "== reverse proxy"
+# Traefik (issue #184): Testudo's package in the image, so an image update
+# carries it; Testudo starts it while the model has a proxy-mode load
+# balancer or an https access resource. /usr/bin/traefik comes first.
+pkgv=$(dpkg-query -W -f '${Version}' testudo-traefik 2>/dev/null)
+if [ -n "$pkgv" ] && [ -x /usr/bin/traefik ]; then
+	runv=$(/usr/bin/traefik version 2>/dev/null | awk '$1 == "Version:" {print $2}')
+	[ "${pkgv%%-*}" = "$runv" ] && ok "traefik $runv from testudo-traefik $pkgv (/usr/bin/traefik)" ||
+		bad "/usr/bin/traefik says version ${runv:-?}, the package testudo-traefik is $pkgv"
+else
+	bad "traefik is not installed (testudo-traefik ${pkgv:-missing}): the load balancer's proxy and https access cannot run"
+fi
+[ -e /usr/local/bin/traefik ] && info "/usr/local/bin/traefik is there too and not used (/usr/bin/traefik comes first; an image update removes it)"
+
 echo "== services"
 for u in systemd-repart.service testudo.service testudo-console.service testudo-ports-up.service var-lib-testudo.mount frr.service; do
 	check "$u active" systemctl is-active --quiet "$u"
