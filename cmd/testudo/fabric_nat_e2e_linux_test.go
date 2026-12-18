@@ -31,7 +31,8 @@ import (
 //	nN  eth1 100.65.N.1 (cluster traffic, no NAT)
 //
 // The model names each node's uplink as the address the others see: the
-// NAT's public address for n2 and n3. Nothing forwards a port to them.
+// NAT's public address for n2 and n3. Nothing forwards a port to them, and
+// the NAT boxes drop what nobody inside asked for, as home routers do.
 // The cluster runs over the management network, so only the fabric
 // crosses the NATs.
 func TestFabricBehindConeNAT(t *testing.T)      { fabricBehindNAT(t, false) }
@@ -106,6 +107,12 @@ func fabricBehindNAT(t *testing.T, symmetric bool) {
 					[]string{"ip", "route", "add", "default", "via", gw},
 					[]string{"sysctl", "-qw", "net.ipv4.ip_forward=1"},
 					[]string{"nft", fmt.Sprintf(`add table ip nat; add chain ip nat post { type nat hook postrouting priority 100; }; add rule ip nat post oifname "wan" %s`, nat)},
+					// A home router: what nobody inside asked for is dropped,
+					// at the box and on the way in. A box that took it would
+					// keep it in conntrack, and its own reply tuple would
+					// push the inside's mapping onto another port.
+					[]string{"nft", `add table ip filter; add chain ip filter input { type filter hook input priority 0; policy drop; }; add rule ip filter input ct state established,related accept; add rule ip filter input iifname "lan" accept`},
+					[]string{"nft", `add chain ip filter forward { type filter hook forward priority 0; policy drop; }; add rule ip filter forward ct state established,related accept; add rule ip filter forward iifname "lan" accept`},
 				)
 			}))
 			addr = fmt.Sprintf("192.168.%d.1/24", i)
@@ -313,5 +320,13 @@ func fabricBehindNAT(t *testing.T, symmetric bool) {
 	t.Logf("N1.0: n1 BGP summary: %s", oneLine(in(n1, "vtysh -c 'show bgp summary'")))
 	if !direct || !reached {
 		dump()
+	}
+	// A NAT that keeps the source port (Linux's masquerade) maps each
+	// tunnel's port to itself, so both sides already reach each other at
+	// the configured endpoints: their packets cross and open both NATs.
+	// A symmetric NAT gives every destination another port: that pair
+	// needs transit or a relay (ADR 0048).
+	if !symmetric && (!direct || !reached) {
+		t.Errorf("two sites behind port-preserving NATs: direct=%v reached=%v", direct, reached)
 	}
 }

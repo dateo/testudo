@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision
 title: "ADR: NAT traversal; the fabric finds its way through NAT, a relay carries what cannot"
-description: "Sites behind NAT find each other through what a reachable member already sees of them (no STUN), punch a direct WireGuard path with the observed port, and fall back to routing through a site that reaches both; nodes without a public address serve their VPN through a relay that forwards only ciphertext over QUIC datagrams on 443/udp, on a member or, opt-in, run by dateo."
+description: "Sites behind port-preserving NAT already reach each other; sites behind remapping NAT learn each tunnel's mapping from a probe a reachable member sees (no STUN), punch a direct WireGuard path with the observed port, and fall back to routing through a site that reaches both; nodes without a public address serve their VPN through a relay that forwards only ciphertext over QUIC datagrams on 443/udp, on a member or, opt-in, run by dateo."
 status: draft
 tags: [wireguard, fabric, vpn, nat]
 timestamp: "2026-12-18T00:00:00Z"
@@ -23,17 +23,24 @@ that blocks UDP.
 
 A real-kernel test (`cmd/testudo/fabric_nat_e2e_linux_test.go`, run as
 root in a Debian 13 VM on 2026-12-18) measured today's fabric with three
-sites, a public n1 and n2 and n3 each behind their own NAT:
+sites, a public n1 and n2 and n3 each behind their own NAT. The NAT boxes
+drop what nobody inside asked for, as home routers do:
 
-| Case | Result |
-|---|---|
-| public ↔ NATed | Works. n1 learns the NATed side from its keepalives: `100.64.2.1:18888`, `100.64.3.1:57238`. |
-| NATed ↔ NATed, direct | No tunnel, with cone NAT (`masquerade`) and symmetric NAT (`masquerade fully-random`). n2 keeps sending to the configured `100.64.3.1:52002`, which the other NAT drops. |
-| NATed ↔ NATed, through n1 | No route. In `full_mesh` a node announces only its own networks (`internal/frrender/render.go`, `PrefixListOut = Announce`); only a `hub_spoke` hub passes on what it learns. |
+| Case | Port-preserving NAT (`masquerade`) | Symmetric NAT (`masquerade fully-random`) |
+|---|---|---|
+| public ↔ NATed | Works; n1 sees the configured ports (`100.64.2.1:52001`). | Works; n1 sees other ports (`100.64.2.1:10475`). |
+| NATed ↔ NATed, direct | **Works.** Both sides send to the configured endpoints; their packets cross and open both NATs. | No tunnel. Each NAT gives the other destination yet another port. |
+| NATed ↔ NATed, through n1 | Not needed. | No route. In `full_mesh` a node announces only its own networks (`internal/frrender/render.go`, `PrefixListOut = Announce`); only a `hub_spoke` hub passes on what it learns. |
 
-Even plain masquerade changed the source port. So a configured port is
-never what a NATed node is reached at, and two NATed sites never find
-each other by accident.
+A first run had NAT boxes that accepted unsolicited packets. Then the
+other side's early packet stays in the box's conntrack, the box moves
+the inside's mapping to another port, and even the port-preserving case
+had no tunnel. A box like that also blocks a later punch until the stale
+entry expires.
+
+So what is stuck are pairs behind NATs that change the port: symmetric
+NATs, and NATs (many CGNATs) that remap but keep the mapping for every
+destination.
 
 Pangolin, a comparable product, uses three tiers for this: same-LAN
 detection, hole punching coordinated by its control plane, and a relay
@@ -52,16 +59,28 @@ switch paths. Testudo must also keep plain wg-quick peers working.
    (`local`, `direct`, `punched`, `transit`, `relay`, with timestamps) goes
    into SQLite for replay, with public keys and addresses only.
 
-2. **Discovery without STUN: a reachable member already sees it.**
-   Kernel WireGuard owns its listen socket, so a node cannot ask a STUN
-   server from that port. It does not have to. A member with a reachable
-   uplink (an *anchor*) that has a session with a NATed node sees in
-   `wgctrl` the exact address and port the NAT mapped the node's WireGuard
-   port to. That is the reflexive candidate. Anchors publish
-   `(node, color) → endpoint, seen at` over the member API. Nodes also
-   publish their LAN addresses on the fabric's colors as local
-   candidates. Without an anchor nothing can be discovered, and the
-   console says so ("no anchor: traversal impossible").
+2. **Discovery without STUN: a probe from the tunnel's own port, seen by
+   a reachable member.** Every fabric pair has its own device and port
+   (`internal/mesh`), and a NAT maps each port on its own. What a member
+   with a reachable uplink (an *anchor*) sees of a NATed node in `wgctrl`
+   is the mapping of the node's port *towards the anchor*, not of its
+   port towards a third site. Kernel WireGuard owns its sockets, so no
+   STUN request can leave from them either.
+   - The privileged helper sends a small UDP probe from the pair's port
+     through a raw socket, to a discovery port on the anchor. The NAT
+     maps it like the tunnel's own packets. The anchor reports the
+     source it saw, `(node, device) → address:port, seen at`, over the
+     member API. Measured: the probe from B's port towards C showed
+     exactly the mapping conntrack had for B → C.
+   - Two probes from the same port to two anchor ports tell the NAT
+     apart: the same mapping means it keeps the mapping for every
+     destination (punching works), two mappings mean it is symmetric
+     (transit or relay).
+   - A pair whose handshake works needs no probe: with a port-preserving
+     NAT, the configured endpoints already connect.
+   - Nodes also publish their LAN addresses on the fabric's colors as
+     local candidates. Without an anchor nothing can be discovered, and
+     the console says so ("no anchor: traversal impossible").
 
 3. **Fabric pairs punch with the observed port.** For a pair where
    neither side is reachable, or that has had no handshake for two
@@ -78,7 +97,7 @@ switch paths. Testudo must also keep plain wg-quick peers working.
 
    This works through NATs whose mapping does not depend on the
    destination. It does not work through symmetric NATs, and the path
-   state says which kind it met.
+   state says which kind the probes found.
 
 4. **What cannot punch routes through a site that reaches both.** When
    a pair has no direct path, its tunnel is marked `path: transit` in the
@@ -145,19 +164,27 @@ switch paths. Testudo must also keep plain wg-quick peers working.
 - A relay is a new dependency (a QUIC library). It goes into the
   third-party licences, and its datagram support is checked before
   milestone N1.5.
-- The fabric test above becomes the regression test. Once the tiers are
-  built, it asserts direct paths for cone NAT, transit or relay for
-  symmetric NAT, and reachability in both.
+- The fabric test above is the regression test. It asserts the direct
+  path behind port-preserving NATs now; once the tiers are built, it
+  asserts transit or relay for symmetric NAT and reachability in both.
+- The privileged helper gets one more operation: send a probe from a
+  fabric device's port. It is limited to the fabric's ports and the
+  anchors' discovery port, and logged like every other.
 - Secrets stay where they are: a relay never sees a key, and the
   registration token for dateo's relay lives in the secret store.
 
 ## Milestones
 
-1. N1.2: LAN candidates and discovery through anchors, shown read-only.
-2. N1.3: hole punching for fabric pairs; `connects_out`, optional uplink
-   endpoint.
-3. N1.4: transit for stuck pairs (`path: transit`, the per-pair out-list,
+Transit comes first (decided 2026-12-18, after the measurement): it
+makes symmetric NAT work with BGP alone, while discovery and punching
+help only NATs that remap the port but keep it for every destination.
+
+1. N1.4: transit for stuck pairs (`path: transit`, the per-pair out-list,
    alerts).
+2. N1.2: LAN candidates and discovery through probes and anchors, shown
+   read-only.
+3. N1.3: hole punching for fabric pairs; `connects_out`, optional uplink
+   endpoint.
 4. N1.5: `wg_relay` on a member, the relay client, loopback flows, firewall
    rendering; a wg-quick client reaches a node behind CGNAT.
 5. N1.6: dateo's relay (opt-in); TCP/TLS fallback and path switching in
