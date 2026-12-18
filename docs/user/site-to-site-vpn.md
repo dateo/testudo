@@ -17,6 +17,9 @@ sources:
   - id: overview
     resource: "https://github.com/dateo/testudo/blob/main/internal/overview/defs/vpn.json"
     title: "The VPN overview"
+  - id: nat
+    resource: "https://github.com/dateo/testudo/blob/main/docs/decisions/0048-nat-traversal.md"
+    title: "ADR 0048: NAT traversal"
 timestamp: "2026-12-04T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
@@ -130,7 +133,9 @@ tunnels between them by itself. There is one fabric object; on the
 8. Optional: **BFD** (a dead tunnel is noticed in about a second instead
    of a minute and a half), **Switch margin (ms)** and **Hold time (s)**,
    which decide when traffic moves to a better path.
-9. Click **Apply**.
+9. Optional: **No transit through other sites**. See
+   [Sites behind NAT](#sites-behind-nat) below.
+10. Click **Apply**.
 
 Each member then needs its place in the fabric, under
 **System › Cluster & HA**:
@@ -148,6 +153,30 @@ session, latency, jitter and loss, and which path is preferred. Until a
 member has a fabric index and uplinks, the card says it is not part of
 the fabric yet. See [Cluster and HA](cluster-and-ha.md).
 
+### Sites behind NAT
+
+A site behind NAT needs no forwarded port. Give its uplink the address the
+other sites reach, the NAT's public address, and its tunnels open the NAT
+from the inside:
+
+- **One side reachable:** the tunnel comes up, because the reachable side
+  learns the NAT's mapping from the other side's keepalives.
+- **Both sides behind NAT that keeps the port** (most home and office
+  routers): the tunnel comes up too. Both sides send to the configured
+  addresses, and their packets open both NATs.
+- **Both sides behind NAT that changes the port** (symmetric NAT, many
+  mobile and carrier-grade NATs): there is no direct tunnel. In a
+  `full_mesh` fabric, the two sites reach each other through a third
+  site that reaches both (*transit*).
+
+Transit is on by default in a `full_mesh` fabric. Every node passes on
+what it learns, but only behind each pair's own tunnel: traffic takes the
+direct tunnel while it works, moves through the third site when it fails,
+and comes back when it works again. The third site decrypts and encrypts
+the traffic again. Where that is not allowed, set **No transit through
+other sites** on the fabric. In a `hub_spoke` fabric, spokes always reach
+each other through the hubs. Background: ADR 0048.[^nat]
+
 To steer some traffic over a particular kind of path (lowest latency,
 lowest loss, or the MPLS line), use a path policy, and to stretch a
 separate routing table across the sites, give a VRF a **Fabric slot**;
@@ -162,6 +191,8 @@ both are on **Network › Routing** ([Routing](routing.md)).
 | The tunnel is up but nothing passes | No filter rule between the tunnel's zone and the zone here | Add rules both ways ([Firewall rules and NAT](firewall-rules-and-nat.md)) |
 | The fabric card says the member is not part of the fabric | The node has no **Fabric index** or no **Uplinks** | Set both on **System › Cluster & HA › Nodes** |
 | A fabric tunnel shows no session | WireGuard has no handshake, or the uplink address is not reachable | See the runbook [A WireGuard peer has no handshake](../operations/runbooks/wireguard-no-handshake.md) |
+| Two sites behind NAT have no tunnel, but reach each other | Both NATs change the port; their traffic goes through a third site (transit) | Nothing to do. For a direct tunnel, forward the fabric ports to one of them |
+| Two sites behind NAT do not reach each other at all | Symmetric NAT on both sides, and no transit: the fabric is `hub_spoke` without a common hub, or **No transit through other sites** is set | Forward the fabric ports to one site, or clear **No transit through other sites** |
 | A site lost contact with the others | The link between the sites is down | See [A site cut off from the cluster](../operations/runbooks/site-cut-off.md) |
 
 ## Related
@@ -179,8 +210,10 @@ both are on **Network › Routing** ([Routing](routing.md)).
 - `model`: [The IPsec tunnel, fabric, site and node kinds](https://github.com/dateo/testudo/blob/main/internal/model/entities.go)
 - `wizards`: [The Site-to-site VPN wizard](https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js)
 - `overview`: [The VPN overview](https://github.com/dateo/testudo/blob/main/internal/overview/defs/vpn.json)
+- `nat`: [ADR 0048: NAT traversal](https://github.com/dateo/testudo/blob/main/docs/decisions/0048-nat-traversal.md)
 
 [^page]: The VPN page
 [^model]: The IPsec tunnel, fabric, site and node kinds
 [^wizards]: The Site-to-site VPN wizard
 [^overview]: The VPN overview
+[^nat]: ADR 0048: NAT traversal

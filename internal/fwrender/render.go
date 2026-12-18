@@ -352,6 +352,13 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 				fmt.Sprintf("iifname { %s } udp dport { 3784, 3785, 4784 } counter accept comment \"fabric: bfd\"", strings.Join(devs, ", ")),
 			}, c.Rules...)
 		}
+		if chain == "forward" && plan.Transit && len(plan.Tunnels) > 1 {
+			// Transit (ADR 0048, decision 4): between two other sites,
+			// from one tunnel to another, ahead of the operator's rules
+			// like the fabric's own input. Each end's firewall has
+			// already filtered the traffic.
+			c.Rules = append(transitForward(plan), c.Rules...)
+		}
 		if chain == "input" && ha.Enabled {
 			c.Rules = append(haInput(ha), c.Rules...)
 		}
@@ -2478,4 +2485,43 @@ func Ended(fr *model.FilterRule, now time.Time) bool {
 		now = time.Now()
 	}
 	return !fr.EndsAt.After(now)
+}
+
+// transitForward lets the fabric carry traffic between two other sites
+// through this node: in at one tunnel, out at another, between networks
+// the fabric announces.
+func transitForward(plan mesh.Plan) []string {
+	devs := make([]string, 0, len(plan.Tunnels))
+	for _, d := range plan.Devices() {
+		devs = append(devs, quote(d))
+	}
+	nets := map[bool][]string{}
+	seen := map[string]bool{}
+	slots := make([]int, 0, len(plan.Accept))
+	for s := range plan.Accept {
+		slots = append(slots, s)
+	}
+	sort.Ints(slots)
+	for _, s := range slots {
+		for _, n := range plan.Accept[s] {
+			if !seen[n] {
+				seen[n] = true
+				v6 := strings.Contains(n, ":")
+				nets[v6] = append(nets[v6], n)
+			}
+		}
+	}
+	var out []string
+	for _, fam := range []struct {
+		v6  bool
+		cmd string
+	}{{false, "ip"}, {true, "ip6"}} {
+		if len(nets[fam.v6]) == 0 {
+			continue
+		}
+		set := strings.Join(nets[fam.v6], ", ")
+		out = append(out, fmt.Sprintf("iifname { %s } oifname { %s } %s saddr { %s } %s daddr { %s } counter accept comment \"fabric: transit\"",
+			strings.Join(devs, ", "), strings.Join(devs, ", "), fam.cmd, set, fam.cmd, set))
+	}
+	return out
 }

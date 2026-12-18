@@ -28,6 +28,8 @@ built on, booted with KVM and given network access.
    sh scripts/vm-tests/prepare.sh ci test # only ci-local.sh's test job
    ```
 
+   `VMTEST_RUN=<regexp>` runs only the real-kernel tests it matches
+   (`netns`), such as `VMTEST_RUN=TestFabricBehind`.
    `VMTEST_POST=<script>` puts a script on the payload that `guest.sh`
    runs as root after the tests, to look into a failure. Its output
    goes to `results/post.log`.

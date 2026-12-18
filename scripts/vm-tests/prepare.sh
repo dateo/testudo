@@ -9,6 +9,7 @@
 #                                          ones named), Docker included, on the
 #                                          committed HEAD
 #
+# VMTEST_RUN=<regexp> runs only the real-kernel tests it matches (netns).
 # VMTEST_POST=<file> puts a script on the payload that guest.sh runs as
 # root after the tests (post.log in results/), to look at what failed.
 #
@@ -42,6 +43,7 @@ echo "$*" >"$tree/jobs"
 if [ "$mode" = netns ]; then
 	found=$(go run ./internal/testnet/kerneltests/list)
 	echo "$found" | sed -n 's/^pattern //p' >"$tree/pattern"
+	[ -z "${VMTEST_RUN:-}" ] || echo "$VMTEST_RUN" >"$tree/pattern"
 	for p in $(echo "$found" | sed -n 's/^pkgs //p'); do
 		CGO_ENABLED=0 go test -c -o "$tree/$(basename "$p").test" "$p"
 	done

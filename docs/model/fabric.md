@@ -4,14 +4,14 @@ title: "Fabric (fabric)"
 description: "Fabric is the network between the sites: a WireGuard tunnel for every pair of nodes at different sites (or between every spoke and every hub) and every color they share, with BGP over the tunnels; the kind's fields, validation, references and permissions."
 tags: [model, configuration, fabric]
 status: stable
-timestamp: "2026-12-02T19:25:55Z"
+timestamp: "2026-12-18T11:11:30Z"
 resource: "testudo:model/fabric"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
+generated: { by: process:docgen, at: 2026-12-18T11:11:30Z }
 ---
 
 # Fabric
@@ -52,6 +52,7 @@ Fabric is the network between the sites: a WireGuard tunnel for every pair of no
 | `meta.updated_at` | time.Time | - | none | meta | read | When the object last changed; set by the server. |
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
+| `no_transit` | bool | - | none | general | read | Never route between two sites through a third one; their traffic then needs a direct tunnel. Without it, a full mesh routes two sites that have no working tunnel of their own through a site that reaches both, which decrypts and encrypts the traffic again. |
 | `pool` | string | required,cidr | none | general | read | An IPv4 /16 for tunnel and loopback addresses and nothing else. |
 | `port_base` | int | required,min=1024,max=65023 | none | general | read | Tunnels listen on this port and the 511 after it. |
 | `switch_margin_ms` | int, ms | omitempty,min=1,max=10000 | none | general | read | Path selection: a color is preferred over another when it is better by SwitchMargin milliseconds (and by a fifth) for HoldSeconds. |

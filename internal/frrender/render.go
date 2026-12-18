@@ -97,7 +97,11 @@ type renderer struct {
 	// The fabric's sessions are neighbors like any other, with a few more
 	// lines: a preference set on what they bring in, and settings for the
 	// address families.
-	inSet    map[string]string
+	inSet map[string]string
+	// inOwn: for a fabric neighbor that passes on what it learns, the
+	// networks the peer stands for itself. They keep inSet's preference;
+	// what it passes on from other sites comes second (transitPref).
+	inOwn    map[string][]string
 	extraAF  map[string][]string
 	fabricNb []*model.BGPNeighbor
 }
@@ -199,7 +203,7 @@ func sortedKeys[V any](m map[string]V) []string {
 // Render builds the routing setup for the node.
 func Render(st *confstore.State, opt Options) (Result, error) {
 	r := &renderer{st: st, opt: opt, ifaces: map[string]*model.Interface{}, vrfs: map[string]*model.VRF{},
-		gateways: map[string]*model.Gateway{}, degraded: map[string]bool{}, inSet: map[string]string{}, extraAF: map[string][]string{}}
+		gateways: map[string]*model.Gateway{}, degraded: map[string]bool{}, inSet: map[string]string{}, inOwn: map[string][]string{}, extraAF: map[string][]string{}}
 	plan, perr := mesh.Build(st, opt.SiteID, opt.NodeID)
 	if perr != nil {
 		r.errs = append(r.errs, perr.Error())
@@ -568,7 +572,36 @@ func (r *renderer) bgp(b *strings.Builder, routerID string, daemons map[string]b
 				}
 				set += "set large-community " + strings.Join(large, " ") + " additive"
 			}
-			rmap("in", n.PrefixListIn, r.inSet[n.Name])
+			if own, ok := r.inOwn[n.Name]; ok {
+				// The peer's own networks first, at the usual preference;
+				// what it passes on from other sites only behind any
+				// direct path (and never in one multipath set with it).
+				plist("own", own)
+				clause := func(list string, seq int, prefixes []string, set string) {
+					for _, v6 := range []bool{false, true} {
+						var any bool
+						for _, p := range prefixes {
+							any = any || isV6(p) == v6
+						}
+						if !any {
+							continue
+						}
+						cmd := "ip"
+						if v6 {
+							cmd, seq = "ipv6", seq+5
+						}
+						fmt.Fprintf(b, "route-map %s-in permit %d\n match %s address prefix-list %s-%s\n", name, seq, cmd, name, list)
+						if set != "" {
+							fmt.Fprintf(b, " %s\n", set)
+						}
+						b.WriteString("exit\n")
+					}
+				}
+				clause("own", 10, own, r.inSet[n.Name])
+				clause("in", 20, n.PrefixListIn, fmt.Sprintf("set local-preference %d", transitPref))
+			} else {
+				rmap("in", n.PrefixListIn, r.inSet[n.Name])
+			}
 			rmap("out", out, set)
 		}
 		b.WriteString("!\n")
@@ -718,6 +751,11 @@ func Gateways(st *confstore.State, opt Options) []*model.Gateway {
 	return out
 }
 
+// transitPref is the local preference of a route a fabric peer passes on
+// from another site: below every direct route (100, or 200 for a preferred
+// color), so transit carries a pair only while its own tunnel is down.
+const transitPref = 50
+
 // fabric turns the node's tunnels into BGP neighbors: one session per
 // tunnel, over the tunnel's own link addresses.
 func (r *renderer) fabric(plan mesh.Plan) {
@@ -735,18 +773,27 @@ func (r *renderer) fabric(plan mesh.Plan) {
 			continue
 		}
 		out := plan.Announce[t.Slot]
-		if plan.Reflect {
-			// A hub passes on what it learns from the other sites.
+		if plan.Reflect || plan.Transit {
+			// A hub passes on what it learns from the other sites, and in
+			// a full mesh every node does, for the pairs whose own tunnel
+			// does not work (ADR 0048, decision 4).
 			out = append(append([]string(nil), out...), plan.Accept[t.Slot]...)
 		}
+		// In one AS, passing on is reflecting: iBGP does not pass on what
+		// it learns otherwise.
+		reflect := t.ReflectorClient || (plan.Transit && t.IBGP)
 		n := &model.BGPNeighbor{Meta: model.Meta{ID: "fabric-" + t.Device, Name: "fabric-" + t.Device}, Enabled: true,
-			LocalAS: t.LocalAS, RemoteAS: t.PeerAS, Address: t.Peer, BFD: plan.Fabric.BFD, RRClient: t.ReflectorClient,
+			LocalAS: t.LocalAS, RemoteAS: t.PeerAS, Address: t.Peer, BFD: plan.Fabric.BFD, RRClient: reflect,
 			PrefixListIn: plan.Accept[t.Slot], PrefixListOut: out, Announce: plan.Announce[t.Slot], HoldTimeSecond: 30}
 		n.VRF.ID = t.VRFID
-		if t.ReflectorClient {
+		if reflect {
 			// What a hub reflects has to come back through the hub: the
-			// spokes have no tunnels to each other.
+			// spokes have no tunnels to each other. The same holds for
+			// what a full mesh passes on.
 			r.extraAF[n.Name] = append(r.extraAF[n.Name], fmt.Sprintf("neighbor %s next-hop-self force", t.Peer))
+		}
+		if plan.Transit {
+			r.inOwn[n.Name] = plan.Remote[t.Slot][t.PeerNode]
 		}
 		if r.opt.Paths != nil && choices[fmt.Sprint(t.PeerNode, t.Slot)] > 1 {
 			pref := 100

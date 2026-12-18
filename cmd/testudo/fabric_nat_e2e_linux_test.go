@@ -31,13 +31,18 @@ import (
 //	nN  eth1 100.65.N.1 (cluster traffic, no NAT)
 //
 // The model names each node's uplink as the address the others see: the
-// NAT's public address for n2 and n3. Nothing forwards a port to them.
+// NAT's public address for n2 and n3. Nothing forwards a port to them, and
+// the NAT boxes drop what nobody inside asked for, as home routers do.
 // The cluster runs over the management network, so only the fabric
 // crosses the NATs.
-func TestFabricBehindConeNAT(t *testing.T)      { fabricBehindNAT(t, false) }
-func TestFabricBehindSymmetricNAT(t *testing.T) { fabricBehindNAT(t, true) }
+func TestFabricBehindConeNAT(t *testing.T)      { fabricBehindNAT(t, false, false) }
+func TestFabricBehindSymmetricNAT(t *testing.T) { fabricBehindNAT(t, true, false) }
 
-func fabricBehindNAT(t *testing.T, symmetric bool) {
+// TestFabricTransitInOneAS: the sites share one AS, so passing on is
+// reflecting (iBGP), with the passing node as the next hop.
+func TestFabricTransitInOneAS(t *testing.T) { fabricBehindNAT(t, true, true) }
+
+func fabricBehindNAT(t *testing.T, symmetric, oneAS bool) {
 	bin := os.Getenv("TESTUDO_E2E_BIN")
 	if bin == "" {
 		t.Skip("TESTUDO_E2E_BIN is not set")
@@ -106,6 +111,12 @@ func fabricBehindNAT(t *testing.T, symmetric bool) {
 					[]string{"ip", "route", "add", "default", "via", gw},
 					[]string{"sysctl", "-qw", "net.ipv4.ip_forward=1"},
 					[]string{"nft", fmt.Sprintf(`add table ip nat; add chain ip nat post { type nat hook postrouting priority 100; }; add rule ip nat post oifname "wan" %s`, nat)},
+					// A home router: what nobody inside asked for is dropped,
+					// at the box and on the way in. A box that took it would
+					// keep it in conntrack, and its own reply tuple would
+					// push the inside's mapping onto another port.
+					[]string{"nft", `add table ip filter; add chain ip filter input { type filter hook input priority 0; policy drop; }; add rule ip filter input ct state established,related accept; add rule ip filter input iifname "lan" accept`},
+					[]string{"nft", `add chain ip filter forward { type filter hook forward priority 0; policy drop; }; add rule ip filter forward ct state established,related accept; add rule ip filter forward iifname "lan" accept`},
 				)
 			}))
 			addr = fmt.Sprintf("192.168.%d.1/24", i)
@@ -280,7 +291,11 @@ func fabricBehindNAT(t *testing.T, symmetric bool) {
 		"port_base": 52000, "asn": 65000, "colors": []string{"inet"}, "zone": zone["id"], "bfd": true,
 		"switch_margin_ms": 5, "hold_seconds": 3})
 	for i := 1; i <= 3; i++ {
-		s := write(n1, "POST", "/sites", map[string]any{"name": fmt.Sprintf("site%d", i), "asn": 65000 + i, "networks": []string{fmt.Sprintf("10.%d.0.0/24", i)}})
+		site := map[string]any{"name": fmt.Sprintf("site%d", i), "asn": 65000 + i, "networks": []string{fmt.Sprintf("10.%d.0.0/24", i)}}
+		if oneAS {
+			delete(site, "asn") // the fabric's 65000 for all
+		}
+		s := write(n1, "POST", "/sites", site)
 		write(n1, "POST", "/cluster-nodes", map[string]any{"name": fmt.Sprintf("n%d", i), "site": s["id"], "hostname": fmt.Sprintf("n%d", i),
 			"address": fmt.Sprintf("100.65.%d.1", i), "mesh_index": i,
 			"uplinks": []map[string]any{{"color": "inet", "endpoint": fmt.Sprintf("100.64.%d.1", i)}}})
@@ -313,5 +328,41 @@ func fabricBehindNAT(t *testing.T, symmetric bool) {
 	t.Logf("N1.0: n1 BGP summary: %s", oneLine(in(n1, "vtysh -c 'show bgp summary'")))
 	if !direct || !reached {
 		dump()
+	}
+	// A NAT that keeps the source port (Linux's masquerade) maps each
+	// tunnel's port to itself, so both sides already reach each other at
+	// the configured endpoints: their packets cross and open both NATs.
+	// A symmetric NAT gives every destination another port: that pair
+	// goes through n1, which reaches both (transit, ADR 0048).
+	// Until the direct session is up, transit carries the pair; then the
+	// direct route takes over.
+	via := "dev tm01c0s0"
+	if !symmetric {
+		via = "dev tm03c0s0"
+	}
+	route := ""
+	routed := eventually("site2 routes to site3 "+via, 60*time.Second, func() bool {
+		route = strings.TrimSpace(in(n2, "ip route get 10.3.0.1 from 10.2.0.1"))
+		return strings.Contains(route, via)
+	})
+	if !reached || !routed || symmetric == direct {
+		t.Errorf("symmetric=%v: direct tunnel=%v, site2 reaches site3=%v, route %s (want %s)", symmetric, direct, reached, route, via)
+	}
+	if symmetric || t.Failed() {
+		return
+	}
+	// The direct path dies (the internet drops it): transit takes over,
+	// and steps aside again when the path comes back.
+	sh(`nft add table ip cut; nft add chain ip cut block '{ type filter hook forward priority 0; }'; ` +
+		`nft add rule ip cut block ip saddr 100.64.2.1 ip daddr 100.64.3.1 drop; nft add rule ip cut block ip saddr 100.64.3.1 ip daddr 100.64.2.1 drop`)
+	moved := eventually("transit takes over", 60*time.Second, func() bool {
+		return strings.Contains(in(n2, "ip route get 10.3.0.1 from 10.2.0.1"), "dev tm01c0s0") && reach(n2, "10.2.0.1", "10.3.0.1")
+	})
+	sh("nft delete table ip cut")
+	back := eventually("the direct path comes back", 120*time.Second, func() bool {
+		return strings.Contains(in(n2, "ip route get 10.3.0.1 from 10.2.0.1"), "dev tm03c0s0")
+	})
+	if !moved || !back {
+		t.Errorf("failover: transit took over=%v, direct came back=%v", moved, back)
 	}
 }
