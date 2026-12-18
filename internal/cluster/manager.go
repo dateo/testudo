@@ -112,6 +112,12 @@ type Config struct {
 	// for the pair between them, and answers with this member's end of it
 	// (ADR 0048, decision 3).
 	FabricPunch func(from string, body []byte) ([]byte, error)
+	// MemberSecret names the secrets a member that does not lead may
+	// change or delete once they exist: what a member writes for the
+	// people who use it (sessions, their second factor). Any other secret
+	// a member may only create; changing one that exists is the leader's
+	// (GHSA-7fc2-j2m6-3r6q). Nil: none.
+	MemberSecret func(name string) bool
 	// LocalOnly names the secrets that belong to this member alone; every
 	// other secret the node has when it starts a cluster goes to the
 	// cluster with it (keys the model refers to, local users' passwords).
@@ -433,6 +439,11 @@ func (m *Manager) NewToken(ttl time.Duration, voter bool) (string, error) {
 	node := m.Node()
 	if node == nil {
 		return "", errors.New("cluster: this node does not belong to a cluster")
+	}
+	if !node.IsLeader() {
+		// The console passes the request on to the leader; members do not
+		// propose tokens (GHSA-7fc2-j2m6-3r6q).
+		return "", ErrNotLeader
 	}
 	caPEM, err := m.local.Get(entryCACert)
 	if err != nil {
@@ -1106,8 +1117,9 @@ func (m *Manager) handlePropose(w http.ResponseWriter, r *http.Request, from str
 	if !readJSON(w, r, &c) {
 		return
 	}
-	// A member may report and announce for itself, replicate secrets and
-	// issue tokens. Records, rollouts and revocations are the leader's.
+	// A member may report and announce for itself and replicate the
+	// secrets memberSecret allows. Records, rollouts, revocations and join
+	// tokens are the leader's.
 	switch c.Type {
 	case CmdResult:
 		var res Result
@@ -1125,7 +1137,17 @@ func (m *Manager) handlePropose(w http.ResponseWriter, r *http.Request, from str
 		old := node.State().Members[from]
 		mem.Serial, mem.Voter = old.Serial, old.Voter
 		c.Payload, _ = json.Marshal(mem)
-	case CmdSecret, CmdToken:
+	case CmdSecret:
+		var op SecretOp
+		if json.Unmarshal(c.Payload, &op) != nil {
+			http.Error(w, "unreadable secret", http.StatusBadRequest)
+			return
+		}
+		if err := m.memberSecret(op); err != nil {
+			log.Printf("cluster: refused %s's write of secret %q: %v", from, op.Name, err)
+			http.Error(w, err.Error(), http.StatusForbidden)
+			return
+		}
 	default:
 		http.Error(w, "members do not propose "+c.Type, http.StatusForbidden)
 		return
@@ -1138,6 +1160,22 @@ func (m *Manager) handlePropose(w http.ResponseWriter, r *http.Request, from str
 	// The leader's state machine has applied the command when Propose
 	// returns, so this index is a command every member's reaches.
 	_ = json.NewEncoder(w).Encode(proposeAck{Index: node.AppliedCommand()})
+}
+
+// memberSecret decides whether a member that does not lead may write op:
+// never the cluster's own entries; a secret that does not exist yet, yes;
+// one that exists, only when Config.MemberSecret names it.
+func (m *Manager) memberSecret(op SecretOp) error {
+	if strings.HasPrefix(op.Name, caName+"-") {
+		return errors.New("the cluster's own secrets are the leader's")
+	}
+	if _, err := m.local.Get(op.Name); err != nil {
+		return nil // nothing there yet (or nothing to delete)
+	}
+	if m.cfg.MemberSecret != nil && m.cfg.MemberSecret(op.Name) {
+		return nil
+	}
+	return errors.New("a secret the cluster has is changed by the leader only")
 }
 
 type renewal struct {

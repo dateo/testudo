@@ -98,7 +98,8 @@ func (e *Engine) openCluster() {
 		Partner: e.haPartner,
 		// The fabric key is this member's own; everything else the node
 		// kept before goes to the cluster when it starts one.
-		LocalOnly: func(name string) bool { return name == mesh.KeyRef },
+		LocalOnly:    func(name string) bool { return name == mesh.KeyRef },
+		MemberSecret: memberSecret,
 		FailedOver: func(dead, partner string) {
 			log.Printf("cluster: voter %s unreachable; its HA partner %s votes for the site now", dead, partner)
 			go e.recordVoterFailover(dead, partner)
@@ -464,4 +465,27 @@ func (e *Engine) driftAlert(what string) {
 	e.bus.Publish(events.Event{Kind: events.KindAnomaly, Time: time.Now(), Source: "config",
 		Payload: events.AnomalyPayload{Severity: string(events.SevWarn),
 			Message: "the node had drifted from the model and applied it again: " + what}})
+}
+
+// memberSecret names the secrets a member that does not lead changes for
+// the people who use it, and the records it keeps of its own work: console
+// and access sessions, phone pairings and logins, preferences, second
+// factors and passwords (a user changes theirs where they are signed in),
+// enrolment codes it used up, host certificates and HA lookups. Every
+// other secret a member may only create; the leader changes what exists
+// (GHSA-7fc2-j2m6-3r6q).
+func memberSecret(name string) bool {
+	for _, p := range []string{"session-", "access-t-", "access-g-", "access-r-", "mobile-pair-", "mobile-login-",
+		"mobile-push-", "prefs-", "nac-enrol-", "ssh-hc-", "portal-voucher-used-", "lookups-"} {
+		if strings.HasPrefix(name, p) {
+			return true
+		}
+	}
+	switch {
+	case strings.HasPrefix(name, "user-") && (strings.HasSuffix(name, "-totp") || strings.HasSuffix(name, "-password")):
+		return true
+	case strings.HasPrefix(name, "mfa-") && strings.HasSuffix(name, "-totp"):
+		return true
+	}
+	return false
 }

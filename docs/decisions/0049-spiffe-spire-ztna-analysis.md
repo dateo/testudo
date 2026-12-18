@@ -1399,6 +1399,10 @@ advisories; only the maintainers see their details.
 | H13 | TOTP codes can be replayed within their window; a password change keeps existing sessions | `internal/auth/totp.go`; `internal/web/users.go` | Low |
 | H14 ✓ | IPsec is PSK-only although the model hints at certificates | `internal/netops/ipsec_vici.go:68-69` | Low (feature gap) |
 
+### As built
+
+- **H2**: GHSA-7fc2-j2m6-3r6q, fixed in the first release after v1.0.0.
+
 ## 9. ADR candidates
 
 Each is one decision for the maintainers, with the recommendation of

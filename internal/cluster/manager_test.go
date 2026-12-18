@@ -578,3 +578,57 @@ func TestAMemberReadsTheSecretItJustWrote(t *testing.T) {
 		}
 	}
 }
+
+// A member that does not lead may create secrets and change those the
+// configuration names as its own; the cluster's entries, the secrets the
+// cluster has and join tokens are the leader's (GHSA-7fc2-j2m6-3r6q).
+func TestMembersChangeOnlyWhatIsTheirs(t *testing.T) {
+	a, b, c := trio(t, func(cfg *Config) {
+		cfg.MemberSecret = func(name string) bool { return strings.HasPrefix(name, "session-") }
+	})
+	l := leaderOf(t, a, b, c)
+	var f *box
+	for _, n := range []*box{a, b, c} {
+		if n != l {
+			f = n
+			break
+		}
+	}
+	for name, v := range map[string]string{"cred-1": "leader's", "session-1": "leader's"} {
+		if err := l.mgr.PutSecret(name, []byte(v), false); err != nil {
+			t.Fatal(err)
+		}
+		wait(t, f.id+" has "+name, func() bool { _, err := f.sec.Get(name); return err == nil })
+	}
+	if err := f.mgr.PutSecret("cred-2", []byte("new"), false); err != nil {
+		t.Errorf("a member creates a secret: %v", err)
+	}
+	if err := f.mgr.PutSecret("session-1", []byte("member's"), false); err != nil {
+		t.Errorf("a member changes its own kind of secret: %v", err)
+	}
+	if err := f.mgr.PutSecret("session-1", nil, true); err != nil {
+		t.Errorf("a member deletes its own kind of secret: %v", err)
+	}
+	for _, try := range []struct {
+		name   string
+		remove bool
+	}{{"cred-1", false}, {"cred-1", true}, {entryCAKey, false}, {entryCACert, false}, {"cluster-new", false}} {
+		if err := f.mgr.PutSecret(try.name, []byte("member's"), try.remove); err == nil {
+			t.Errorf("a member wrote %s (remove %v)", try.name, try.remove)
+		}
+	}
+	if v, _ := l.sec.Get("cred-1"); string(v) != "leader's" {
+		t.Errorf("cred-1 is %q on the leader", v)
+	}
+	// Join tokens: on the leader only, and not through the member API.
+	if _, err := f.mgr.NewToken(time.Minute, true); err == nil {
+		t.Error("a member that does not lead issued a join token")
+	}
+	tok, _ := command(CmdToken, "", Token{Hash: tokenHash("made-up"), Expires: time.Now().Add(time.Hour), Voter: true})
+	if err := f.mgr.send(ctx, "/cluster/v1/propose", tok, nil); err == nil {
+		t.Error("a member proposed a join token")
+	}
+	if _, ok := l.mgr.Node().State().Tokens[tokenHash("made-up")]; ok {
+		t.Error("the made-up token is in the state")
+	}
+}

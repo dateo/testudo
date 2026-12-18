@@ -81,6 +81,13 @@ resolves that identity again before it decides.
 - **Library.** Raft is [hashicorp/raft](../decisions/0002-raft-library.md)
   with a BoltDB log.[^adr2]
 - **Pairs.** An HA pair counts in the quorum as described in ADR 0004.[^adr4]
+- **What a member proposes.** A member that does not lead proposes
+  through the member API only its own reports and announcements, and
+  secrets. It may create a secret the cluster does not have yet. It may
+  change or delete an existing one only when it is something the member
+  keeps for the people who use it: sessions, phone pairings,
+  preferences, second factors and passwords. The cluster's own entries,
+  every other existing secret and join tokens are the leader's.
 
 # Applying in a cluster
 
