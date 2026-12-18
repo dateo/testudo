@@ -331,9 +331,11 @@ func TestFabricEndToEnd(t *testing.T) {
 	eventually("site2 reaches site3", 30*time.Second, func() bool {
 		return reach(n2, "10.2.0.1", "10.3.0.1")
 	})
-	if !strings.Contains(in(n3, "vtysh -c 'show bfd peers brief'"), "up") {
-		t.Error("BFD is not up on the new site's sessions")
-	}
+	// BFD follows the BGP sessions: routes can work a moment before it
+	// is up.
+	eventually("BFD comes up on the new site's sessions", 30*time.Second, func() bool {
+		return strings.Contains(in(n3, "vtysh -c 'show bfd peers brief'"), "up")
+	})
 	// And it leaves again: its tunnels go everywhere.
 	// The node object has moved on since it was made (its key was filled
 	// in): delete the version that is there now.
