@@ -3,6 +3,9 @@
 package pamauth
 
 /*
+// -l: names the library's soname, so that the build needs no development
+// package; Go 1.26 lets that flag through only with
+// CGO_LDFLAGS_ALLOW='-l:libpam\.so\.0' (scripts/build-deb.sh).
 #cgo LDFLAGS: -l:libpam.so.0
 #include <stdlib.h>
 #include <string.h>
