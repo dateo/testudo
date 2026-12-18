@@ -107,7 +107,10 @@ func TestVPNEndToEnd(t *testing.T) {
 	login := func(base string, dial func(ctx context.Context, network, addr string) (net.Conn, error), pw string) *session {
 		t.Helper()
 		jar, _ := cookiejar.New(nil)
-		s := &session{base: base, hc: &http.Client{Jar: jar, Timeout: 10 * time.Second, Transport: &http.Transport{DialContext: dial}}}
+		// A write answers once it is applied, dry runs included (some
+		// 12 s on a loaded node, confapply's Apply): 10 s timed out a
+		// policy change under a full netns run (#188). Same as testDaemon.
+		s := &session{base: base, hc: &http.Client{Jar: jar, Timeout: 30 * time.Second, Transport: &http.Transport{DialContext: dial}}}
 		res, err := s.hc.PostForm(base+"/login", url.Values{"username": {"testudo"}, "password": {pw}})
 		if err != nil {
 			t.Fatalf("login at %s: %v", base, err)
