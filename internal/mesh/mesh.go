@@ -50,7 +50,10 @@ type Tunnel struct {
 
 	PeerNode, PeerName, PeerSite string
 	PeerKey                      string `json:"peer_key"`
-	// Endpoint is where the peer's end listens.
+	// PeerIndex is the peer's fabric index.
+	PeerIndex int `json:"peer_index"`
+	// Endpoint is where the peer's end listens; empty when the peer has no
+	// address the others reach (it connects out, through NAT).
 	Endpoint string `json:"endpoint"`
 
 	Color      string `json:"color"`
@@ -238,10 +241,12 @@ func Build(st *confstore.State, siteID, nodeID string) (Plan, error) {
 		Announce: map[int][]string{}, Accept: map[int][]string{}, Remote: map[int]map[string][]string{}}
 	var errs []string
 	p.Loopback, _ = Loopback(f.Pool, me.MeshIndex)
-	uplinks := func(n *model.ClusterNode) map[string]string {
-		out := map[string]string{}
-		for _, u := range n.Uplinks {
-			out[u.Color] = u.Endpoint
+	// A node's uplinks by color; an uplink without an address is reached
+	// through NAT only (ADR 0048).
+	uplinks := func(n *model.ClusterNode) map[string]*model.Uplink {
+		out := map[string]*model.Uplink{}
+		for i := range n.Uplinks {
+			out[n.Uplinks[i].Color] = &n.Uplinks[i]
 		}
 		return out
 	}
@@ -321,7 +326,7 @@ func Build(st *confstore.State, siteID, nodeID string) (Plan, error) {
 			p.Remote[s][peer.ID] = stands(peer, s)
 			for c, color := range f.Colors {
 				local, remote := mine[color], theirs[color]
-				if local == "" || remote == "" {
+				if local == nil || remote == nil {
 					continue
 				}
 				la, pa, err := LinkAddrs(f.Pool, me.MeshIndex, peer.MeshIndex, c, s)
@@ -331,9 +336,12 @@ func Build(st *confstore.State, siteID, nodeID string) (Plan, error) {
 				}
 				t := Tunnel{Device: Device(peer.MeshIndex, c, s), ListenPort: Port(f.PortBase, peer.MeshIndex, c, s),
 					Local: la + "/31", Peer: pa, PeerNode: peer.ID, PeerName: peer.Name, PeerSite: peer.Site.ID,
-					PeerKey: peer.MeshPublicKey, Endpoint: net.JoinHostPort(remote, fmt.Sprint(Port(f.PortBase, me.MeshIndex, c, s))),
+					PeerKey: peer.MeshPublicKey, PeerIndex: peer.MeshIndex,
 					Color: color, ColorIndex: c, Slot: s, VRFID: vrfID, VRF: vrfName,
 					LocalAS: p.ASN, PeerAS: asn(psite)}
+				if remote.Endpoint != "" {
+					t.Endpoint = net.JoinHostPort(remote.Endpoint, fmt.Sprint(Port(f.PortBase, me.MeshIndex, c, s)))
+				}
 				t.IBGP = t.LocalAS == t.PeerAS
 				t.ReflectorClient = t.IBGP && p.Reflect && !psite.Hub
 				p.Tunnels = append(p.Tunnels, t)

@@ -3760,6 +3760,11 @@ function fabricSection(fab, bgp) {
     n.kind === 'no_anchor' ? 'No member reaches this one on the color at its configured address: the NAT cannot be probed.' : '',
     n.kind === 'symmetric' ? 'Another port for every destination: no direct tunnel through two such NATs; transit carries the traffic.' : '',
     n.error || ''].filter(Boolean).join('. ');
+  // The last hole punching of a pair without a handshake (ADR 0048).
+  const punch = p => !p ? '' : p.ok ? `punched · ${p.endpoint}` : 'punch failed';
+  const punchTitle = p => !p ? '' : p.ok
+    ? `The pair punched through NAT ${p.via === 'lan' ? 'across the LAN' : p.via === 'reflexive' ? 'with the ports discovery found' : 'at the configured address'}.`
+    : `Punching through NAT failed: ${p.error || 'no handshake'}. Transit carries the pair meanwhile.`;
   return el('section', { class: 'cfg-card' }, head,
     el('p', { class: 'dim', text: `Loopback ${fab.loopback} · AS ${fab.asn} · key ${String(fab.public_key || '').slice(0, 12)}…` }),
     (fab.tunnels || []).length ? el('table', { class: 'cfg-table' },
@@ -3768,9 +3773,11 @@ function fabricSection(fab, bgp) {
         const p = paths[t.device], s = bgp?.[t.peer];
         const state = !s ? 'not running' : s.state === 'Established' ? `${t.session} up · ${s.received} prefixes` : `${t.session} ${s.state}`;
         return el('tr', {},
-          el('td', { text: t.device }), el('td', { text: `${t.peer_node} (${t.endpoint})` }), el('td', { text: t.color }), el('td', { text: t.vrf || '' }),
+          el('td', { text: t.device }), el('td', { text: t.endpoint ? `${t.peer_node} (${t.endpoint})` : `${t.peer_node} (no address: through NAT)` }), el('td', { text: t.color }), el('td', { text: t.vrf || '' }),
           el('td', { class: s && s.state === 'Established' ? '' : 'err', text: state }),
-          el('td', { class: t.nat?.kind === 'symmetric' ? 'warn' : 'dim', title: natTitle(t.nat), text: nat(t.nat) }),
+          el('td', { class: t.nat?.kind === 'symmetric' || (t.punch && !t.punch.ok) ? 'warn' : 'dim',
+            title: [natTitle(t.nat), punchTitle(t.punch)].filter(Boolean).join(' '),
+            text: [nat(t.nat), punch(t.punch)].filter(Boolean).join(' · ') }),
           el('td', { text: p ? ms(p.latency_ms) : '' }), el('td', { text: p ? ms(p.jitter_ms) : '' }),
           el('td', { class: p && p.loss > 0.05 ? 'err' : '', text: p ? `${Math.round(p.loss * 100)} %` : '' }),
           el('td', { class: p?.down ? 'err' : 'dim', text: p?.down ? 'down' : p?.preferred ? 'preferred' : '' }));

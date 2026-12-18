@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"testing"
 	"time"
@@ -102,5 +103,42 @@ func TestDiscoveryListenRetries(t *testing.T) {
 	e.discoveryListen(ctx, base)
 	if d.conns[port] == nil {
 		t.Fatalf("did not bind %d once it was free", port)
+	}
+}
+
+// Both sides of a pair step through lists of the same length.
+func TestPunchSteps(t *testing.T) {
+	a := punchCands{Reflexive: "198.51.100.7:40001", LAN: "192.168.1.10:52003"}
+	b := punchCands{Reflexive: "203.0.113.9:40002", LAN: "192.168.7.4:52001"}
+	sameNAT := punchCands{Reflexive: "198.51.100.7:40009", LAN: "192.168.1.11:52001"}
+	for _, c := range []struct {
+		name         string
+		mine, theirs punchCands
+		configured   string
+		want         []string
+	}{
+		{"two NATs", a, b, "203.0.113.9:52001", []string{"203.0.113.9:40002", "203.0.113.9:52001"}},
+		{"one NAT", a, sameNAT, "198.51.100.7:52001", []string{"192.168.1.11:52001", "198.51.100.7:40009", "198.51.100.7:52001"}},
+		{"peer without reflexive", a, punchCands{}, "203.0.113.9:52001", []string{"203.0.113.9:52001", "203.0.113.9:52001"}},
+		{"nothing known", punchCands{}, punchCands{}, "203.0.113.9:52001", []string{"203.0.113.9:52001"}},
+		{"peer without address", punchCands{}, b, "", []string{"203.0.113.9:40002", ""}},
+		{"peer behind symmetric NAT", a, punchCands{Reflexive: "203.0.113.9:40002", Kind: NATSymmetric}, "203.0.113.9:52001", []string{"203.0.113.9:52001"}},
+	} {
+		got := punchSteps(c.mine, c.theirs, c.configured)
+		back := punchSteps(c.theirs, c.mine, "x")
+		if fmt.Sprint(got) != fmt.Sprint(c.want) || len(back) != len(got) {
+			t.Errorf("%s: %v (the other side: %d steps), want %v", c.name, got, len(back), c.want)
+		}
+	}
+}
+
+// A punch is blind, and tried again soon, while the peer's discovery has
+// no result: none at all, or no answer from the anchors yet.
+func TestPunchBlindToPeerWithoutResult(t *testing.T) {
+	for kind, want := range map[string]bool{"": true, NATNoAnswer: true, NATNoAnchor: true, NATUnknown: true,
+		NATPreservesPort: false, NATSymmetric: false} {
+		if got := blindTo(punchCands{Kind: kind}); got != want {
+			t.Errorf("blindTo(%q) = %v, want %v", kind, got, want)
+		}
 	}
 }

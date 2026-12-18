@@ -27,3 +27,19 @@ func TestFabricProbeCheck(t *testing.T) {
 		}
 	}
 }
+
+func TestFabricEndpointCheck(t *testing.T) {
+	if err := (FabricEndpoint{Device: "tm03c0s0", Endpoint: "100.64.3.1:40000"}).Check(); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []FabricEndpoint{
+		{Device: "wg0", Endpoint: "100.64.3.1:40000"},
+		{Device: "tm03c0s0", Endpoint: "100.64.3.1"},
+		{Device: "tm03c0s0", Endpoint: "[2001:db8::1]:40000"},
+		{Device: "tm03c0s0", Endpoint: "0.0.0.0:40000"},
+	} {
+		if f.Check() == nil {
+			t.Errorf("accepted %+v", f)
+		}
+	}
+}

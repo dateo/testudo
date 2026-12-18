@@ -4163,16 +4163,14 @@
                   "x-rule": "objname"
                 },
                 "endpoint": {
-                  "description": "IP address or host name; the port follows from the fabric.",
+                  "description": "IP address or host name; the port follows from the fabric. Empty when nothing reaches the node from outside (carrier-grade NAT): its tunnels then connect out and through NAT.",
                   "maxLength": 253,
-                  "minLength": 1,
                   "title": "Address the other sites reach",
                   "type": "string"
                 }
               },
               "required": [
-                "color",
-                "endpoint"
+                "color"
               ],
               "type": "object"
             },

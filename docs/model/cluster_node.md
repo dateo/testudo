@@ -4,14 +4,14 @@ title: "Cluster node (cluster_node)"
 description: "ClusterNode is one appliance; the kind's fields, validation, references and permissions."
 tags: [model, configuration, cluster-node]
 status: stable
-timestamp: "2026-12-02T19:25:55Z"
+timestamp: "2026-12-18T13:29:44Z"
 resource: "testudo:model/cluster_node"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
+generated: { by: process:docgen, at: 2026-12-18T13:29:44Z }
 ---
 
 # Cluster node
@@ -57,7 +57,7 @@ ClusterNode is one appliance.
 | `sync_address` | string | omitempty,ip | none | ha | read | The node's place in the fabric. The public key is filled in by the node itself; its private key never leaves it. |
 | `uplinks` | []Uplink | max=4,dive | none | fabric | read | The node's internet uplinks the fabric's tunnels run over (up to four). |
 | `uplinks.color` | string | required,objname | none | general | read | One of the fabric's colors. |
-| `uplinks.endpoint` | string | required,max=253 | none | general | read | IP address or host name; the port follows from the fabric. |
+| `uplinks.endpoint` | string | omitempty,max=253 | none | general | read | IP address or host name; the port follows from the fabric. Empty when nothing reaches the node from outside (carrier-grade NAT): its tunnels then connect out and through NAT. |
 | `vrrp_priority` | int | min=0,max=254 | none | general | read | The node's priority in VRRP elections; the highest wins. Empty takes 100. |
 
 # References

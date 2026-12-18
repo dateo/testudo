@@ -3781,7 +3781,7 @@
         },
         {
           "path": "uplinks.endpoint",
-          "doc": "IP address or host name; the port follows from the fabric."
+          "doc": "IP address or host name; the port follows from the fabric. Empty when nothing reaches the node from outside (carrier-grade NAT): its tunnels then connect out and through NAT."
         },
         {
           "path": "vrrp_priority",

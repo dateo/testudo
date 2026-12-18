@@ -844,7 +844,7 @@ type ClusterNode struct {
 // the MPLS line to the MPLS line.
 type Uplink struct {
 	Color    string `json:"color" yaml:"color" validate:"required,objname" ui:"label=Color,order=10,help=One of the fabric's colors" doc:"One of the fabric's colors." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
-	Endpoint string `json:"endpoint" yaml:"endpoint" validate:"required,max=253" ui:"label=Address the other sites reach,order=20,help=IP address or host name; the port follows from the fabric" doc:"IP address or host name; the port follows from the fabric." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
+	Endpoint string `json:"endpoint,omitempty" yaml:"endpoint,omitempty" validate:"omitempty,max=253" ui:"label=Address the other sites reach,order=20,help=IP address or host name; the port follows from the fabric. Empty when nothing reaches the node from outside (carrier-grade NAT): its tunnels then connect out and through NAT" doc:"IP address or host name; the port follows from the fabric. Empty when nothing reaches the node from outside (carrier-grade NAT): its tunnels then connect out and through NAT." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 }
 
 func (ClusterNode) Kind() Kind { return KindClusterNode }

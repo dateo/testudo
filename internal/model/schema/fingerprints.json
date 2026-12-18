@@ -15,7 +15,7 @@
     "certificate": "f93f163afeb03ce080f424c8541949aebf0a76518d9e70fe64efc4d425bf76be",
     "certificate_authority": "7e241c34fc39a09e9fabc9dd4ce0960b42ca828589c953caca2e22281fb1f399",
     "check_exception": "aad972280c48e41b239487fbb2cee19692a08c9ef216bbe897da678379c0fe2d",
-    "cluster_node": "f9696aacd9433a6cdb6b0a0d1ec56b01140a5afde24119e448afacd68bf13c46",
+    "cluster_node": "eda173708d7843f7a34ec1076782b81735da779900159e518f47675a1b63258c",
     "credential": "c2228c013faa4b0ea1ed5b84f6bf949d437e51197d9f8a7e78b0c627b1d0cb64",
     "data_defaults": "c52dc44503678d5cf66ad62af3e424fd154fb347e48ff7126ab07a39c382db15",
     "device_certificate": "8616f90081200c23b36981daad40ad7329ddaf68e30846a4acc16f5e10a5e1c2",
