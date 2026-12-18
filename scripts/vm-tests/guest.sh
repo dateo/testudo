@@ -46,7 +46,14 @@ if [ "$mode" = netns ]; then
 	for s in 'strongswan*' frr keepalived conntrackd 'kea-*' unbound chrony radvd snmpd suricata 'testudo-*'; do
 		systemctl disable --now "$s" >/dev/null 2>&1
 	done
-	pkill -x charon; rm -f /run/charon.pid
+	# Mask strongSwan's units so nothing starts charon again, and wait for
+	# it to exit before its pid file goes: removed while charon still
+	# stops, it is written again (ipsecstage: "charon already running").
+	systemctl mask --now strongswan.service strongswan-starter.service >/dev/null 2>&1
+	pkill -x charon
+	i=0
+	while pgrep -x charon >/dev/null && [ $i -lt 20 ]; do sleep 0.5; i=$((i + 1)); done
+	rm -f /run/charon.pid /var/run/charon.pid
 	say "READY"
 	mkdir -p /root/t && cp "$P"/*.test "$P/testudo" "$P/testudo.service" /root/t/ && chmod +x /root/t/*
 	pattern=$(cat "$P/pattern")
