@@ -1,6 +1,7 @@
 # How-to
 
 * [Persona QA: walk the console as each persona](persona-qa.md) - Seed the personas into a console, walk their tasks in a real browser, file one clean issue per finding, and rank the UI/UX per persona.
+* [Run the real-kernel tests and the local CI in a VM](vm-tests.md) - Where neither root nor privileged containers are at hand, run the real-kernel tests or all of scripts/ci-local.sh as root in a Debian 13 live VM: scripts/vm-tests/prepare.sh makes the payload disk, guest.sh runs in the VM, results come back on the serial console and the payload.
 
 # Reference
 
