@@ -3748,16 +3748,29 @@ function fabricSection(fab, bgp) {
     el('p', { class: fab.error ? 'err' : 'dim', text: fab.error || 'This member is not part of the fabric yet: it needs a node object with a fabric index and uplinks; its key is filled in by itself.' }));
   const paths = Object.fromEntries((fab.paths || []).map(p => [p.device, p]));
   const ms = v => v == null ? '' : `${v.toFixed(1)} ms`;
+  // What the probes from the tunnel's port found (ADR 0048): how the NAT
+  // in front of this member maps that port.
+  const natText = {
+    preserves_port: 'keeps the port', keeps_mapping: 'one mapping', symmetric: 'symmetric',
+    unknown: 'mapping known', no_answer: 'no answer', no_anchor: 'no anchor',
+  };
+  const nat = n => !n ? '' : n.reflexive ? `${natText[n.kind] || n.kind} · ${n.reflexive}` : (natText[n.kind] || n.kind);
+  const natTitle = n => !n ? '' : [
+    n.anchors?.length ? `Seen by ${n.anchors.join(' and ')}` : '',
+    n.kind === 'no_anchor' ? 'No member reaches this one on the color at its configured address: the NAT cannot be probed.' : '',
+    n.kind === 'symmetric' ? 'Another port for every destination: no direct tunnel through two such NATs; transit carries the traffic.' : '',
+    n.error || ''].filter(Boolean).join('. ');
   return el('section', { class: 'cfg-card' }, head,
     el('p', { class: 'dim', text: `Loopback ${fab.loopback} · AS ${fab.asn} · key ${String(fab.public_key || '').slice(0, 12)}…` }),
     (fab.tunnels || []).length ? el('table', { class: 'cfg-table' },
-      el('thead', {}, el('tr', {}, ['Tunnel', 'To', 'Color', 'VRF', 'Session', 'Latency', 'Jitter', 'Loss', ''].map(h => el('th', { text: h })))),
+      el('thead', {}, el('tr', {}, ['Tunnel', 'To', 'Color', 'VRF', 'Session', 'NAT', 'Latency', 'Jitter', 'Loss', ''].map(h => el('th', { text: h })))),
       el('tbody', {}, fab.tunnels.map(t => {
         const p = paths[t.device], s = bgp?.[t.peer];
         const state = !s ? 'not running' : s.state === 'Established' ? `${t.session} up · ${s.received} prefixes` : `${t.session} ${s.state}`;
         return el('tr', {},
           el('td', { text: t.device }), el('td', { text: `${t.peer_node} (${t.endpoint})` }), el('td', { text: t.color }), el('td', { text: t.vrf || '' }),
           el('td', { class: s && s.state === 'Established' ? '' : 'err', text: state }),
+          el('td', { class: t.nat?.kind === 'symmetric' ? 'warn' : 'dim', title: natTitle(t.nat), text: nat(t.nat) }),
           el('td', { text: p ? ms(p.latency_ms) : '' }), el('td', { text: p ? ms(p.jitter_ms) : '' }),
           el('td', { class: p && p.loss > 0.05 ? 'err' : '', text: p ? `${Math.round(p.loss * 100)} %` : '' }),
           el('td', { class: p?.down ? 'err' : 'dim', text: p?.down ? 'down' : p?.preferred ? 'preferred' : '' }));

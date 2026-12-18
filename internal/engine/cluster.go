@@ -87,6 +87,7 @@ func (e *Engine) openCluster() {
 		LANIdentity: e.partnerIdentities,
 		NACSessions: e.partnerNACSessions,
 		WiFiRoaming: e.peerWiFiRoaming,
+		FabricProbe: e.peerFabricProbe,
 		IPSRules: func(id string) (string, string, bool) {
 			if e.ips.rules == nil {
 				return "", "", false

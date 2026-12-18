@@ -314,6 +314,44 @@ func fabricBehindNAT(t *testing.T, symmetric, oneAS bool) {
 	_, ep3 := handshake(n1, "tm03c0s0")
 	t.Logf("N1.0: n1 sees n2 at %s and n3 at %s (the configured uplink port is %d)", ep2, ep3, 52000)
 
+	// NAT discovery (ADR 0048, decision 2): n2 probes from its tunnel's
+	// port towards n3 to n1, which reaches it, and learns how its NAT
+	// maps that port.
+	natOf := func(n *clusterNode, dev string) (kind, refl string) {
+		_, data, _ := n.call("GET", "/api/v1/runtime", nil)
+		var rt struct {
+			Fabric struct {
+				Tunnels []struct {
+					Device string `json:"device"`
+					NAT    *struct {
+						Kind      string `json:"kind"`
+						Reflexive string `json:"reflexive"`
+					} `json:"nat"`
+				} `json:"tunnels"`
+			} `json:"fabric"`
+		}
+		json.Unmarshal(data, &rt)
+		for _, tu := range rt.Fabric.Tunnels {
+			if tu.Device == dev && tu.NAT != nil {
+				return tu.NAT.Kind, tu.NAT.Reflexive
+			}
+		}
+		return "", ""
+	}
+	wantKind := "preserves_port"
+	if symmetric {
+		wantKind = "symmetric"
+	}
+	var kind, refl string
+	discovered := eventually("n2 learns its NAT on tm03c0s0", 90*time.Second, func() bool {
+		kind, refl = natOf(n2, "tm03c0s0")
+		return kind == wantKind
+	})
+	t.Logf("N1.2: n2's tunnel to n3: NAT %s, seen at %s", kind, refl)
+	if !discovered || !strings.HasPrefix(refl, "100.64.2.1:") || (!symmetric && refl != "100.64.2.1:52003") {
+		t.Errorf("NAT discovery on n2's tunnel to n3: kind %q (want %s), reflexive %q", kind, wantKind, refl)
+	}
+
 	// Two sites behind NAT: is there a direct tunnel, and do their
 	// networks reach each other at all?
 	direct := eventually("n2 and n3 shake hands", 90*time.Second, func() bool { return up(n2, "tm03c0s0") })

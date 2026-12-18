@@ -177,6 +177,22 @@ the traffic again. Where that is not allowed, set **No transit through
 other sites** on the fabric. In a `hub_spoke` fabric, spokes always reach
 each other through the hubs. Background: ADR 0048.[^nat]
 
+The **NAT** column of *Fabric on this member* shows what the node found
+out about the NAT in front of each tunnel. It sends a small probe from
+the tunnel's port to a member that reaches it (an *anchor*) and asks the
+anchor where the probe came from:
+
+| NAT column | Meaning |
+| --- | --- |
+| keeps the port · address:port | The NAT keeps the tunnel's port for every destination: tunnels to other NATed sites come up directly. |
+| one mapping · address:port | The NAT changes the port, but keeps one for every destination. |
+| symmetric · address:port | The NAT uses another port for every destination: no direct tunnel to another NATed site; transit carries the traffic. |
+| no anchor | No member reaches this one on the tunnel's colour at its configured address: there is nothing to probe against. |
+| no answer | The anchors saw no probe: a firewall in between drops UDP to the discovery ports. |
+
+Every member listens for probes on the two UDP ports just below the
+fabric's **Port base**; the firewall opens them.
+
 To steer some traffic over a particular kind of path (lowest latency,
 lowest loss, or the MPLS line), use a path policy, and to stretch a
 separate routing table across the sites, give a VRF a **Fabric slot**;

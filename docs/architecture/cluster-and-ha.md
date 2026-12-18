@@ -17,6 +17,9 @@ sources:
   - id: confapply
     resource: "https://github.com/dateo/testudo/blob/main/internal/confapply/cluster.go"
     title: "Applying in a cluster"
+  - id: nat
+    resource: "../decisions/0048-nat-traversal.md"
+    title: "ADR 0048: NAT traversal"
 timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
@@ -56,6 +59,11 @@ Within a site, two members can form an HA pair:
 
 Between sites, the members build a WireGuard mesh, the fabric, and route
 over it with BGP.
+Behind NAT, each node probes its tunnels' ports against members that
+reach it and asks them over the member API what they saw
+(`/cluster/v1/fabric-probe`): the NAT's mapping and kind, shown in the
+fabric card. Sites with no direct tunnel reach each other through a third
+site (transit).[^nat]
 
 # The control plane
 
@@ -105,8 +113,10 @@ holding the addresses twice.
 - `adr2`: [ADR 0002: hashicorp/raft for the control-plane log](../decisions/0002-raft-library.md)
 - `adr4`: [ADR 0004: HA pairs as Raft members](../decisions/0004-ha-pairs-as-raft-members.md)
 - `confapply`: [Applying in a cluster](https://github.com/dateo/testudo/blob/main/internal/confapply/cluster.go)
+- `nat`: [ADR 0048: NAT traversal](../decisions/0048-nat-traversal.md)
 
 [^cluster]: Package cluster
 [^adr2]: ADR 0002: hashicorp/raft for the control-plane log
 [^adr4]: ADR 0004: HA pairs as Raft members
 [^confapply]: Applying in a cluster
+[^nat]: ADR 0048: NAT traversal

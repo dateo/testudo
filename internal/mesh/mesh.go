@@ -187,6 +187,10 @@ func Loopback(pool string, index int) (string, error) {
 // peer.
 func Port(base, peer, color, slot int) int { return base + (slot*MaxColors+color)*32 + peer }
 
+// DiscoveryPorts are the two UDP ports just below the fabric's range on
+// which every member listens for NAT probes (ADR 0048, decision 2).
+func DiscoveryPorts(portBase int) [2]int { return [2]int{portBase - 1, portBase - 2} }
+
 // Device names the tunnel towards the node with index peer.
 func Device(peer, color, slot int) string { return fmt.Sprintf("tm%02dc%ds%d", peer, color, slot) }
 
