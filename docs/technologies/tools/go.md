@@ -38,7 +38,7 @@ The version in `go.mod` is the minimum toolchain; `make vet` and `make test-unit
 <!-- facts -->
 | Dependency | Version | Licence | Declared in |
 | --- | --- | --- | --- |
-| `Go` | 1.25.6 | BSD-3-Clause | `go.mod` |
+| `Go` | 1.26.12 | BSD-3-Clause | `go.mod` |
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->

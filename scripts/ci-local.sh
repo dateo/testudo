@@ -39,7 +39,7 @@ if has freeradius; then
 	else
 		echo "== freeradius-apparmor: skipped (no apparmor_parser)"
 	fi
-	step freeradius-unit sh -c 'docker image inspect golang:1.25-bookworm >/dev/null 2>&1 || docker pull -q golang:1.25-bookworm; sh scripts/build-deb.sh && sh scripts/freeradius/unit-test.sh'
+	step freeradius-unit sh -c 'docker image inspect golang:1.26-bookworm >/dev/null 2>&1 || docker pull -q golang:1.26-bookworm; sh scripts/build-deb.sh && sh scripts/freeradius/unit-test.sh'
 fi
 
 if has guacd; then

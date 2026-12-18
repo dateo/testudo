@@ -6,13 +6,13 @@
 #
 # Environment:
 #   TESTUDO_GO_IMAGE   build image (default: git config testudo.goImage,
-#                      then golang:1.25-bookworm). Not pulled implicitly.
+#                      then golang:1.26-bookworm). Not pulled implicitly.
 #   VERSION            package version (default: from git describe)
 #   MAINTAINER         Maintainer field (default: Testudo maintainers)
 set -eu
 
 cd "$(git rev-parse --show-toplevel)"
-image=${TESTUDO_GO_IMAGE:-$(git config --get testudo.goImage 2>/dev/null || echo golang:1.25-bookworm)}
+image=${TESTUDO_GO_IMAGE:-$(git config --get testudo.goImage 2>/dev/null || echo golang:1.26-bookworm)}
 if ! docker image inspect "$image" >/dev/null 2>&1; then
 	echo "build-deb: image $image is not here; docker pull it or set TESTUDO_GO_IMAGE" >&2
 	exit 1
@@ -31,7 +31,7 @@ go mod download
 
 docker run --rm --network none \
 	-v "$PWD:/src:ro" -v "$PWD/dist:/dist" -v "$(go env GOMODCACHE):/go/pkg/mod:ro" \
-	-e GOPROXY=off -e GOFLAGS=-mod=mod -e GOTOOLCHAIN=local -e CGO_ENABLED=1 \
+	-e GOPROXY=off -e GOFLAGS=-mod=mod -e GOTOOLCHAIN=local -e CGO_ENABLED=1 -e 'CGO_LDFLAGS_ALLOW=-l:libpam\.so\.0' \
 	-e VERSION="$VERSION" -e MAINTAINER="$MAINTAINER" -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
 	-w /src "$image" sh -ec '
 		export GOCACHE=/tmp/gocache

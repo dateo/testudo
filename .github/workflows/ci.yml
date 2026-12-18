@@ -46,7 +46,7 @@ jobs:
       - name: FreeRADIUS under its unit (systemd container)
         if: matrix.target == 'ubuntu-24.04'
         run: |
-          docker pull -q golang:1.25-bookworm
+          docker pull -q golang:1.26-bookworm
           sh scripts/build-deb.sh
           sh scripts/freeradius/unit-test.sh
 

@@ -1,6 +1,6 @@
 module github.com/dateo/testudo
 
-go 1.25.6
+go 1.26.12
 
 require (
 	github.com/beevik/etree v1.8.1
