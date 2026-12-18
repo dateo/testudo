@@ -6783,6 +6783,11 @@
             "type": "string",
             "x-rule": "objname"
           },
+          "no_transit": {
+            "description": "Never route between two sites through a third one; their traffic then needs a direct tunnel. Without it, a full mesh routes two sites that have no working tunnel of their own through a site that reaches both, which decrypts and encrypts the traffic again.",
+            "title": "No transit through other sites",
+            "type": "boolean"
+          },
           "overrides": {
             "description": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
             "items": {

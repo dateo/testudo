@@ -1065,6 +1065,11 @@ type Fabric struct {
 	Colors   []string  `json:"colors" yaml:"colors" validate:"required,min=1,max=4,dive,objname" ui:"label=Colors,widget=list,list=text,order=50,help=Kinds of uplink such as internet or mpls; at most 4" doc:"Kinds of uplink such as internet or mpls; at most 4." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	Zone     Ref[Zone] `json:"zone" yaml:"zone" validate:"required" ui:"label=Zone of the tunnels,widget=ref-picker,ref=zone,role=in_zone,order=60" ref:"role=in_zone" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The zone the fabric's tunnels are in, which the filter rules name."`
 	BFD      bool      `json:"bfd,omitempty" yaml:"bfd,omitempty" validate:"-" ui:"label=BFD,order=70,help=Notice a dead tunnel in about a second instead of a minute and a half" doc:"Notice a dead tunnel in about a second instead of a minute and a half." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
+	// NoTransit: a full mesh routes two sites without a tunnel of their
+	// own (behind symmetric NAT, or a dead path) through a third site that
+	// reaches both (docs/decisions/0048-nat-traversal.md). That site
+	// decrypts and encrypts the traffic again.
+	NoTransit bool `json:"no_transit,omitempty" yaml:"no_transit,omitempty" validate:"-" ui:"label=No transit through other sites,order=75,help=Never route between two sites through a third one; their traffic then needs a direct tunnel" doc:"Never route between two sites through a third one; their traffic then needs a direct tunnel. Without it, a full mesh routes two sites that have no working tunnel of their own through a site that reaches both, which decrypts and encrypts the traffic again." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	// Path selection: a color is preferred over another when it is better
 	// by SwitchMargin milliseconds (and by a fifth) for HoldSeconds.
 	SwitchMarginMs int `json:"switch_margin_ms,omitempty" yaml:"switch_margin_ms,omitempty" validate:"omitempty,min=1,max=10000" ui:"label=Switch margin (ms),order=80,help=Default 10" doc:"Path selection: a color is preferred over another when it is better by SwitchMargin milliseconds (and by a fifth) for HoldSeconds." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" unit:"ms"`

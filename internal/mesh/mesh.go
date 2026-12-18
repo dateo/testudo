@@ -86,6 +86,12 @@ type Plan struct {
 	Remote   map[int]map[string][]string
 	// Reflect is set on a hub: it passes on what it learns.
 	Reflect bool
+	// Transit is set in a full mesh unless the fabric forbids it: every
+	// node passes on what it learns, as a second choice behind each
+	// site's own tunnel, so two sites without a working tunnel of their
+	// own (symmetric NAT) reach each other through a third
+	// (docs/decisions/0048-nat-traversal.md, decision 4).
+	Transit bool
 }
 
 // Ports lists the ports the node's tunnels listen on.
@@ -224,6 +230,7 @@ func Build(st *confstore.State, siteID, nodeID string) (Plan, error) {
 		return f.ASN
 	}
 	p = Plan{Enabled: true, Fabric: f, Node: me, Site: site, ASN: asn(site), Reflect: f.Topology == "hub_spoke" && site.Hub,
+		Transit:  f.Topology == "full_mesh" && !f.NoTransit,
 		Announce: map[int][]string{}, Accept: map[int][]string{}, Remote: map[int]map[string][]string{}}
 	var errs []string
 	p.Loopback, _ = Loopback(f.Pool, me.MeshIndex)

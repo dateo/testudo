@@ -53,9 +53,9 @@ switch paths. Testudo must also keep plain wg-quick peers working.
    path, NAT behaviour and relay flows are runtime state of the
    WireGuard stage. They are shared between members over the member API,
    never through Raft. The model says only what is allowed:
-   `fabric.traversal` (`off`, `punch`, `punch_and_transit`; default
-   `punch_and_transit`), an optional uplink endpoint with
-   `connects_out`, and the relay a tunnel uses. A path history
+   `fabric.no_transit` (transit is on unless it is set, decision 4), an
+   optional uplink endpoint with `connects_out`, and the relay a tunnel
+   uses. Whether to punch gets its own switch with N1.3. A path history
    (`local`, `direct`, `punched`, `transit`, `relay`, with timestamps) goes
    into SQLite for replay, with public keys and addresses only.
 
@@ -99,17 +99,32 @@ switch paths. Testudo must also keep plain wg-quick peers working.
    destination. It does not work through symmetric NATs, and the path
    state says which kind the probes found.
 
-4. **What cannot punch routes through a site that reaches both.** When
-   a pair has no direct path, its tunnel is marked `path: transit` in the
-   mesh plan. For that pair only, the members that reach both sides pass
-   on the stuck sites' networks to each other, with `next-hop-self`, and
-   BGP carries the traffic. This needs no new data path.
+4. **What has no tunnel of its own routes through a site that reaches
+   both (transit), and BGP decides when.** No member has to detect a
+   stuck pair. In a `full_mesh` fabric every node passes on what it
+   learns from the other sites, and every node takes what a peer passes
+   on only as a second choice:
+   - The routes for the networks the peer stands for itself keep their
+     preference (100, or 200 for the measured best color). What the peer
+     passes on from other sites gets local preference 50. It is never
+     chosen while a direct route exists, and never shares a multipath
+     set with one.
+   - With different AS numbers per site, eBGP puts the passing node in as
+     the next hop and its AS into the path. In one AS, passing on is route
+     reflection with `next-hop-self force`, as on a hub.
+   - The firewall lets traffic between the fabric's networks pass from
+     one tunnel to another, ahead of the operator's rules, like the
+     fabric's own input.
+
+   When a direct tunnel dies, BGP (with BFD in about a second) withdraws
+   its routes and the transit routes take over. When it comes back, they
+   step aside. This needs no new data path and no runtime state.
 
    The transit site decrypts and encrypts again. That is acceptable: it is
    a cluster member, holds the replicated model and runs the same
    firewall. An installation that must never have plaintext on a third
-   member turns transit off (`fabric.traversal: punch`) and relays the
-   pair instead (decision 5).
+   member sets `fabric.no_transit` and relays the pair instead
+   (decision 5).
 
 5. **A relay forwards only ciphertext, over QUIC datagrams on 443/udp.**
    A new kind, `wg_relay` (`type: member | dateo`), runs a UDP forwarder
@@ -179,8 +194,8 @@ Transit comes first (decided 2026-12-18, after the measurement): it
 makes symmetric NAT work with BGP alone, while discovery and punching
 help only NATs that remap the port but keep it for every destination.
 
-1. N1.4: transit for stuck pairs (`path: transit`, the per-pair out-list,
-   alerts).
+1. N1.4: transit (`fabric.no_transit`, passing on behind every direct
+   route, the firewall's transit rule).
 2. N1.2: LAN candidates and discovery through probes and anchors, shown
    read-only.
 3. N1.3: hole punching for fabric pairs; `connects_out`, optional uplink
@@ -195,9 +210,6 @@ and the user guides it touches.
 
 ## Open
 
-- Whether full-mesh iBGP needs a temporary reflector role on the transit
-  site, or whether passing on per pair is enough. N1.4 decides this with
-  the fabric test.
 - Whether to build a desktop client. It is needed for decision 7 and for
   device posture beyond phones.
 - Whether customers require that fabric traffic is never plaintext on a

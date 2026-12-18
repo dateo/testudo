@@ -19,6 +19,17 @@ const fabricKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 // with both colors, and a stretched VRF.
 func fabricModel(t *testing.T, topology string, spokeAS uint32, extra ...model.Entity) (*confstore.State, Options) {
 	t.Helper()
+	return fabricModelWith(t, topology, spokeAS, nil, extra...)
+}
+
+// fabricModelWith is fabricModel with the fabric changed by edit.
+func fabricModelWith(t *testing.T, topology string, spokeAS uint32, edit func(*model.Fabric), extra ...model.Entity) (*confstore.State, Options) {
+	t.Helper()
+	fabric := &model.Fabric{Meta: meta(91, "fabric"), Enabled: true, Topology: topology, Pool: "10.255.0.0/16", PortBase: 52000, ASN: 65000,
+		Colors: []string{"inet", "mpls"}, Zone: model.Ref[model.Zone]{ID: id(90)}, BFD: true}
+	if edit != nil {
+		edit(fabric)
+	}
 	objs := []model.Entity{
 		&model.Zone{Meta: meta(90, "fabric"), DefaultAction: "drop"},
 		&model.Site{Meta: meta(siteN, "hq"), ASN: 65001, Hub: true, Networks: []string{"10.1.0.0/16"}},
@@ -27,8 +38,7 @@ func fabricModel(t *testing.T, topology string, spokeAS uint32, extra ...model.E
 			MeshIndex: 1, MeshPublicKey: fabricKey, Uplinks: []model.Uplink{{Color: "inet", Endpoint: "198.51.100.1"}, {Color: "mpls", Endpoint: "10.200.0.1"}}},
 		&model.ClusterNode{Meta: meta(81, "br1"), Site: model.Ref[model.Site]{ID: id(80)}, Hostname: "br1", Address: "192.0.2.2",
 			MeshIndex: 2, MeshPublicKey: fabricKey, Uplinks: []model.Uplink{{Color: "inet", Endpoint: "198.51.100.2"}, {Color: "mpls", Endpoint: "10.200.0.2"}}},
-		&model.Fabric{Meta: meta(91, "fabric"), Enabled: true, Topology: topology, Pool: "10.255.0.0/16", PortBase: 52000, ASN: 65000,
-			Colors: []string{"inet", "mpls"}, Zone: model.Ref[model.Zone]{ID: id(90)}, BFD: true},
+		fabric,
 	}
 	store, err := confstore.Open(t.TempDir())
 	if err != nil {
@@ -65,9 +75,15 @@ func TestFabricSessions(t *testing.T) {
 		// Originates its own networks and loopback, accepts the spoke's.
 		" network 10.1.0.0/16\n  network 10.255.255.1/32",
 		"ip prefix-list fabric-tm02c0s0-in seq 5 permit 10.2.0.0/16\nip prefix-list fabric-tm02c0s0-in seq 10 permit 10.255.255.2/32",
-		// The measured best color gets the higher preference.
-		"route-map fabric-tm02c1s0-in permit 10\n match ip address prefix-list fabric-tm02c1s0-in\n set local-preference 200",
-		"route-map fabric-tm02c0s0-in permit 10\n match ip address prefix-list fabric-tm02c0s0-in\n set local-preference 100",
+		// The measured best color gets the higher preference, for what the
+		// peer stands for itself.
+		"ip prefix-list fabric-tm02c1s0-own seq 5 permit 10.2.0.0/16\nip prefix-list fabric-tm02c1s0-own seq 10 permit 10.255.255.2/32",
+		"route-map fabric-tm02c1s0-in permit 10\n match ip address prefix-list fabric-tm02c1s0-own\n set local-preference 200",
+		"route-map fabric-tm02c0s0-in permit 10\n match ip address prefix-list fabric-tm02c0s0-own\n set local-preference 100",
+		// What it passes on from other sites only behind any direct path.
+		"route-map fabric-tm02c0s0-in permit 20\n match ip address prefix-list fabric-tm02c0s0-in\n set local-preference 50",
+		// And this node passes on what it learns (transit, ADR 0048).
+		"ip prefix-list fabric-tm02c0s0-out seq 15 permit 10.2.0.0/16",
 		"maximum-paths 8",
 	} {
 		if !strings.Contains(res.Conf, want) {
@@ -77,6 +93,48 @@ func TestFabricSessions(t *testing.T) {
 	}
 	if fmt.Sprint(res.Daemons) != "[bfdd bgpd]" {
 		t.Errorf("daemons %v", res.Daemons)
+	}
+}
+
+// With no_transit a full mesh node announces only its own networks, and
+// takes the peer's at one preference: the fabric as it was before transit.
+func TestFabricNoTransit(t *testing.T) {
+	st, o := fabricModelWith(t, "full_mesh", 65002, func(f *model.Fabric) { f.NoTransit = true })
+	res, err := Render(st, o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"route-map fabric-tm02c0s0-in permit 10\n match ip address prefix-list fabric-tm02c0s0-in\n set local-preference 100\nexit",
+		"ip prefix-list fabric-tm02c0s0-out seq 10 permit 10.255.255.1/32\nroute-map",
+	} {
+		if !strings.Contains(res.Conf, want) {
+			t.Errorf("configuration lacks:\n%s\n--- in ---\n%s", want, res.Conf)
+		}
+	}
+	for _, not := range []string{"-own", "set local-preference 50", "route-reflector-client"} {
+		if strings.Contains(res.Conf, not) {
+			t.Errorf("configuration has %q:\n%s", not, res.Conf)
+		}
+	}
+}
+
+// A full mesh in one AS passes on by reflecting, and has to put itself in
+// as the next hop: the two other sites have no tunnel between them.
+func TestFabricTransitInOneAS(t *testing.T) {
+	st, o := fabricModel(t, "full_mesh", 65001)
+	res, err := Render(st, o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		" neighbor 10.255.0.69 remote-as 65001",
+		"  neighbor 10.255.0.69 route-reflector-client\n  neighbor 10.255.0.69 next-hop-self force",
+		"route-map fabric-tm02c0s0-in permit 20\n match ip address prefix-list fabric-tm02c0s0-in\n set local-preference 50",
+	} {
+		if !strings.Contains(res.Conf, want) {
+			t.Errorf("configuration lacks:\n%s\n--- in ---\n%s", want, res.Conf)
+		}
 	}
 }
 

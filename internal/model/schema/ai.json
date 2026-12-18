@@ -6091,6 +6091,10 @@
           "unit": "none"
         },
         {
+          "path": "no_transit",
+          "doc": "Never route between two sites through a third one; their traffic then needs a direct tunnel. Without it, a full mesh routes two sites that have no working tunnel of their own through a site that reaches both, which decrypts and encrypts the traffic again."
+        },
+        {
           "path": "pool",
           "doc": "An IPv4 /16 for tunnel and loopback addresses and nothing else.",
           "format": "cidr"

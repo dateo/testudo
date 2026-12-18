@@ -17172,6 +17172,15 @@
           "perm_group": "general"
         },
         {
+          "name": "no_transit",
+          "label": "No transit through other sites",
+          "type": "boolean",
+          "order": 75,
+          "help": "Never route between two sites through a third one; their traffic then needs a direct tunnel",
+          "doc": "Never route between two sites through a third one; their traffic then needs a direct tunnel. Without it, a full mesh routes two sites that have no working tunnel of their own through a site that reaches both, which decrypts and encrypts the traffic again.",
+          "perm_group": "general"
+        },
+        {
           "name": "switch_margin_ms",
           "label": "Switch margin (ms)",
           "type": "integer",
