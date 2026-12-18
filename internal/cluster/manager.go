@@ -1022,7 +1022,7 @@ func (m *Manager) routes() http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(out)
 	}))
-	mux.HandleFunc("/cluster/v1/forward/", member(func(w http.ResponseWriter, r *http.Request, _ string) {
+	mux.HandleFunc("/cluster/v1/forward/", member(func(w http.ResponseWriter, r *http.Request, from string) {
 		node, ok := m.leaderOnly(w)
 		if !ok {
 			return
@@ -1035,6 +1035,9 @@ func (m *Manager) routes() http.Handler {
 		r2 := r.Clone(r.Context())
 		r2.URL.Path = strings.TrimPrefix(r.URL.Path, "/cluster/v1/forward")
 		r2.Header.Del("X-Testudo-Identity")
+		// Who passed the request on is the member its certificate names,
+		// whatever it says (GHSA-cmf6-w93v-4r68).
+		r2.Header.Set("X-Testudo-Via", from)
 		m.cfg.Forwarded(&indexWriter{ResponseWriter: w, node: node}, r2, identity)
 	}))
 	return mux

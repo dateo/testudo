@@ -73,7 +73,16 @@ The configuration store is Raft's state machine.[^cluster] A write is
 prepared on the leader, agreed on and applied by every member, and an
 object's version is the same number everywhere. A member that does not
 lead passes a change on to the leader with who is asking. The leader
-resolves that identity again before it decides.
+resolves that identity again before it decides, and takes the member's
+own name from its certificate:
+
+- a login and an API token are looked up again in the leader's model;
+- the system actor (a member's own engine) gets write on access grants,
+  users, network access endpoints and device certificates only, and may
+  reach only their endpoints and the confirmation;
+- a member's break-glass account reaches only what is scoped to that
+  member's node. For anything else, sign in on the leader, or use the
+  local override while the cluster is out of reach.
 
 - **Upgrades.** Every log entry names its type and format version. The
   leader proposes a command only when every voter can apply it, so mixed

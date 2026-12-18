@@ -54,7 +54,7 @@ func (b *box) up(t *testing.T) {
 	cfg := b.cfg
 	cfg.Store, cfg.Secrets = store, b.sec
 	cfg.Forwarded = func(w http.ResponseWriter, r *http.Request, identity string) {
-		b.forwarded = append(b.forwarded, r.Method+" "+r.URL.RequestURI()+" as "+identity)
+		b.forwarded = append(b.forwarded, r.Method+" "+r.URL.RequestURI()+" as "+identity+" via "+r.Header.Get("X-Testudo-Via"))
 		if b.onForward != nil {
 			b.onForward()
 		}
@@ -350,7 +350,7 @@ func TestWritesAreForwardedToTheLeader(t *testing.T) {
 	if rec.Code != 200 || string(body) != "served by "+l.id {
 		t.Fatalf("forwarded request: %d %q", rec.Code, body)
 	}
-	want := `POST /api/v1/zones?changeset=x as {"name":"alice","permissions":["firewall:write"]}`
+	want := `POST /api/v1/zones?changeset=x as {"name":"alice","permissions":["firewall:write"]} via ` + follower.id
 	if len(l.forwarded) != 1 || l.forwarded[0] != want {
 		t.Fatalf("the leader saw %q", l.forwarded)
 	}
@@ -364,6 +364,19 @@ func TestWritesAreForwardedToTheLeader(t *testing.T) {
 		if res.StatusCode != http.StatusUnauthorized || len(l.forwarded) != 1 {
 			t.Errorf("identity claimed without a member certificate: %d", res.StatusCode)
 		}
+	}
+	// Who passed a request on is the member its certificate names, not
+	// what it says (GHSA-cmf6-w93v-4r68).
+	r3, _ := http.NewRequest("POST", "https://"+l.cfg.APIBind+"/cluster/v1/forward/api/v1/zones", strings.NewReader("{}"))
+	r3.Header.Set("X-Testudo-Identity", `{"name":"admin","break_glass":true}`)
+	r3.Header.Set("X-Testudo-Via", l.id)
+	if res, err := follower.mgr.client().Do(r3); err != nil {
+		t.Fatal(err)
+	} else {
+		res.Body.Close()
+	}
+	if last := l.forwarded[len(l.forwarded)-1]; !strings.HasSuffix(last, " via "+follower.id) {
+		t.Errorf("the leader saw %q", last)
 	}
 	// A secret made on a follower reaches every member.
 	if err := follower.mgr.PutSecret("oidc-9", []byte("s3cret"), false); err != nil {
