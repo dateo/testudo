@@ -74,34 +74,45 @@ type probeSeen struct {
 type discoveryCore struct {
 	running atomic.Bool
 	mu      sync.Mutex
-	base    int // the port base the listeners are bound for
-	conns   []*net.UDPConn
+	base    int                  // the port base the listeners are bound for
+	conns   map[int]*net.UDPConn // port -> listener
+	failed  map[int]bool         // ports that could not be bound, logged once
 	seen    map[string]probeSeen // nonce -> where the probe came from
 	results map[string]NATResult // device -> last result
 }
 
-// discoveryListen binds the discovery ports for base, once per base.
+// discoveryListen binds the discovery ports for base, and every round
+// again a port it could not bind: the ports lie where the kernel hands out
+// ports for outgoing traffic, so one can be taken for a moment.
 func (e *Engine) discoveryListen(ctx context.Context, base int) {
 	d := &e.fabric.disc
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if d.base == base {
-		return
+	if d.base != base {
+		for _, c := range d.conns {
+			c.Close()
+		}
+		d.conns, d.failed, d.base = map[int]*net.UDPConn{}, map[int]bool{}, base
 	}
-	for _, c := range d.conns {
-		c.Close()
-	}
-	d.conns, d.base = nil, base
 	if d.seen == nil {
 		d.seen = map[string]probeSeen{}
 	}
 	for _, p := range mesh.DiscoveryPorts(base) {
-		c, err := net.ListenUDP("udp4", &net.UDPAddr{Port: p})
-		if err != nil {
-			log.Printf("fabric: NAT discovery cannot listen on %d/udp: %v", p, err)
+		if d.conns[p] != nil {
 			continue
 		}
-		d.conns = append(d.conns, c)
+		c, err := net.ListenUDP("udp4", &net.UDPAddr{Port: p})
+		if err != nil {
+			if !d.failed[p] {
+				log.Printf("fabric: NAT discovery cannot listen on %d/udp yet: %v", p, err)
+			}
+			d.failed[p] = true
+			continue
+		}
+		if d.failed[p] {
+			log.Printf("fabric: NAT discovery listens on %d/udp", p)
+		}
+		d.conns[p], d.failed[p] = c, false
 		go e.discoveryRead(ctx, c)
 	}
 }

@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"context"
+	"net"
 	"testing"
 	"time"
 
@@ -77,5 +79,28 @@ func TestProbeMemory(t *testing.T) {
 	}
 	if got := d.lookup("b", now); got != "" {
 		t.Errorf("an unknown nonce: %q", got)
+	}
+}
+
+// A discovery port that is taken is bound in a later round.
+func TestDiscoveryListenRetries(t *testing.T) {
+	busy, err := net.ListenUDP("udp4", &net.UDPAddr{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := busy.LocalAddr().(*net.UDPAddr).Port
+	base := port + 1 // DiscoveryPorts: base-1 is taken
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e := &Engine{}
+	e.discoveryListen(ctx, base)
+	d := &e.fabric.disc
+	if d.conns[port] != nil || !d.failed[port] {
+		t.Fatalf("bound a taken port: %v %v", d.conns, d.failed)
+	}
+	busy.Close()
+	e.discoveryListen(ctx, base)
+	if d.conns[port] == nil {
+		t.Fatalf("did not bind %d once it was free", port)
 	}
 }
