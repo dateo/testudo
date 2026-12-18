@@ -35,14 +35,32 @@ import (
 // the NAT boxes drop what nobody inside asked for, as home routers do.
 // The cluster runs over the management network, so only the fabric
 // crosses the NATs.
-func TestFabricBehindConeNAT(t *testing.T)      { fabricBehindNAT(t, false, false) }
-func TestFabricBehindSymmetricNAT(t *testing.T) { fabricBehindNAT(t, true, false) }
+func TestFabricBehindConeNAT(t *testing.T)      { fabricBehindNAT(t, natCone, false, false) }
+func TestFabricBehindSymmetricNAT(t *testing.T) { fabricBehindNAT(t, natSymmetric, false, false) }
 
 // TestFabricTransitInOneAS: the sites share one AS, so passing on is
 // reflecting (iBGP), with the passing node as the next hop.
-func TestFabricTransitInOneAS(t *testing.T) { fabricBehindNAT(t, true, true) }
+func TestFabricTransitInOneAS(t *testing.T) { fabricBehindNAT(t, natSymmetric, true, false) }
 
-func fabricBehindNAT(t *testing.T, symmetric, oneAS bool) {
+// TestFabricPunchThroughRemappingNAT: the NATs move every port into
+// 40000-40999 but keep one mapping for every destination. The configured
+// ports lead nowhere; the pair punches through with the ports discovery
+// found (ADR 0048, decision 3).
+func TestFabricPunchThroughRemappingNAT(t *testing.T) { fabricBehindNAT(t, natRemap, false, false) }
+
+// TestFabricPunchToNodeWithoutAddress: n3 has no address the others
+// reach (as behind carrier-grade NAT); n2 has nowhere to send until the
+// pair punches.
+func TestFabricPunchToNodeWithoutAddress(t *testing.T) { fabricBehindNAT(t, natCone, false, true) }
+
+const (
+	natCone      = "cone"      // masquerade: keeps the port
+	natSymmetric = "symmetric" // another port for every destination
+	natRemap     = "remap"     // another port, the same for every destination
+)
+
+func fabricBehindNAT(t *testing.T, kind string, oneAS, n3NoAddr bool) {
+	symmetric := kind == natSymmetric
 	bin := os.Getenv("TESTUDO_E2E_BIN")
 	if bin == "" {
 		t.Skip("TESTUDO_E2E_BIN is not set")
@@ -73,10 +91,7 @@ func fabricBehindNAT(t *testing.T, symmetric, oneAS bool) {
 	}
 	testnet.Must(t, testnet.Sysctl("net/ipv4/ip_forward", "1"))
 	sh("mkdir -p /run/frr /etc/frr")
-	nat := "masquerade"
-	if symmetric {
-		nat = "masquerade fully-random"
-	}
+	nat := map[string]string{natCone: "masquerade", natSymmetric: "masquerade fully-random", natRemap: `meta l4proto udp masquerade to :40000-40999; add rule ip nat post oifname "wan" masquerade`}[kind]
 	var nodes []*clusterNode
 	for i := 1; i <= 3; i++ {
 		n := &clusterNode{t: t, name: fmt.Sprintf("n%d", i), ip: fmt.Sprintf("100.65.%d.1", i), dir: t.TempDir(), bin: bin}
@@ -296,9 +311,13 @@ func fabricBehindNAT(t *testing.T, symmetric, oneAS bool) {
 			delete(site, "asn") // the fabric's 65000 for all
 		}
 		s := write(n1, "POST", "/sites", site)
+		uplink := map[string]any{"color": "inet", "endpoint": fmt.Sprintf("100.64.%d.1", i)}
+		if i == 3 && n3NoAddr {
+			delete(uplink, "endpoint")
+		}
 		write(n1, "POST", "/cluster-nodes", map[string]any{"name": fmt.Sprintf("n%d", i), "site": s["id"], "hostname": fmt.Sprintf("n%d", i),
 			"address": fmt.Sprintf("100.65.%d.1", i), "mesh_index": i,
-			"uplinks": []map[string]any{{"color": "inet", "endpoint": fmt.Sprintf("100.64.%d.1", i)}}})
+			"uplinks": []map[string]any{uplink}})
 	}
 	must("the public site has its tunnels", 90*time.Second, func() bool {
 		out := in(n1, "ip -br link")
@@ -338,27 +357,61 @@ func fabricBehindNAT(t *testing.T, symmetric, oneAS bool) {
 		}
 		return "", ""
 	}
-	wantKind := "preserves_port"
-	if symmetric {
-		wantKind = "symmetric"
+	oneLineJSON := func(n *clusterNode, dev string) string {
+		_, data, _ := n.call("GET", "/api/v1/runtime", nil)
+		var rt struct {
+			Fabric struct {
+				Tunnels []struct {
+					Device string          `json:"device"`
+					Punch  json.RawMessage `json:"punch"`
+				} `json:"tunnels"`
+			} `json:"fabric"`
+		}
+		json.Unmarshal(data, &rt)
+		for _, tu := range rt.Fabric.Tunnels {
+			if tu.Device == dev {
+				return string(tu.Punch)
+			}
+		}
+		return ""
 	}
-	var kind, refl string
+	wantKind := map[string]string{natCone: "preserves_port", natSymmetric: "symmetric", natRemap: "keeps_mapping"}[kind]
+	var seen, refl string
 	discovered := eventually("n2 learns its NAT on tm03c0s0", 90*time.Second, func() bool {
-		kind, refl = natOf(n2, "tm03c0s0")
-		return kind == wantKind
+		seen, refl = natOf(n2, "tm03c0s0")
+		return seen == wantKind
 	})
-	t.Logf("N1.2: n2's tunnel to n3: NAT %s, seen at %s", kind, refl)
-	if !discovered || !strings.HasPrefix(refl, "100.64.2.1:") || (!symmetric && refl != "100.64.2.1:52003") {
-		t.Errorf("NAT discovery on n2's tunnel to n3: kind %q (want %s), reflexive %q", kind, wantKind, refl)
+	t.Logf("N1.2: n2's tunnel to n3: NAT %s, seen at %s", seen, refl)
+	if !discovered || !strings.HasPrefix(refl, "100.64.2.1:") || (kind == natCone && refl != "100.64.2.1:52003") ||
+		(kind == natRemap && !strings.HasPrefix(refl, "100.64.2.1:40")) {
+		t.Errorf("NAT discovery on n2's tunnel to n3: kind %q (want %s), reflexive %q", seen, wantKind, refl)
 	}
 
 	// Two sites behind NAT: is there a direct tunnel, and do their
 	// networks reach each other at all?
-	direct := eventually("n2 and n3 shake hands", 90*time.Second, func() bool { return up(n2, "tm03c0s0") })
+	// A punch that ran before the peer's discovery had a result is tried
+	// again after discoverRetry: give that a second round.
+	within := 150 * time.Second
+	if kind == natSymmetric {
+		within = 90 * time.Second
+	}
+	direct := eventually("n2 and n3 shake hands", within, func() bool { return up(n2, "tm03c0s0") })
 	_, ep23 := handshake(n2, "tm03c0s0")
 	reached := eventually("site2 reaches site3", 60*time.Second, func() bool { return reach(n2, "10.2.0.1", "10.3.0.1") })
-	t.Logf("N1.0 (symmetric=%v): n2-n3 direct handshake=%v (n2 sends to %q), site2 reaches site3=%v",
-		symmetric, direct, ep23, reached)
+	t.Logf("N1.0 (%s NAT, n3 without address=%v): n2-n3 direct handshake=%v (n2 sends to %q), site2 reaches site3=%v",
+		kind, n3NoAddr, direct, ep23, reached)
+	punched := oneLineJSON(n2, "tm03c0s0")
+	t.Logf("N1.3: n2's punch towards n3: %s", punched)
+	if symmetric && punched != "" && punched != "null" {
+		t.Errorf("n2 punched through a symmetric NAT: %s", punched)
+	}
+	for _, n := range []*clusterNode{n2, n3} {
+		for _, l := range strings.Split(n.stderr.String(), "\n") {
+			if strings.Contains(l, "punch") || strings.Contains(l, "NAT") {
+				t.Logf("N1.3: %s: %s", n.name, l)
+			}
+		}
+	}
 	t.Logf("N1.0: n2 route to site3: %s", strings.TrimSpace(in(n2, "ip route get 10.3.0.1 from 10.2.0.1")))
 	// One line each: Isolate passes on only the lines that name the file.
 	oneLine := func(s string) string { return strings.Join(strings.Fields(s), " ") }
@@ -384,9 +437,12 @@ func fabricBehindNAT(t *testing.T, symmetric, oneAS bool) {
 		return strings.Contains(route, via)
 	})
 	if !reached || !routed || symmetric == direct {
-		t.Errorf("symmetric=%v: direct tunnel=%v, site2 reaches site3=%v, route %s (want %s)", symmetric, direct, reached, route, via)
+		t.Errorf("%s NAT: direct tunnel=%v, site2 reaches site3=%v, route %s (want %s)", kind, direct, reached, route, via)
 	}
-	if symmetric || t.Failed() {
+	if kind == natRemap && direct && strings.HasSuffix(ep23, ":52002") {
+		t.Errorf("remapping NAT: n2 shakes hands with n3 at the configured port %s, not a punched one", ep23)
+	}
+	if kind != natCone || n3NoAddr || t.Failed() {
 		return
 	}
 	// The direct path dies (the internet drops it): transit takes over,

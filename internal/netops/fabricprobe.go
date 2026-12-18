@@ -85,3 +85,37 @@ func (w *Writer) fabricProbeDirect(p FabricProbe) (bool, error) {
 	}
 	return false, fmt.Errorf("probe: no WireGuard device %s", p.Device)
 }
+
+// OpFabricEndpoint points a fabric tunnel's peer at another endpoint: the
+// hole punching of ADR 0048 (decision 3). It changes nothing else, and the
+// WireGuard stage leaves an endpoint that is an address where it is.
+const OpFabricEndpoint OpKind = "fabric_endpoint"
+
+// FabricEndpoint is the peer endpoint for one fabric device.
+type FabricEndpoint struct {
+	Device   string `json:"device"`
+	Endpoint string `json:"endpoint"` // IPv4 address:port
+}
+
+// Check validates the request on both sides of the helper.
+func (f FabricEndpoint) Check() error {
+	if !fabricDevice.MatchString(f.Device) {
+		return fmt.Errorf("endpoint: %q is not a fabric tunnel", f.Device)
+	}
+	ep, err := netip.ParseAddrPort(f.Endpoint)
+	if err != nil || !ep.Addr().Is4() || ep.Addr().IsUnspecified() || ep.Addr().IsMulticast() || ep.Port() == 0 {
+		return fmt.Errorf("endpoint: %q is not an IPv4 address and port", f.Endpoint)
+	}
+	return nil
+}
+
+// SetFabricEndpoint sets the endpoint of a fabric device's one peer.
+func (w *Writer) SetFabricEndpoint(f FabricEndpoint) error {
+	if !w.AllowWrites {
+		return ErrWritesDisabled
+	}
+	if err := f.Check(); err != nil {
+		return err
+	}
+	return w.mutate(Op{Kind: OpFabricEndpoint, Endpoint: &f})
+}

@@ -259,3 +259,27 @@ func TestLayoutLimits(t *testing.T) {
 		t.Error("device names exceed the kernel's limit")
 	}
 }
+
+// A node without an address on a color still gets its tunnels: the peers
+// have no endpoint for it and wait for it to connect, or punch (ADR 0048).
+func TestUplinkWithoutAddress(t *testing.T) {
+	f := newFixture(t)
+	f.add(
+		&model.Zone{Meta: meta(1, "fabric"), DefaultAction: "drop"},
+		&model.Site{Meta: meta(10, "a"), ASN: 65001},
+		&model.Site{Meta: meta(11, "b"), ASN: 65002},
+		&model.ClusterNode{Meta: meta(20, "a1"), Site: model.Ref[model.Site]{ID: id(10)}, Hostname: "a1", Address: "192.0.2.20",
+			MeshIndex: 1, MeshPublicKey: key(20), Uplinks: []model.Uplink{{Color: "inet", Endpoint: "203.0.113.1"}}},
+		&model.ClusterNode{Meta: meta(21, "b1"), Site: model.Ref[model.Site]{ID: id(11)}, Hostname: "b1", Address: "192.0.2.21",
+			MeshIndex: 2, MeshPublicKey: key(21), Uplinks: []model.Uplink{{Color: "inet"}}},
+		&model.Fabric{Meta: meta(30, "fabric"), Enabled: true, Topology: "full_mesh", Pool: "10.255.0.0/16", PortBase: 52000,
+			ASN: 65000, Colors: []string{"inet"}, Zone: model.Ref[model.Zone]{ID: id(1)}},
+	)
+	a, b := f.plan(20, 10), f.plan(21, 11)
+	if len(a.Tunnels) != 1 || a.Tunnels[0].Endpoint != "" || a.Tunnels[0].PeerIndex != 2 {
+		t.Errorf("a1 towards b1 (no address): %+v", a.Tunnels)
+	}
+	if len(b.Tunnels) != 1 || b.Tunnels[0].Endpoint != "203.0.113.1:52002" || b.Tunnels[0].PeerIndex != 1 {
+		t.Errorf("b1 towards a1: %+v", b.Tunnels)
+	}
+}

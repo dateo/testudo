@@ -62,8 +62,10 @@ over it with BGP.
 Behind NAT, each node probes its tunnels' ports against members that
 reach it and asks them over the member API what they saw
 (`/cluster/v1/fabric-probe`): the NAT's mapping and kind, shown in the
-fabric card. Sites with no direct tunnel reach each other through a third
-site (transit).[^nat]
+fabric card. A pair without a handshake agrees a start time over the
+member API (`/cluster/v1/fabric-punch`) and punches through with those
+mappings; the helper sets only the peer's endpoint. Sites with no direct
+tunnel reach each other through a third site (transit).[^nat]
 
 # The control plane
 

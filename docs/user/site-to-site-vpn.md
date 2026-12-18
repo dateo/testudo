@@ -164,10 +164,19 @@ from the inside:
 - **Both sides behind NAT that keeps the port** (most home and office
   routers): the tunnel comes up too. Both sides send to the configured
   addresses, and their packets open both NATs.
-- **Both sides behind NAT that changes the port** (symmetric NAT, many
-  mobile and carrier-grade NATs): there is no direct tunnel. In a
-  `full_mesh` fabric, the two sites reach each other through a third
-  site that reaches both (*transit*).
+- **Both sides behind NAT that changes the port, but keeps one port for
+  every destination:** the pair *punches* through. The node with the
+  lower fabric index agrees a start time with the other, and both send
+  to the ports the probes found (below) at the same time, which opens
+  both NATs.
+- **Both sides behind NAT that changes the port for every destination**
+  (symmetric NAT, many mobile and carrier-grade NATs): there is no
+  direct tunnel. In a `full_mesh` fabric, the two sites reach each other
+  through a third site that reaches both (*transit*).
+- **A node that nothing reaches from outside** (behind carrier-grade
+  NAT, no public address): leave **Address the other sites reach** of
+  its uplink empty. Its tunnels connect out to the sites that have an
+  address, and sites behind NAT reach it by punching.
 
 Transit is on by default in a `full_mesh` fabric. Every node passes on
 what it learns, but only behind each pair's own tunnel: traffic takes the
@@ -189,6 +198,8 @@ anchor where the probe came from:
 | symmetric · address:port | The NAT uses another port for every destination: no direct tunnel to another NATed site; transit carries the traffic. |
 | no anchor | No member reaches this one on the tunnel's colour at its configured address: there is nothing to probe against. |
 | no answer | The anchors saw no probe: a firewall in between drops UDP to the discovery ports. |
+| punched · address:port | The pair had no handshake and punched through NAT; it now sends to this address. |
+| punch failed | The last punch found no way through; transit carries the pair, and the node tries again after 5 minutes. |
 
 Every member listens for probes on the two UDP ports just below the
 fabric's **Port base**; the firewall opens them.

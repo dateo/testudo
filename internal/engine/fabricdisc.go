@@ -59,10 +59,13 @@ const (
 type NATResult struct {
 	Kind string `json:"kind"`
 	// Reflexive is the tunnel's address and port as the anchor saw it.
-	Reflexive string    `json:"reflexive,omitempty"`
-	Anchors   []string  `json:"anchors,omitempty"` // node names
-	At        time.Time `json:"at"`
-	Error     string    `json:"error,omitempty"`
+	Reflexive string   `json:"reflexive,omitempty"`
+	Anchors   []string `json:"anchors,omitempty"` // node names
+	// Local is the node's own address towards the anchor: behind NAT, its
+	// LAN address, which a peer behind the same NAT reaches directly.
+	Local string    `json:"local,omitempty"`
+	At    time.Time `json:"at"`
+	Error string    `json:"error,omitempty"`
 }
 
 type probeSeen struct {
@@ -230,6 +233,18 @@ func anchorsByColor(plan mesh.Plan, devs map[string]netops.WGDeviceInfo, now tim
 	return out
 }
 
+// localTowards is the address the kernel picks as the source towards
+// host. A UDP "connection" sends nothing.
+func localTowards(host string) string {
+	c, err := net.Dial("udp4", net.JoinHostPort(host, "9"))
+	if err != nil {
+		return ""
+	}
+	defer c.Close()
+	a, _ := netip.ParseAddrPort(c.LocalAddr().String())
+	return a.Addr().String()
+}
+
 // conclusive: a result worth keeping for discoverEvery.
 func conclusive(kind string) bool {
 	return kind != NATNoAnswer && kind != NATNoAnchor && kind != NATUnknown
@@ -291,6 +306,7 @@ func (e *Engine) discoverRound(ctx context.Context, st *confstore.State, plan me
 	for _, d := range list {
 		devs[d.Name] = d
 	}
+	e.punchDue(ctx, st, plan, devs, now)
 	anchors := anchorsByColor(plan, devs, now)
 	d := &e.fabric.disc
 	d.mu.Lock()
@@ -375,7 +391,7 @@ func (e *Engine) discoverRound(ctx context.Context, st *confstore.State, plan me
 		if err := errors.Join(err1, err2); err != nil {
 			r.Error = err.Error()
 		}
-		r.At, r.Anchors = now, []string{s.a1.name}
+		r.At, r.Anchors, r.Local = now, []string{s.a1.name}, localTowards(s.a1.host)
 		if s.a2.node != s.a1.node {
 			r.Anchors = append(r.Anchors, s.a2.name)
 		}

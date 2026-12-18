@@ -95,6 +95,8 @@ type Op struct {
 	Hostapd *HostapdNeighbors `json:"hostapd,omitempty"`
 	// Probe is a fabric NAT probe for OpQueryFabricProbe.
 	Probe *FabricProbe `json:"probe,omitempty"`
+	// Endpoint is a fabric peer's new endpoint for OpFabricEndpoint.
+	Endpoint *FabricEndpoint `json:"endpoint,omitempty"`
 
 	// Firewall counter reset.
 	Family string `json:"family,omitempty"`
@@ -289,6 +291,11 @@ func (w *Writer) applyDirect(op Op) error {
 		return w.flushConntrackDirect(*op.Conntrack)
 	case OpResetRuleCounter:
 		return w.resetRuleCounterDirect(op.Family, op.Table, op.Chain, op.Handle)
+	case OpFabricEndpoint:
+		if op.Endpoint == nil {
+			return fmt.Errorf("fabric endpoint missing request")
+		}
+		return setFabricEndpointDirect(*op.Endpoint)
 	case OpFrrReload:
 		_, err := runFrr(FrrRequest{Mode: FrrReload, Conf: op.Frr})
 		return err

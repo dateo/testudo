@@ -26,6 +26,8 @@ type fabricCore struct {
 	problem atomic.Pointer[string]
 	// disc is the NAT discovery of the node's tunnels (ADR 0048).
 	disc discoveryCore
+	// punch is the hole punching of stuck pairs (ADR 0048).
+	punch punchCore
 }
 
 // report keeps the last problem with publishing keys, and logs it when it
@@ -199,10 +201,12 @@ func (e *Engine) fabricRuntime() map[string]any {
 			Session  string `json:"session"`
 			// NAT is what the last probes from the tunnel's port found.
 			NAT *NATResult `json:"nat,omitempty"`
+			// Punch is the last hole punching of the pair.
+			Punch *PunchState `json:"punch,omitempty"`
 		}
 		out["loopback"], out["asn"] = plan.Loopback, plan.ASN
 		var list []tunnel
-		nat := e.natResults()
+		nat, punched := e.natResults(), e.fabric.punch.snapshot()
 		for _, t := range plan.Tunnels {
 			list = append(list, tunnel{Device: t.Device, Peer: t.Peer, PeerNode: t.PeerName, Color: t.Color, Slot: t.Slot, VRF: t.VRF,
 				Endpoint: t.Endpoint, Session: "ibgp"})
@@ -211,6 +215,9 @@ func (e *Engine) fabricRuntime() map[string]any {
 			}
 			if r, ok := nat[t.Device]; ok {
 				list[len(list)-1].NAT = &r
+			}
+			if p, ok := punched[t.Device]; ok {
+				list[len(list)-1].Punch = &p
 			}
 		}
 		out["tunnels"] = list

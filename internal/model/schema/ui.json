@@ -10382,10 +10382,9 @@
               "label": "Address the other sites reach",
               "type": "string",
               "order": 20,
-              "help": "IP address or host name; the port follows from the fabric",
-              "doc": "IP address or host name; the port follows from the fabric.",
-              "perm_group": "general",
-              "required": true
+              "help": "IP address or host name; the port follows from the fabric. Empty when nothing reaches the node from outside (carrier-grade NAT): its tunnels then connect out and through NAT",
+              "doc": "IP address or host name; the port follows from the fabric. Empty when nothing reaches the node from outside (carrier-grade NAT): its tunnels then connect out and through NAT.",
+              "perm_group": "general"
             }
           ]
         },

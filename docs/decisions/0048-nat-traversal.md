@@ -54,8 +54,9 @@ switch paths. Testudo must also keep plain wg-quick peers working.
    WireGuard stage. They are shared between members over the member API,
    never through Raft. The model says only what is allowed:
    `fabric.no_transit` (transit is on unless it is set, decision 4), an
-   optional uplink endpoint with `connects_out`, and the relay a tunnel
-   uses. Whether to punch gets its own switch with N1.3. A path history
+   uplink without an address for a node nothing reaches (it connects
+   out), and the relay a tunnel uses. Punching has no switch: it touches
+   only pairs without a handshake, and only their peer's endpoint. A path history
    (`local`, `direct`, `punched`, `transit`, `relay`, with timestamps) goes
    into SQLite for replay, with public keys and addresses only.
 
@@ -98,22 +99,42 @@ switch paths. Testudo must also keep plain wg-quick peers working.
      local candidates (with N1.3, which uses them). Without an anchor
      nothing can be discovered, and the console says so (`no_anchor`).
 
-3. **Fabric pairs punch with the observed port.** For a pair where
-   neither side is reachable, or that has had no handshake for two
-   keepalive intervals:
-   - The member with the lower `mesh_index` coordinates (no election). It
-     proposes a start time over the member API.
-   - At that time both sides set the peer's endpoint through `wgctrl`, to
-     the LAN candidate first, then the reflexive one, then the configured
-     uplink. They send keepalives every second for 10 s.
-   - A handshake keeps the endpoint and restores the normal keepalive.
-     Without one, the next candidate is tried.
-   - The pair is checked again every 5 minutes and whenever a reflexive
-     endpoint changes, because NATs rebind.
+3. **Fabric pairs punch with the observed port.** For a pair without a
+   handshake for 180 s, once discovery knows the coordinating end and
+   found no symmetric NAT there:
+   - The member with the lower fabric index coordinates (no election). It
+     proposes a start time 2 s ahead over the member API
+     (`POST /cluster/v1/fabric-punch`), with its end's candidates: the
+     reflexive address of the pair's port from discovery, and its LAN
+     address with the pair's port. The peer answers with its own.
+   - From the start time on, both sides step through the same list in
+     12 s steps, in lockstep: the LAN addresses when both reflexive
+     addresses share one public address (one NAT), then the reflexive
+     ones unless either end is behind symmetric NAT, then the configured
+     ones. Each step sets only the peer's
+     endpoint, through the helper's `fabric_endpoint` operation (audited).
+     The engine's path probes over the tunnel make WireGuard send its
+     handshakes there; the keepalive stays as it is.
+   - A handshake ends the punch. The WireGuard stage leaves an endpoint
+     that is an address where it is, so the punched endpoint stays while
+     the pair keeps shaking hands, and WireGuard follows the peer if it
+     roams.
+   - A pair still without a handshake is tried again after 5 minutes,
+     after 30 s while the peer's discovery has no result yet, and at once
+     when this end's candidates change, because NATs rebind.
+   - Measured (`TestFabricPunchThroughRemappingNAT`): NATs that move every
+     port into 40000-40999 but keep one mapping per port (Linux
+     masquerade with a port range) are found as `keeps_mapping`, and the
+     pair punches through at the discovered ports. A node without an
+     address is reached the same way (`TestFabricPunchToNodeWithoutAddress`).
+   - A node with an uplink without an address has no endpoint at its
+     peers: it connects out, and the pairs behind NAT reach it by
+     punching.
 
    This works through NATs whose mapping does not depend on the
    destination. It does not work through symmetric NATs, and the path
-   state says which kind the probes found.
+   state says which kind the probes found. The fabric card shows the
+   last punch per pair.
 
 4. **What has no tunnel of its own routes through a site that reaches
    both (transit), and BGP decides when.** No member has to detect a
@@ -188,7 +209,8 @@ switch paths. Testudo must also keep plain wg-quick peers working.
 
 ## Consequences
 
-- An outbound-only node becomes legal and explicit (`connects_out`).
+- An outbound-only node becomes legal and explicit: an uplink without an
+  address.
   `uplinks[].endpoint` is the first candidate, not the only truth.
 - The WireGuard stage owns peer endpoints at runtime. The model's
   endpoint is where it starts.
@@ -214,7 +236,7 @@ help only NATs that remap the port but keep it for every destination.
    route, the firewall's transit rule).
 2. N1.2: discovery through probes and anchors, shown read-only.
 3. N1.3: hole punching for fabric pairs with the observed port and LAN
-   candidates; `connects_out`, optional uplink endpoint.
+   candidates; uplinks without an address.
 4. N1.5: `wg_relay` on a member, the relay client, loopback flows, firewall
    rendering; a wg-quick client reaches a node behind CGNAT.
 5. N1.6: dateo's relay (opt-in); TCP/TLS fallback and path switching in

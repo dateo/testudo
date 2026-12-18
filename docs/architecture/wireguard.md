@@ -87,3 +87,22 @@ The TUI's WireGuard tab and the console's live view show the running
 devices and peers read-only. The old provisioner (keygen, address pool,
 presets, netplan files) is gone; the rules it wrote moved into the model
 with the old firewall policy file ([firewall.md](firewall.md)).
+
+## The fabric's tunnels
+
+The fabric between sites ([Cluster and HA](cluster-and-ha.md)) uses one
+WireGuard device per pair of nodes, color and slot (`tm<peer>c<color>s<slot>`),
+each on its own port. The WireGuard stage creates them from the model like
+any other tunnel. Their endpoints are runtime state
+([ADR 0048](../decisions/0048-nat-traversal.md)):
+
+- The configured endpoint is the peer's uplink address and the pair's
+  port. A peer without an address has none: its end connects out.
+- The stage leaves an endpoint that is an address where it is. WireGuard
+  follows a peer that roams, and a punched endpoint stays.
+- NAT discovery sends a probe from each device's port through the
+  privileged helper (`fabric_probe`, a raw UDP socket, nothing else) and
+  learns from a member that reaches the node how its NAT maps that port.
+- A pair without a handshake punches through NAT: the helper's
+  `fabric_endpoint` operation sets the peer's endpoint, and only that, to
+  the addresses discovery found, in lockstep with the other end.

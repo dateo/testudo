@@ -108,6 +108,10 @@ type Config struct {
 	// sent this member: where the probe came from, as this member saw it
 	// (docs/decisions/0048-nat-traversal.md, decision 2).
 	FabricProbe func(from string, body []byte) ([]byte, error)
+	// FabricPunch takes another member's proposal to punch through NAT
+	// for the pair between them, and answers with this member's end of it
+	// (ADR 0048, decision 3).
+	FabricPunch func(from string, body []byte) ([]byte, error)
 	// LocalOnly names the secrets that belong to this member alone; every
 	// other secret the node has when it starts a cluster goes to the
 	// cluster with it (keys the model refers to, local users' passwords).
@@ -985,6 +989,23 @@ func (m *Manager) routes() http.Handler {
 		}
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Write(out)
+	}))
+	mux.HandleFunc("POST /cluster/v1/fabric-punch", member(func(w http.ResponseWriter, r *http.Request, from string) {
+		if m.cfg.FabricPunch == nil {
+			http.NotFound(w, r)
+			return
+		}
+		body, err := io.ReadAll(io.LimitReader(r.Body, 4<<10))
+		var out []byte
+		if err == nil {
+			out, err = m.cfg.FabricPunch(from, body)
+		}
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusConflict)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
