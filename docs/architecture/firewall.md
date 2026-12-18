@@ -93,7 +93,7 @@ Default-deny is a field of the firewall policy object.
 * **What the model itself configures is let in ahead of the policy**, so
   default-deny cannot break it: an HA pair's VRRP on its interfaces and
   the partner's state sync; the services (DHCP, DNS, NTP, ...) on the
-  interfaces they serve; the fabric's tunnels and their BGP and BFD; each
+  interfaces they serve; the fabric's tunnels, their BGP and BFD, and its NAT probes; each
   BGP neighbor's session from its address, and its BFD when it asks for
   it; OSPF on each area's interfaces. Each such rule names its object.
 

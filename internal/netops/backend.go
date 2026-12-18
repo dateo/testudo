@@ -93,6 +93,8 @@ type Op struct {
 	Update *UpdateRequest `json:"update,omitempty"`
 	// Hostapd is a BSS's neighbor list for OpHostapdNeighbors.
 	Hostapd *HostapdNeighbors `json:"hostapd,omitempty"`
+	// Probe is a fabric NAT probe for OpQueryFabricProbe.
+	Probe *FabricProbe `json:"probe,omitempty"`
 
 	// Firewall counter reset.
 	Family string `json:"family,omitempty"`
@@ -230,6 +232,11 @@ func (w *Writer) queryDirect(op Op) ([]byte, error) {
 		return marshalResult(w.listFirewallRulesDirect())
 	case OpQueryWGDevices:
 		return marshalResult(w.listWGDevicesDirect())
+	case OpQueryFabricProbe:
+		if op.Probe == nil {
+			return nil, fmt.Errorf("fabric probe missing request")
+		}
+		return marshalResult(w.fabricProbeDirect(*op.Probe))
 	case OpQueryConntrack:
 		var q ConntrackQuery
 		if op.CtQuery != nil {

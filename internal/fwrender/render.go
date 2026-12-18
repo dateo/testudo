@@ -346,10 +346,14 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 			for _, d := range plan.Devices() {
 				devs = append(devs, quote(d))
 			}
+			disc := mesh.DiscoveryPorts(plan.Fabric.PortBase)
 			c.Rules = append([]string{
 				fmt.Sprintf("udp dport { %s } counter accept comment \"fabric: tunnels\"", strings.Join(ports, ", ")),
 				fmt.Sprintf("iifname { %s } tcp dport 179 counter accept comment \"fabric: bgp\"", strings.Join(devs, ", ")),
 				fmt.Sprintf("iifname { %s } udp dport { 3784, 3785, 4784 } counter accept comment \"fabric: bfd\"", strings.Join(devs, ", ")),
+				// NAT probes from the other members' tunnel ports, from
+				// wherever their NATs map them (ADR 0048, decision 2).
+				fmt.Sprintf("udp dport { %d, %d } counter accept comment \"fabric: discovery\"", disc[1], disc[0]),
 			}, c.Rules...)
 		}
 		if chain == "forward" && plan.Transit && len(plan.Tunnels) > 1 {

@@ -76,11 +76,27 @@ switch paths. Testudo must also keep plain wg-quick peers working.
      apart: the same mapping means it keeps the mapping for every
      destination (punching works), two mappings mean it is symmetric
      (transit or relay).
-   - A pair whose handshake works needs no probe: with a port-preserving
-     NAT, the configured endpoints already connect.
+   - An anchor is a peer whose tunnel shook hands in the last 180 s at
+     exactly its configured endpoint, on the tunnel's color. Every member
+     listens on two discovery ports, `port_base - 1` and `port_base - 2`
+     (firewall rule "fabric: discovery"). A node probes each tunnel from
+     its port to both ports of the first anchor, or to two anchors when
+     there are two, and asks the anchors over the member API
+     (`POST /cluster/v1/fabric-probe`) where the probes came from. The
+     probe carries `testudo-probe/1 <nonce>`; the nonce goes only into the
+     probe and over the member API, so nobody can plant an answer.
+   - The result per tunnel is runtime state: the address and port seen,
+     and `preserves_port`, `keeps_mapping`, `symmetric`, `unknown` (one
+     answer, another port), `no_answer` or `no_anchor`. It is measured
+     every 5 minutes, and every 30 s for a tunnel without a handshake or
+     without an answer that settles it (`no_answer`, `no_anchor`, `unknown`);
+     the fabric card shows it read-only.
+   - The helper's probe is narrow: from a fabric device's listen port
+     only (it checks the device), to an IPv4 address and a port above
+     1021, with a fixed payload.
    - Nodes also publish their LAN addresses on the fabric's colors as
-     local candidates. Without an anchor nothing can be discovered, and
-     the console says so ("no anchor: traversal impossible").
+     local candidates (with N1.3, which uses them). Without an anchor
+     nothing can be discovered, and the console says so (`no_anchor`).
 
 3. **Fabric pairs punch with the observed port.** For a pair where
    neither side is reachable, or that has had no handshake for two
@@ -196,10 +212,9 @@ help only NATs that remap the port but keep it for every destination.
 
 1. N1.4: transit (`fabric.no_transit`, passing on behind every direct
    route, the firewall's transit rule).
-2. N1.2: LAN candidates and discovery through probes and anchors, shown
-   read-only.
-3. N1.3: hole punching for fabric pairs; `connects_out`, optional uplink
-   endpoint.
+2. N1.2: discovery through probes and anchors, shown read-only.
+3. N1.3: hole punching for fabric pairs with the observed port and LAN
+   candidates; `connects_out`, optional uplink endpoint.
 4. N1.5: `wg_relay` on a member, the relay client, loopback flows, firewall
    rendering; a wg-quick client reaches a node behind CGNAT.
 5. N1.6: dateo's relay (opt-in); TCP/TLS fallback and path switching in

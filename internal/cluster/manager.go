@@ -104,6 +104,10 @@ type Config struct {
 	// Wi-Fi roaming group report: their addresses, channels, whether they
 	// send and their clients (docs/decisions/0039-wifi-roaming.md R4, R8).
 	WiFiRoaming func(from string, body []byte) error
+	// FabricProbe answers another member's question about a NAT probe it
+	// sent this member: where the probe came from, as this member saw it
+	// (docs/decisions/0048-nat-traversal.md, decision 2).
+	FabricProbe func(from string, body []byte) ([]byte, error)
 	// LocalOnly names the secrets that belong to this member alone; every
 	// other secret the node has when it starts a cluster goes to the
 	// cluster with it (keys the model refers to, local users' passwords).
@@ -969,6 +973,23 @@ func (m *Manager) routes() http.Handler {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 		}
 	}))
+	mux.HandleFunc("POST /cluster/v1/fabric-probe", member(func(w http.ResponseWriter, r *http.Request, from string) {
+		if m.cfg.FabricProbe == nil {
+			http.NotFound(w, r)
+			return
+		}
+		body, err := io.ReadAll(io.LimitReader(r.Body, 4<<10))
+		var out []byte
+		if err == nil {
+			out, err = m.cfg.FabricProbe(from, body)
+		}
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Write(out)
+	}))
 	mux.HandleFunc("/cluster/v1/forward/", member(func(w http.ResponseWriter, r *http.Request, _ string) {
 		node, ok := m.leaderOnly(w)
 		if !ok {
@@ -1497,6 +1518,23 @@ func (m *Manager) SendTo(ctx context.Context, member, path string, in any) error
 	hc := m.client()
 	hc.Timeout = 10 * time.Second
 	_, err := post(ctx, hc, mem.API, path, in, nil)
+	return err
+}
+
+// AskTo posts in to one other member's API and decodes its answer into
+// out: a question to that member, not through the leader or the log.
+func (m *Manager) AskTo(ctx context.Context, member, path string, in, out any) error {
+	node := m.Node()
+	if node == nil {
+		return ErrNoQuorum
+	}
+	mem, ok := node.State().Members[member]
+	if !ok || mem.API == "" {
+		return fmt.Errorf("cluster: no member %s", member)
+	}
+	hc := m.client()
+	hc.Timeout = 10 * time.Second
+	_, err := post(ctx, hc, mem.API, path, in, out)
 	return err
 }
 

@@ -24,6 +24,8 @@ type fabricCore struct {
 	pub atomic.Pointer[string]
 	// problem is why the key could not be published, as last seen.
 	problem atomic.Pointer[string]
+	// disc is the NAT discovery of the node's tunnels (ADR 0048).
+	disc discoveryCore
 }
 
 // report keeps the last problem with publishing keys, and logs it when it
@@ -95,6 +97,7 @@ func (e *Engine) fabricLoop(ctx context.Context) {
 
 		site, node := e.locate(st)
 		plan, _ := mesh.Build(st, site, node)
+		e.discover(ctx, st, plan)
 		var targets []pathmon.Target
 		for _, t := range plan.Tunnels {
 			targets = append(targets, pathmon.Target{Device: t.Device, Peer: t.Peer, PeerNode: t.PeerNode, Slot: t.Slot, Color: t.Color})
@@ -194,14 +197,20 @@ func (e *Engine) fabricRuntime() map[string]any {
 			VRF      string `json:"vrf,omitempty"`
 			Endpoint string `json:"endpoint"`
 			Session  string `json:"session"`
+			// NAT is what the last probes from the tunnel's port found.
+			NAT *NATResult `json:"nat,omitempty"`
 		}
 		out["loopback"], out["asn"] = plan.Loopback, plan.ASN
 		var list []tunnel
+		nat := e.natResults()
 		for _, t := range plan.Tunnels {
 			list = append(list, tunnel{Device: t.Device, Peer: t.Peer, PeerNode: t.PeerName, Color: t.Color, Slot: t.Slot, VRF: t.VRF,
 				Endpoint: t.Endpoint, Session: "ibgp"})
 			if !t.IBGP {
 				list[len(list)-1].Session = "ebgp"
+			}
+			if r, ok := nat[t.Device]; ok {
+				list[len(list)-1].NAT = &r
 			}
 		}
 		out["tunnels"] = list

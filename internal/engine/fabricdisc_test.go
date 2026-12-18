@@ -1,0 +1,81 @@
+package engine
+
+import (
+	"testing"
+	"time"
+
+	"github.com/dateo/testudo/internal/mesh"
+	"github.com/dateo/testudo/internal/netops"
+)
+
+func TestClassifyNAT(t *testing.T) {
+	for _, c := range []struct {
+		s1, s2, kind, refl string
+	}{
+		{"100.64.2.1:52003", "100.64.2.1:52003", NATPreservesPort, "100.64.2.1:52003"},
+		{"100.64.2.1:40001", "100.64.2.1:40001", NATKeepsMapping, "100.64.2.1:40001"},
+		{"100.64.2.1:40001", "100.64.2.1:40002", NATSymmetric, "100.64.2.1:40001"},
+		{"", "100.64.2.1:52003", NATPreservesPort, "100.64.2.1:52003"},
+		{"100.64.2.1:40001", "", NATUnknown, "100.64.2.1:40001"},
+		{"", "", NATNoAnswer, ""},
+	} {
+		r := classify(52003, c.s1, c.s2)
+		if r.Kind != c.kind || r.Reflexive != c.refl {
+			t.Errorf("%q %q: got %s %s, want %s %s", c.s1, c.s2, r.Kind, r.Reflexive, c.kind, c.refl)
+		}
+	}
+}
+
+func TestProbeNonce(t *testing.T) {
+	if n, ok := probeNonce([]byte("testudo-probe/1 0123456789abcdef0123456789abcdef")); !ok || n != "0123456789abcdef0123456789abcdef" {
+		t.Errorf("a probe: %q %v", n, ok)
+	}
+	for _, b := range []string{"", "testudo-probe/1 ", "testudo-probe/1 0123456789abcdef0123456789abcdeg", "hello", "testudo-probe/2 0123456789abcdef0123456789abcdef"} {
+		if _, ok := probeNonce([]byte(b)); ok {
+			t.Errorf("took %q", b)
+		}
+	}
+}
+
+// Only a peer that answers at its configured endpoint, recently, is an
+// anchor; one per node and color.
+func TestAnchorsByColor(t *testing.T) {
+	now := time.Now()
+	plan := mesh.Plan{Tunnels: []mesh.Tunnel{
+		{Device: "tm01c0s0", PeerNode: "n1", PeerName: "n1", Color: "inet", Endpoint: "100.64.1.1:52002"},
+		{Device: "tm01c0s1", PeerNode: "n1", PeerName: "n1", Color: "inet", Endpoint: "100.64.1.1:52034"},
+		{Device: "tm03c0s0", PeerNode: "n3", PeerName: "n3", Color: "inet", Endpoint: "100.64.3.1:52002"},
+		{Device: "tm04c0s0", PeerNode: "n4", PeerName: "n4", Color: "inet", Endpoint: "100.64.4.1:52002"},
+		{Device: "tm01c1s0", PeerNode: "n1", PeerName: "n1", Color: "mpls", Endpoint: "10.9.0.1:52130"},
+	}}
+	peer := func(ep string, ago time.Duration) netops.WGDeviceInfo {
+		return netops.WGDeviceInfo{Peers: []netops.WGPeerInfo{{Endpoint: ep, LastHandshake: now.Add(-ago)}}}
+	}
+	devs := map[string]netops.WGDeviceInfo{
+		"tm01c0s0": peer("100.64.1.1:52002", 10*time.Second),
+		"tm01c0s1": peer("100.64.1.1:52034", 10*time.Second),
+		"tm03c0s0": peer("100.64.3.1:61000", 10*time.Second), // behind NAT: another port
+		"tm04c0s0": peer("100.64.4.1:52002", 10*time.Minute), // stale
+		"tm01c1s0": peer("10.9.0.1:52130", 5*time.Second),
+	}
+	got := anchorsByColor(plan, devs, now)
+	if len(got["inet"]) != 1 || got["inet"][0].host != "100.64.1.1" || len(got["mpls"]) != 1 || got["mpls"][0].host != "10.9.0.1" {
+		t.Errorf("anchors %+v", got)
+	}
+}
+
+func TestProbeMemory(t *testing.T) {
+	var d discoveryCore
+	now := time.Now()
+	d.remember("a", "100.64.2.1:52003", now)
+	d.remember("a", "203.0.113.9:1", now) // the first one counts
+	if got := d.lookup("a", now.Add(time.Second)); got != "100.64.2.1:52003" {
+		t.Errorf("lookup %q", got)
+	}
+	if got := d.lookup("a", now.Add(2*probeKeep)); got != "" {
+		t.Errorf("an old probe: %q", got)
+	}
+	if got := d.lookup("b", now); got != "" {
+		t.Errorf("an unknown nonce: %q", got)
+	}
+}
