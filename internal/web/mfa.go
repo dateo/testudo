@@ -122,7 +122,7 @@ func (s *Server) handleMeTOTPConfirm(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "nothing to confirm: this session has no second factor to set up", http.StatusConflict)
 		return
 	}
-	// Only a sign-in the leader checked sets up a second factor (ADR 0051).
+	// Only a sign-in the leader checked sets up a second factor (ADR 0055).
 	if !s.clusterSession(w, rec) {
 		return
 	}

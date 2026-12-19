@@ -129,7 +129,7 @@ func (s *Server) clusterTransfer(w http.ResponseWriter, r *http.Request) {
 }
 
 // clusterMoveSignIns moves the cluster's sign-ins to the leader without
-// waiting for every member to run a build that keeps them so (ADR 0051):
+// waiting for every member to run a build that keeps them so (ADR 0055):
 // for a member that will never be upgraded, or one that is suspected.
 func (s *Server) clusterMoveSignIns(w http.ResponseWriter, r *http.Request) {
 	if s.clusterWrite(w, r) {

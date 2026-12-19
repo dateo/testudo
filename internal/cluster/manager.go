@@ -139,11 +139,11 @@ type Config struct {
 	// beforeTrust makes the member behave like a build from before the
 	// trust bundle (ADR 0050), for tests of an upgrade.
 	beforeTrust bool
-	// beforeSignIns makes it behave like a build from before ADR 0051.
+	// beforeSignIns makes it behave like a build from before ADR 0055.
 	beforeSignIns bool
 
 	// SignIns is told, on the leader, whether the cluster's sign-ins have
-	// moved (ADR 0051) and which members hold the move back, when that
+	// moved (ADR 0055) and which members hold the move back, when that
 	// changes.
 	SignIns func(moved bool, heldBy []string)
 }
@@ -176,7 +176,7 @@ type Manager struct {
 	// of the bundle.
 	lastMove time.Time
 	// former: a member announced a build that keeps sign-ins the way
-	// before ADR 0051 (SignInsAtLeader), as housekeeping last saw.
+	// before ADR 0055 (SignInsAtLeader), as housekeeping last saw.
 	former atomic.Bool
 	// moved: State.SignIns, as housekeeping last saw.
 	moved atomic.Bool
@@ -185,7 +185,7 @@ type Manager struct {
 }
 
 // SignInsAtLeader reports whether the cluster's sign-ins are kept as ADR
-// 0051 has it: the leader checks them, and a member's own are in its
+// 0055 has it: the leader checks them, and a member's own are in its
 // namespace. While a member announces an older build every member keeps
 // them the former way, so a cluster upgraded one member at a time keeps
 // signing people in. The leader moves them for good (State.SignIns) once
@@ -907,7 +907,7 @@ func (m *Manager) Forward(w http.ResponseWriter, r *http.Request, identity strin
 
 // HereHeader, on the leader's answer to a forwarded sign-in, says the
 // sign-in is not the leader's to check (a host account of the member):
-// the member that passed it on takes it itself (ADR 0051).
+// the member that passed it on takes it itself (ADR 0055).
 const HereHeader = "X-Testudo-Sign-In-Here"
 
 // ForwardOptions says how a request goes to the leader.
@@ -925,7 +925,7 @@ type ForwardOptions struct {
 }
 
 // errOlderBuild refuses a member, or a node joining, whose build keeps
-// sign-ins the former way, once the cluster moved them (ADR 0051).
+// sign-ins the former way, once the cluster moved them (ADR 0055).
 var errOlderBuild = errors.New("this cluster's sign-ins moved to its leader: a member runs a build that keeps them so; upgrade this node first")
 
 // errHere ends a forward whose answer HereHeader marks.
@@ -1356,7 +1356,7 @@ func (m *Manager) handleJoin(w http.ResponseWriter, r *http.Request) {
 		}
 		req.Passed = true
 		if m.cfg.beforeSignIns {
-			req.Commands = nil // as a build from before ADR 0051 passes it on
+			req.Commands = nil // as a build from before ADR 0055 passes it on
 		}
 		var res joinResponse
 		if err := m.send(r.Context(), "/cluster/v1/join", req, &res); err != nil {
@@ -1804,7 +1804,7 @@ type Status struct {
 	ModelIndex int64     `json:"model_index"`
 	CertExpiry time.Time `json:"cert_expiry,omitempty"`
 	// SignIns is whether the cluster's sign-ins moved to the leader (ADR
-	// 0051); SignInsHeldBy the members whose build holds the move back.
+	// 0055); SignInsHeldBy the members whose build holds the move back.
 	SignIns       bool     `json:"sign_ins_moved"`
 	SignInsHeldBy []string `json:"sign_ins_held_by,omitempty"`
 }

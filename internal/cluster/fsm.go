@@ -303,7 +303,7 @@ func (f *fsm) Restore(rc io.ReadCloser) error {
 	}
 	fresh.Pinned = snap.Cluster.Pinned
 	// Moved stays moved: a snapshot from before the move (a backup put
-	// back) does not take it back (ADR 0051).
+	// back) does not take it back (ADR 0055).
 	f.mu.RLock()
 	fresh.SignIns = snap.Cluster.SignIns || (f.state != nil && f.state.SignIns)
 	f.mu.RUnlock()

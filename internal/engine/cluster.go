@@ -300,7 +300,7 @@ func (e *Engine) MemberName() string {
 	return e.cluster.id
 }
 
-// SignInsAtLeader reports whether sign-ins are kept as ADR 0051 has it:
+// SignInsAtLeader reports whether sign-ins are kept as ADR 0055 has it:
 // in no cluster, or once every member of it runs a build that does.
 func (e *Engine) SignInsAtLeader() bool {
 	if e.cluster.mgr == nil || e.cluster.mgr.Node() == nil {
@@ -310,7 +310,7 @@ func (e *Engine) SignInsAtLeader() bool {
 }
 
 // LeadsSignIns reports whether this node records sign-ins that count on
-// every member: it leads its cluster, or it is in none (ADR 0051).
+// every member: it leads its cluster, or it is in none (ADR 0055).
 func (e *Engine) LeadsSignIns() bool {
 	w, _ := e.ClusterWritable()
 	return w
@@ -412,7 +412,7 @@ func (e *Engine) ClusterMember(id, action string) error {
 }
 
 // ClusterMoveSignIns moves the cluster's sign-ins to the leader without
-// waiting for every member (ADR 0051): for a member that will never be
+// waiting for every member (ADR 0055): for a member that will never be
 // upgraded, or one not trusted to say what it runs.
 func (e *Engine) ClusterMoveSignIns(ctx context.Context, actor string) error {
 	err := errNoCluster
@@ -561,7 +561,7 @@ func (e *Engine) driftAlert(what string) {
 
 // memberSecret decides what a member that does not lead may write to the
 // replicated secret store (GHSA-7fc2-j2m6-3r6q, GHSA-fg3q-fv4j-xwrg, ADR
-// 0051): sign-ins only in its own namespace (a cluster entry, written by
+// 0055): sign-ins only in its own namespace (a cluster entry, written by
 // the leader, it may only end), and nothing that decides who someone is
 // or how they sign in.
 func memberSecret(from, name string, exists, remove bool) bool {
@@ -582,7 +582,7 @@ func memberSecret(from, name string, exists, remove bool) bool {
 	return !exists
 }
 
-// formerMemberSecret is the policy of the builds before ADR 0051, kept
+// formerMemberSecret is the policy of the builds before ADR 0055, kept
 // while one of them is still a member: a member creates any secret, and
 // changes the ones of sign-ins and of its own work.
 func formerMemberSecret(name string, exists bool) bool {

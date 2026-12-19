@@ -26,7 +26,7 @@ import (
 // only a member could check (its host's accounts, on the leader too, or
 // any while it cannot reach the leader) is that member's session: it
 // lives in the member's own namespace, other members never look there,
-// and in the model it reaches that member's node only (ADR 0051). While
+// and in the model it reaches that member's node only (ADR 0055). While
 // a member still runs a build from before, sessions are kept as those
 // builds keep them (former).
 
@@ -379,7 +379,7 @@ func (s *Server) eachSession(fn func(rec *sessionRecord)) {
 }
 
 // gcShared removes expired sessions, tickets and grants, and, once every
-// member keeps them as ADR 0051 has it, those named as before. In a
+// member keeps them as ADR 0055 has it, those named as before. In a
 // cluster one member does it for all (leads reports whether this one
 // should).
 func (s *Server) gcShared(leads bool) {

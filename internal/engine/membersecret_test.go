@@ -57,7 +57,7 @@ func TestMemberSecret(t *testing.T) {
 	}
 }
 
-// While a member of a build from before ADR 0051 is in the cluster, the
+// While a member of a build from before ADR 0055 is in the cluster, the
 // leader keeps that build's rules, so the member keeps signing people in.
 func TestFormerMemberSecret(t *testing.T) {
 	for _, name := range []string{"session-0123456789abcdefghijABCDEFGHIJ", "access-g-x", "mobile-login-d", localauth.PasswordEntry("u1")} {

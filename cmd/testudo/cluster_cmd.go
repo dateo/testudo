@@ -67,7 +67,7 @@ The daemon on this node must be stopped. Repeat with --unsafe and
 }
 
 // clusterMoveSignIns moves the cluster's sign-ins to its leader without
-// waiting for every member to run a build that keeps them so (ADR 0051),
+// waiting for every member to run a build that keeps them so (ADR 0055),
 // through the running daemon's control socket. Run it on the leader.
 func clusterMoveSignIns(args []string) error {
 	cfg := config.Default()

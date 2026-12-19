@@ -1406,7 +1406,7 @@ advisories; only the maintainers see their details.
 - **H1**: GHSA-4qfh-9xfh-w53m, fixed in the first release after v1.0.0
   ([ADR 0050](0050-cluster-authorities.md)).
 - GHSA-fg3q-fv4j-xwrg, fixed in the first release after v1.0.0
-  ([ADR 0051](0051-sign-ins-the-leader-proves.md)).
+  ([ADR 0055](0055-sign-ins-the-leader-proves.md)).
 
 ## 9. ADR candidates
 

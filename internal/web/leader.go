@@ -16,7 +16,7 @@ import (
 	"github.com/dateo/testudo/internal/signins"
 )
 
-// What the leader does for the console in a cluster (ADR 0051). A sign-in
+// What the leader does for the console in a cluster (ADR 0055). A sign-in
 // counts on every member only when the leader checked its proof itself,
 // so a member passes every sign-in on to the leader as it came, cookies
 // and all, and the leader's answer (the session's cookie with it) goes
@@ -74,7 +74,7 @@ func (s *Server) forwards() bool {
 }
 
 // former reports whether a member of this node's cluster still runs a
-// build from before ADR 0051: then every member signs people in itself,
+// build from before ADR 0055: then every member signs people in itself,
 // keeps sessions by their token as those builds do, and passes changes
 // on with the login, until the last member is upgraded.
 func (s *Server) former() bool {

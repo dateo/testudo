@@ -1,7 +1,7 @@
 ---
 type: Component
 title: "internal/signins"
-description: "Package signins names the secret-store entries that decide who is signed in to the console (ADR 0051): sessions, and the tickets and grants of published services that hang on them."
+description: "Package signins names the secret-store entries that decide who is signed in to the console (ADR 0055): sessions, and the tickets and grants of published services that hang on them."
 tags: [components, go, internal]
 status: stable
 timestamp: "2026-12-19T09:37:50Z"
@@ -16,7 +16,7 @@ generated: { by: process:docgen, at: 2026-12-19T09:37:50Z }
 
 ## Responsibility
 
-Package signins names the secret-store entries that decide who is signed in to the console (ADR 0051): sessions, and the tickets and grants of published services that hang on them.[^package]
+Package signins names the secret-store entries that decide who is signed in to the console (ADR 0055): sessions, and the tickets and grants of published services that hang on them.[^package]
 
 | | |
 | --- | --- |

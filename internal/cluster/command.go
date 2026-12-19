@@ -40,7 +40,7 @@ const (
 )
 
 // CapSignIns is a capability, never a command: the member's build keeps
-// sign-ins as ADR 0051 has it. Members keep the former way until every
+// sign-ins as ADR 0055 has it. Members keep the former way until every
 // member announces it (Manager.SignInsAtLeader).
 const CapSignIns = "sign_ins"
 
@@ -104,7 +104,7 @@ const (
 
 // TrustOp changes the trust bundle: adds an authority, removes one, or
 // turns on the checks of member keys; or moves the cluster's sign-ins
-// (ADR 0051).
+// (ADR 0055).
 type TrustOp struct {
 	Add    *Authority `json:"add,omitempty"`
 	Remove string     `json:"remove,omitempty"`
@@ -202,7 +202,7 @@ type State struct {
 	// Pinned: a member's certificate counts only for a current member and
 	// only with the key recorded for it.
 	Pinned bool `json:"pinned,omitempty"`
-	// SignIns: the cluster's sign-ins moved to the leader (ADR 0051), when
+	// SignIns: the cluster's sign-ins moved to the leader (ADR 0055), when
 	// every member could or an administrator moved them. It stays so: no
 	// member may announce, and no node join with, a build that cannot.
 	SignIns bool `json:"sign_ins,omitempty"`

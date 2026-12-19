@@ -1,5 +1,5 @@
 // Package signins names the secret-store entries that decide who is
-// signed in to the console (ADR 0051): sessions, and the tickets and
+// signed in to the console (ADR 0055): sessions, and the tickets and
 // grants of published services that hang on them.
 //
 // An entry is named by a hash of the token the browser (or phone) holds,
@@ -75,7 +75,7 @@ func Name(prefix, member, key string) string {
 
 // Parse splits an entry name of kind prefix into the tag of its member
 // ("" for a cluster entry) and its key; ok is false for any other name,
-// entries named the way they were before ADR 0051 among them.
+// entries named the way they were before ADR 0055 among them.
 func Parse(prefix, name string) (tag, key string, ok bool) {
 	rest, found := strings.CutPrefix(name, prefix)
 	switch {

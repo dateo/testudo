@@ -48,7 +48,7 @@ var carolLogin = &identity.Login{Source: identity.SourceLocal, Username: "carol"
 
 // A member passes a request on to the leader with the request's own
 // credential; the leader works out who it is and what they may do from
-// its own store and model, whatever the member claims (ADR Z1, ADR 0051).
+// its own store and model, whatever the member claims (ADR Z1, ADR 0055).
 func TestTheLeaderDecidesWhoAForwardedRequestIs(t *testing.T) {
 	st := carolModel(t)
 	yes := true

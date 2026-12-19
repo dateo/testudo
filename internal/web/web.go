@@ -139,7 +139,7 @@ type Server struct {
 type sessionRecord struct {
 	// key names the session in the store (signins.Key of its token);
 	// member is the member whose session it is, "" for a cluster session
-	// the leader recorded (ADR 0051).
+	// the leader recorded (ADR 0055).
 	key       string
 	member    string
 	user      string
@@ -550,7 +550,7 @@ func (s *Server) protect(next http.HandlerFunc) http.HandlerFunc {
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 			return
 		}
-		// Credentials and access decisions are the leader's (ADR 0051).
+		// Credentials and access decisions are the leader's (ADR 0055).
 		if s.atLeader(w, r, rec) {
 			return
 		}

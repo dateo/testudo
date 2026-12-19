@@ -170,7 +170,7 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 	})
 	// The other side of that: requests members pass on to this one. Only
 	// members reach the endpoint; even so the leader works out who is
-	// asking itself (ADR Z1, ADR 0051): a session or a token it finds
+	// asking itself (ADR Z1, ADR 0055): a session or a token it finds
 	// again by the request's own credential, the system actor with write
 	// on the kinds it changes only, and a member's break-glass access
 	// scoped to that member's node; the last two are audited.
@@ -209,7 +209,7 @@ func (s *Server) serveMember(w http.ResponseWriter, r *http.Request, id string, 
 
 // modelIdentity is a session as the configuration API sees it. A sign-in
 // only its member checked reaches the model as far as that member's node,
-// wherever it is used, on the leader too (ADR 0051).
+// wherever it is used, on the leader too (ADR 0055).
 func (s *Server) modelIdentity(rec *sessionRecord) confapi.Identity {
 	id := apiIdentity(rec)
 	if rec.member != "" {
@@ -266,11 +266,11 @@ type forwarded struct {
 	confapi.Identity
 	// Token is the request's credential: its session's token, or its API
 	// token. The leader finds the session or the token by it itself (ADR
-	// 0051); the name a session is stored by proves nothing, every
+	// 0055); the name a session is stored by proves nothing, every
 	// member can list it.
 	Token string `json:"token,omitempty"`
 	// Login is the sign-in as the member states it: what the builds from
-	// before ADR 0051 go by, sent and taken only while one of them is a
+	// before ADR 0055 go by, sent and taken only while one of them is a
 	// member (former).
 	Login      *identity.Login `json:"login,omitempty"`
 	TokenOwner string          `json:"token_owner,omitempty"`
@@ -340,7 +340,7 @@ func (s *Server) verifyForwarded(st *confstore.State, fw forwarded, via string) 
 	switch {
 	case fw.TokenOwner != "":
 		// The token itself, checked against its hash as on any request;
-		// a member from before ADR 0051 names it only.
+		// a member from before ADR 0055 names it only.
 		t, ok := confapi.FindToken(st, fw.Token, time.Now())
 		if fw.Token == "" && s.former() {
 			t, ok = namedToken(st, fw.TokenOwner, fw.TokenName)
@@ -351,7 +351,7 @@ func (s *Server) verifyForwarded(st *confstore.State, fw forwarded, via string) 
 		return principal(identity.Principal{Name: t.Owner + "/" + t.Name, Source: identity.SourceToken, Permissions: t.Permissions}), nil
 	case fw.Token != "":
 		// A cluster session, or one of the forwarding member's own, whose
-		// rights then reach that member only (ADR 0051).
+		// rights then reach that member only (ADR 0055).
 		tok := strings.TrimPrefix(fw.Token, mobileTokenPrefix)
 		if !validEntryID(tok) {
 			return nil, errors.New("the leader does not know this session")
@@ -369,7 +369,7 @@ func (s *Server) verifyForwarded(st *confstore.State, fw forwarded, via string) 
 		}
 		return rec, nil
 	case fw.Login != nil && s.former():
-		// A member from before ADR 0051 states the login.
+		// A member from before ADR 0055 states the login.
 		p, err := identity.Resolve(st, *fw.Login)
 		if err != nil {
 			return nil, err

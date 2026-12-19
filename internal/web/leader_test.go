@@ -13,7 +13,7 @@ import (
 
 // On the leader, a sign-in a member passed on carries the browser's
 // address and how it came; one that is not the leader's to check goes
-// back to the member (ADR 0051).
+// back to the member (ADR 0055).
 func TestASignInAMemberPassedOn(t *testing.T) {
 	s := &Server{}
 	plain := httptest.NewRequest("POST", "/login", nil)

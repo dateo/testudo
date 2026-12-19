@@ -650,7 +650,7 @@ func TestMembersChangeOnlyWhatIsTheirs(t *testing.T) {
 	if err := f.mgr.PutSecret(own, nil, true); err != nil {
 		t.Errorf("a member deletes its own kind of secret: %v", err)
 	}
-	// The member is the one its certificate names (ADR 0051).
+	// The member is the one its certificate names (ADR 0055).
 	if err := f.mgr.PutSecret(other, []byte("member's"), false); err == nil {
 		t.Errorf("%s wrote another member's session", f.id)
 	}
@@ -680,7 +680,7 @@ func TestMembersChangeOnlyWhatIsTheirs(t *testing.T) {
 
 // A sign-in goes to the leader with its cookies and comes back to the
 // member when the leader passes it back, has gone, or cannot be reached
-// (ADR 0051).
+// (ADR 0055).
 func TestSignInsGoToTheLeaderWithTheirProof(t *testing.T) {
 	a, b, c := trio(t)
 	l := leaderOf(t, a, b, c)

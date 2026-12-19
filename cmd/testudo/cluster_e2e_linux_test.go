@@ -344,7 +344,7 @@ func TestClusterEndToEnd(t *testing.T) {
 			return res.StatusCode
 		}
 		eventually("the session of "+n1.name+" works on "+n3.name, 15*time.Second, func() bool { return on(n3, "/api/me") == 200 })
-		// No member's store names a session by its token (ADR 0051).
+		// No member's store names a session by its token (ADR 0055).
 		for _, n := range nodes {
 			files, _ := os.ReadDir(filepath.Join(n.dir, "secrets"))
 			for _, f := range files {
@@ -448,7 +448,7 @@ func TestClusterEndToEnd(t *testing.T) {
 		})
 
 		// Carol changes her password on a member that does not lead: the
-		// leader makes the change, and it counts everywhere (ADR 0051).
+		// leader makes the change, and it counts everywhere (ADR 0055).
 		var f, other *clusterNode
 		for _, n := range nodes {
 			if !n.leads() && f == nil {

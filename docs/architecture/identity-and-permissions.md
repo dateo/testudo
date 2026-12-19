@@ -105,7 +105,7 @@ with MFA enrolled must supply the code on the login form.
   logout or an expired session ends everywhere. A sign-in only one member
   can check (its host's accounts, on the leader too, or any while it
   cannot reach the leader) is good on that member only, and in the model
-  it reaches that member's node only.[^adr51]
+  it reaches that member's node only.[^adr55]
 * Changing one's own password or second factor, setting up a required
   second factor, and pairing or unpairing a phone happen on the leader
   and need a sign-in the leader checked.
@@ -138,4 +138,4 @@ recorded by the engine with the actor as well.
 Secrets rule: passwords, TOTP secrets, WireGuard private keys and session ids
 never appear in audit args.
 
-[^adr51]: [ADR 0051: A sign-in counts on every member only when the leader proved it](../decisions/0051-sign-ins-the-leader-proves.md)
+[^adr55]: [ADR 0055: A sign-in counts on every member only when the leader proved it](../decisions/0055-sign-ins-the-leader-proves.md)

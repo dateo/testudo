@@ -69,7 +69,7 @@ func in(s *Server, member string, leads *bool) *Server {
 
 // A sign-in only a member checked is that member's: the others do not
 // see it, and the leader, asked about it, gives it that member's node
-// only. A member writes no session of the cluster's (ADR 0051).
+// only. A member writes no session of the cluster's (ADR 0055).
 func TestAMembersSessionIsItsOwn(t *testing.T) {
 	dir := t.TempDir()
 	yes, no := true, false
@@ -125,7 +125,7 @@ func TestAMembersSessionIsItsOwn(t *testing.T) {
 
 // A sign-in with one of a node's own accounts (its host's, break-glass)
 // is that node's session on the leader too, and in the model it reaches
-// that node only, whoever leads now (ADR 0051).
+// that node only, whoever leads now (ADR 0055).
 func TestANodesOwnAccountIsItsOwnOnTheLeaderToo(t *testing.T) {
 	dir := t.TempDir()
 	yes, no := true, false
@@ -193,7 +193,7 @@ func TestAMembersSessionSetsUpNoFactor(t *testing.T) {
 	}
 }
 
-// While a member still runs a build from before ADR 0051, every member
+// While a member still runs a build from before ADR 0055, every member
 // keeps sessions the former way: by the token, cluster-wide, a login
 // stated with a forward taken; once the last one is upgraded they move,
 // and what was kept the former way is collected.
@@ -255,7 +255,7 @@ func TestExpiredEntriesAreCollected(t *testing.T) {
 	_ = a.newSession(old, &sessionRecord{user: "root", login: login, expiresAt: time.Now().Add(-time.Minute)})
 	_ = a.newSession(fresh, &sessionRecord{user: "root", login: login, expiresAt: time.Now().Add(time.Hour)})
 	_ = a.shared.put(signins.Name(ticketEntry, "", signins.Key(newSessionID())), accessPass{Expires: time.Now().Add(-time.Second)})
-	// Named as before ADR 0051: by the token.
+	// Named as before ADR 0055: by the token.
 	_ = a.shared.put(sessionEntry+newSessionID(), sessionDoc{User: "root", Login: login, Expires: time.Now().Add(time.Hour)})
 	a.gcShared(false)
 	if len(a.shared.names(sessionEntry)) != 3 {
