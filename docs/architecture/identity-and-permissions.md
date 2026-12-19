@@ -103,11 +103,12 @@ with MFA enrolled must supply the code on the login form.
   the sign-in on (local password and code, directory, single sign-on,
   phone), and the session the leader records is good on every member. A
   logout or an expired session ends everywhere. A sign-in only one member
-  can check (its host's accounts, or any while it cannot reach the
-  leader) is good on that member only, and through the leader it reaches
-  that member's node only.[^adr51]
-* Changing one's own password or second factor, and pairing a phone,
-  happen on the leader and need a sign-in the leader checked.
+  can check (its host's accounts, on the leader too, or any while it
+  cannot reach the leader) is good on that member only, and in the model
+  it reaches that member's node only.[^adr51]
+* Changing one's own password or second factor, setting up a required
+  second factor, and pairing or unpairing a phone happen on the leader
+  and need a sign-in the leader checked.
 * **CSRF**: state-changing requests must be same-origin (`Origin` /
   `Sec-Fetch-Site` check) and the session cookie is `SameSite=Lax`,
   `HttpOnly`, `Secure` under TLS.

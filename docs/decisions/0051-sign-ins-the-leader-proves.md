@@ -34,9 +34,10 @@ proof of the sign-in itself. It is good on every member, with the rights
 the model gives the user.
 
 A **member session** is one a member recorded after a check only it
-could make. It is good on that member only, and its rights are scoped to
-that member (`<area>:<action>@node:<id>`, as a forwarded break-glass
-principal already is).
+could make. It is good on that member only, and its rights in the model
+are scoped to that member (`<area>:<action>@node:<id>`, as a forwarded
+break-glass principal already is) wherever they are used, on that member
+too when it leads.
 
 | Sign-in | Proof the leader checks | Kind |
 | --- | --- | --- |
@@ -45,7 +46,7 @@ principal already is).
 | OIDC | the leader redeems the code with the PKCE verifier and checks the token and nonce | cluster |
 | SAML | the leader checks the signed response; a response ID counts once | cluster |
 | phone (device token) | the device's signature, against the device object | cluster |
-| host account (PAM), break-glass | none: the host is the member's | member |
+| host account (PAM), break-glass | none: the host is the member's | member (of the member it was made on, the leader too) |
 | any of the above while the leader cannot be reached | none | member |
 
 The member collects the proof as today and hands it to the leader over
@@ -72,36 +73,44 @@ The leader accepts from a member that does not lead:
 - entries in that member's own namespace (`session-n<id>-`,
   `access-t-n<id>-`, `access-g-n<id>-`), the member's ID taken from its
   verified certificate;
-- the entries that decide nothing about who is signed in (preferences,
-  phone push tokens) under the prefixes the engine names;
+- entries that decide nothing about who is signed in;
 - the deletion of a cluster session, ticket or grant (a logout, access
   withdrawn);
 - nothing that decides who someone is or how they sign in, new or not:
   passwords, second factors, cluster sessions, and phone pairings and
   logins are written by the leader only.
 
-### 4. Forwarded requests name their session
+### 4. Forwarded requests carry their credential
 
-A member forwards the hash of the request's session (or the API
-token's ID), not the user and groups. The leader looks the session up:
-a cluster session gives the user's rights from the leader's model; a
-member session of the forwarding member gives rights scoped to it; any
-other gives nothing. System and break-glass stay as GHSA-cmf6-w93v-4r68
-left them.
+A member forwards the request's own credential (the session's token, or
+the API token), not the user and groups, and not the name the session is
+stored by: every member can list those. The leader finds the session or
+checks the token itself: a cluster session gives the user's rights from
+the leader's model; a member session of the forwarding member gives
+rights scoped to it; an API token its own rights; anything else gives
+nothing. The same holds for what a member asks the leader (a ticket, a
+renewal). System and break-glass stay as GHSA-cmf6-w93v-4r68 left them.
 
 ### 5. Changing credentials goes to the leader
 
 Changing one's own password or second factor, and confirming a required
 second factor, are forwarded to the leader. They need a cluster session,
-and a password change also the current password; a member session may
-only set up a second factor the account has none of yet. Pairing a
-phone needs a cluster session; the phone's pairing, its sign-in and
-unpairing it go to the leader. The setup claim is a sign-in.
+and a password change also the current password; a member session sets
+up no second factor. Pairing and unpairing a phone need a cluster
+session; the phone's pairing, its sign-in and unpairing it go to the
+leader. The setup claim is a sign-in.
 
 ### 6. Moving over
 
-Sessions under the old names are dropped when every member runs the
-fixed build: people sign in again once. Nothing else moves.
+Each member announces that its build keeps sign-ins this way, as it
+announces the commands it knows (ADR 0050's move waits the same way).
+While a member announces an older build, every member keeps sign-ins as
+that build does, so a cluster upgraded one member at a time keeps
+signing people in. When the last member is upgraded, sign-ins move to
+the leader and sessions under the old names are dropped: people sign in
+again once. A member that saw the move keeps it, whatever a member
+announces later; a node joins with the cluster's build. Nothing else
+moves.
 
 ## As built
 
@@ -114,11 +123,9 @@ fixed build: people sign in again once. Nothing else moves.
 - A member asks the leader for the ticket of a cluster session, and to
   renew a cluster session at the identity provider
   (`cluster.Manager.AskLeader`).
-- Access requests (`access-r-`) and their decisions stay where they are
-  made, as do the other entries members keep for their own work: they
-  move with the entries under "Out of scope".
-- A member may still create other secrets the cluster does not have yet;
-  that too moves with "Out of scope".
+- A request passed on to a member that has just lost the lead goes once
+  more to the new leader; a sign-in it still cannot take is the
+  member's own.
 
 ## Consequences
 
@@ -133,10 +140,8 @@ fixed build: people sign in again once. Nothing else moves.
 
 ## Out of scope
 
-- The other entries members keep for their own work (`access-r-`,
-  `nac-enrol-`, `ssh-hc-`, `portal-voucher-used-`, `lookups-`), and the
-  secrets a member creates, decide nothing about who is signed in. They
-  move under the namespace rule in a later change.
+- Entries that decide nothing about who is signed in move under the
+  namespace rule in a later change.
 - Sealing the secret store at rest (ADR 0049, H12).
 
 ## Docs

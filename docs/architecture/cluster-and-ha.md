@@ -124,10 +124,13 @@ the member API. What a member trusts is replicated state:[^adr50]
   build that knows the bundle: the voters add their authorities, every
   member renews, and the first authority and its key leave every member.
 - **Sign-ins.** The leader checks every sign-in and records its
-  session; a member passes sign-ins on, and names the session when it
-  passes on a change. A member writes sessions only in its own
-  namespace, good on that member only, and nothing that decides how
-  someone signs in.[^adr51]
+  session; a member passes sign-ins on, and passes a change on with the
+  request's own credential, which the leader checks itself. A member
+  writes sessions only in its own namespace, good on that member only,
+  and nothing that decides how someone signs in. **Upgrade every member:
+  sign-ins move to the leader when the last one has.** Until then every
+  member signs people in as the build before did; at the move everyone
+  signs in once more, and a member that saw the move keeps it.[^adr51]
 
 # Applying in a cluster
 
