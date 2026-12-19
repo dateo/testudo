@@ -144,6 +144,7 @@ func usage() {
 	fmt.Println("  config import-legacy [--apply]                 translate firewall.json, users and tunnels into the model")
 	fmt.Println("  config compact [--keep N]                      fold old history into a snapshot")
 	fmt.Println("  cluster recover --unsafe --cluster-raft ADDR   lost quorum: make this member a cluster of one (daemon stopped)")
+	fmt.Println("  cluster move-sign-ins --yes                    on the leader: move sign-ins to it without older members")
 	fmt.Println("  backup create --out FILE                       encrypted backup of model, secrets, users and certificates")
 	fmt.Println("  backup inspect --in FILE                       check an archive and list what it holds")
 	fmt.Println("  backup restore --in FILE [--force]             put an archive back (daemon stopped)")

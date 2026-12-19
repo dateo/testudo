@@ -103,11 +103,14 @@ const (
 )
 
 // TrustOp changes the trust bundle: adds an authority, removes one, or
-// turns on the checks of member keys.
+// turns on the checks of member keys; or moves the cluster's sign-ins
+// (ADR 0051).
 type TrustOp struct {
 	Add    *Authority `json:"add,omitempty"`
 	Remove string     `json:"remove,omitempty"`
 	Pin    bool       `json:"pin,omitempty"`
+	// SignIns moves the sign-ins to the leader for good (State.SignIns).
+	SignIns bool `json:"sign_ins,omitempty"`
 }
 
 // Result is a member's report on applying the model up to Index.
@@ -199,6 +202,10 @@ type State struct {
 	// Pinned: a member's certificate counts only for a current member and
 	// only with the key recorded for it.
 	Pinned bool `json:"pinned,omitempty"`
+	// SignIns: the cluster's sign-ins moved to the leader (ADR 0051), when
+	// every member could or an administrator moved them. It stays so: no
+	// member may announce, and no node join with, a build that cannot.
+	SignIns bool `json:"sign_ins,omitempty"`
 	// Dropped are the authorities that left the bundle; none of them is
 	// added again, as its key may be a copy.
 	Dropped map[string]bool `json:"dropped,omitempty"`
@@ -233,7 +240,7 @@ func (s *State) clone() *State {
 	for k, v := range s.Dropped {
 		c.Dropped[k] = v
 	}
-	c.Pinned = s.Pinned
+	c.Pinned, c.SignIns = s.Pinned, s.SignIns
 	if s.Pending != nil {
 		p := *s.Pending
 		c.Pending = &p

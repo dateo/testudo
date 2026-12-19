@@ -13,12 +13,16 @@ import (
 	"github.com/dateo/testudo/internal/secrets"
 )
 
-// cmdCluster handles `testudo cluster recover`. Everything else about a
-// cluster (init, join, tokens, members) goes through the API of the running
-// daemon, because it needs the daemon's connections.
+// cmdCluster handles `testudo cluster recover` and `testudo cluster
+// move-sign-ins`. Everything else about a cluster (init, join, tokens,
+// members) goes through the API of the running daemon, because it needs
+// the daemon's connections.
 func cmdCluster(args []string) error {
+	if len(args) > 0 && args[0] == "move-sign-ins" {
+		return clusterMoveSignIns(args[1:])
+	}
 	if len(args) == 0 || args[0] != "recover" {
-		return fmt.Errorf("usage: testudo cluster recover --unsafe --cluster-raft ADDR [--storage DIR] [--node-name NAME]")
+		return fmt.Errorf("usage: testudo cluster recover --unsafe --cluster-raft ADDR [--storage DIR] [--node-name NAME] | testudo cluster move-sign-ins --yes [--storage DIR]")
 	}
 	cfg := config.Default()
 	fs := flag.NewFlagSet("cluster recover", flag.ExitOnError)
@@ -59,5 +63,34 @@ The daemon on this node must be stopped. Repeat with --unsafe and
 	}
 	fmt.Printf("this member (%s) is now a cluster of one at model record %d\n", id, store.Current().Index())
 	fmt.Println("start the daemon; add the other sites again with fresh join tokens")
+	return nil
+}
+
+// clusterMoveSignIns moves the cluster's sign-ins to its leader without
+// waiting for every member to run a build that keeps them so (ADR 0051),
+// through the running daemon's control socket. Run it on the leader.
+func clusterMoveSignIns(args []string) error {
+	cfg := config.Default()
+	fs := flag.NewFlagSet("cluster move-sign-ins", flag.ExitOnError)
+	storageDir := fs.String("storage", cfg.StorageDir, "storage directory")
+	yes := fs.Bool("yes", false, "required: confirms the move")
+	_ = fs.Parse(args)
+	if !*yes {
+		fmt.Fprintln(os.Stderr, `cluster move-sign-ins has the leader check every sign-in from now on,
+without waiting for the members whose build cannot do so. Those members
+can no longer announce themselves, and no node of such a build joins: they
+stop taking part until they are upgraded. The move is for good.
+
+Repeat with --yes to go ahead.`)
+		return fmt.Errorf("not confirmed")
+	}
+	c, err := dialControl(*storageDir)
+	if err != nil {
+		return err
+	}
+	if err := c.call("POST", "/api/v1/cluster/sign-ins/move", nil, 0, nil); err != nil {
+		return fmt.Errorf("move-sign-ins: %w", err)
+	}
+	fmt.Println("the cluster's sign-ins moved to its leader")
 	return nil
 }

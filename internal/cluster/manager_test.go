@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -761,9 +762,18 @@ func TestAForwardToAFormerLeaderGoesAgain(t *testing.T) {
 
 // Sign-ins move to the leader only once every member runs a build that
 // keeps them so; a cluster upgraded one member at a time keeps the
-// former way until the last one is.
+// former way until the last one is, and shows who holds the move back.
+// Moved, the cluster stays so: a member may not announce, and a node may
+// not join with, a build that cannot.
 func TestSignInsMoveWhenTheLastMemberCan(t *testing.T) {
-	a, b, c := trio(t, func(cfg *Config) { cfg.beforeSignIns = true })
+	var mu sync.Mutex
+	var told []string
+	tell := func(moved bool, held []string) {
+		mu.Lock()
+		told = append(told, fmt.Sprint(moved, held))
+		mu.Unlock()
+	}
+	a, b, c := trio(t, func(cfg *Config) { cfg.beforeSignIns = true; cfg.SignIns = tell })
 	all := []*box{a, b, c}
 	for i, n := range all {
 		n.down()
@@ -776,14 +786,27 @@ func TestSignInsMoveWhenTheLastMemberCan(t *testing.T) {
 					t.Fatalf("%s moved with %d of %d members upgraded", m.id, i+1, len(all))
 				}
 			}
+			if st := leaderOf(t, all...).mgr.Status(); st.SignIns || len(st.SignInsHeldBy) != len(all)-1-i {
+				t.Errorf("status with %d upgraded: moved %v, held by %v", i+1, st.SignIns, st.SignInsHeldBy)
+			}
 		}
 	}
 	for _, n := range all {
 		n := n
-		wait(t, n.id+" moves", n.mgr.SignInsAtLeader)
+		wait(t, n.id+" moves", func() bool { return n.mgr.SignInsAtLeader() && n.mgr.Node().State().SignIns })
 	}
-	// Moved, the cluster stays so, whatever a member announces later (as
-	// one could that was taken over), and after a restart.
+	wait(t, "the leader tells of the move", func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		return len(told) > 0 && told[len(told)-1] == "true []"
+	})
+	mu.Lock()
+	if !slices.ContainsFunc(told, func(s string) bool { return strings.HasPrefix(s, "false [") && s != "false []" }) {
+		t.Errorf("never told who held the move back: %v", told)
+	}
+	mu.Unlock()
+
+	// A member that announces an older build is refused.
 	l := leaderOf(t, all...)
 	var x *box
 	for _, n := range all {
@@ -792,7 +815,6 @@ func TestSignInsMoveWhenTheLastMemberCan(t *testing.T) {
 			break
 		}
 	}
-	x.down()
 	lower := map[string]int{}
 	for k, v := range Supported {
 		if k != CapSignIns {
@@ -802,15 +824,62 @@ func TestSignInsMoveWhenTheLastMemberCan(t *testing.T) {
 	me := l.mgr.Node().State().Members[x.id]
 	me.Commands = lower
 	cmd, _ := command(CmdMember, "", me)
-	if err := l.mgr.Node().Propose(ctx, cmd); err != nil {
+	if err := x.mgr.propose(ctx, cmd); err == nil {
+		t.Error("a member announced a build that keeps sign-ins the former way")
+	}
+	if got := l.mgr.Node().State().Members[x.id].Commands[CapSignIns]; got < 1 {
+		t.Error("the announcement went through")
+	}
+	// A node of such a build does not join; one that can does, and is in
+	// the new mode.
+	old := newBox(t, "d", func(cfg *Config) { cfg.beforeSignIns = true })
+	tok, _ := l.mgr.NewToken(time.Minute, false)
+	if err := old.mgr.Join(ctx, tok); err == nil {
+		t.Error("a node of an older build joined")
+	}
+	e := newBox(t, "e")
+	tok, _ = l.mgr.NewToken(time.Minute, false)
+	if err := e.mgr.Join(ctx, tok); err != nil {
 		t.Fatal(err)
 	}
+	wait(t, "e moved", func() bool { return e.mgr.Node() != nil && e.mgr.Node().State().SignIns && e.mgr.SignInsAtLeader() })
+}
+
+// An administrator moves the sign-ins without a member that will never
+// be upgraded; that member then announces nothing that holds it back.
+func TestSignInsMovedByAnAdministrator(t *testing.T) {
+	a, b, c := trio(t, func(cfg *Config) { cfg.beforeSignIns = true })
+	// a and b are upgraded; c never will be.
+	for _, n := range []*box{a, b} {
+		n.down()
+		n.cfg.beforeSignIns = false
+		n.up(t)
+	}
 	time.Sleep(3 * time.Second)
-	x.up(t)
-	for _, n := range all {
-		if !n.mgr.SignInsAtLeader() {
-			t.Errorf("%s went back to the former sign-ins", n.id)
+	for _, n := range []*box{a, b} {
+		if n.mgr.SignInsAtLeader() {
+			t.Fatalf("%s moved while c holds it back", n.id)
 		}
+	}
+	all := []*box{a, b, c}
+	l := leaderOf(t, all...)
+	for _, n := range all {
+		if n != l {
+			if err := n.mgr.MoveSignIns(ctx); err == nil {
+				t.Errorf("%s, which does not lead, moved the sign-ins", n.id)
+			}
+			break
+		}
+	}
+	if err := l.mgr.MoveSignIns(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []*box{a, b} {
+		n := n
+		wait(t, n.id+" moved", n.mgr.SignInsAtLeader)
+	}
+	if st := l.mgr.Status(); !st.SignIns {
+		t.Error("the status does not show the move")
 	}
 }
 

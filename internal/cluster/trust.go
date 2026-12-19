@@ -596,7 +596,7 @@ func (m *Manager) proposeTrust(ctx context.Context, op TrustOp) error {
 // memberTrust decides what a member that does not lead may propose about
 // the bundle: adding its own authority, once, while it votes.
 func (m *Manager) memberTrust(node *Node, from string, op TrustOp) error {
-	if op.Remove != "" || op.Pin || op.Add == nil {
+	if op.Remove != "" || op.Pin || op.SignIns || op.Add == nil {
 		return errors.New("only the leader changes the trust bundle")
 	}
 	a := *op.Add

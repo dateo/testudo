@@ -141,6 +141,11 @@ type Config struct {
 	beforeTrust bool
 	// beforeSignIns makes it behave like a build from before ADR 0051.
 	beforeSignIns bool
+
+	// SignIns is told, on the leader, whether the cluster's sign-ins have
+	// moved (ADR 0051) and which members hold the move back, when that
+	// changes.
+	SignIns func(moved bool, heldBy []string)
 }
 
 // supported is what this member's build can apply.
@@ -173,19 +178,20 @@ type Manager struct {
 	// former: a member announced a build that keeps sign-ins the way
 	// before ADR 0051 (SignInsAtLeader), as housekeeping last saw.
 	former atomic.Bool
-	// moved: this member saw every member announce CapSignIns once. It
-	// stays so (movedPath), whatever a member announces later.
+	// moved: State.SignIns, as housekeeping last saw.
 	moved atomic.Bool
+	// signIns is what Config.SignIns was last told.
+	signIns string
 }
 
-// SignInsAtLeader reports whether every member of the cluster runs a
-// build that keeps sign-ins as ADR 0051 has it: the leader checks them,
-// and a member's own are in its namespace. While a member announces an
-// older build every member keeps them the former way, so a cluster
-// upgraded one member at a time keeps signing people in; the move
-// happens when the last one is upgraded. A member that has not announced
-// itself yet (it just joined) holds nothing back. Once moved, the cluster
-// stays moved: a member announcing an older build later changes nothing.
+// SignInsAtLeader reports whether the cluster's sign-ins are kept as ADR
+// 0051 has it: the leader checks them, and a member's own are in its
+// namespace. While a member announces an older build every member keeps
+// them the former way, so a cluster upgraded one member at a time keeps
+// signing people in. The leader moves them for good (State.SignIns) once
+// every member can, or when an administrator does (MoveSignIns); from
+// then on no member goes back. A member that has not announced itself
+// yet (it just joined) holds nothing back.
 func (m *Manager) SignInsAtLeader() bool {
 	if m.cfg.beforeSignIns {
 		return false
@@ -193,16 +199,57 @@ func (m *Manager) SignInsAtLeader() bool {
 	return m.moved.Load() || !m.former.Load()
 }
 
-func (m *Manager) movedPath() string { return filepath.Join(m.cfg.Dir, "sign-ins-moved") }
-
-// anyFormer reports whether a member announced a build without CapSignIns.
-func anyFormer(st *State, servers []Server) bool {
+// heldBy names the members that announced a build without CapSignIns.
+func heldBy(st *State, servers []Server) []string {
+	var out []string
 	for _, s := range servers {
 		if mem, ok := st.Members[s.ID]; ok && mem.Commands != nil && mem.Commands[CapSignIns] < 1 {
-			return true
+			out = append(out, s.ID)
 		}
 	}
-	return false
+	return out
+}
+
+// MoveSignIns moves the cluster's sign-ins to the leader for good, whether
+// or not every member can: for a member that will never be upgraded, or
+// one that is not trusted to say what it runs. The leader's.
+func (m *Manager) MoveSignIns(ctx context.Context) error {
+	node := m.Node()
+	if node == nil {
+		return errors.New("cluster: not a member")
+	}
+	if !node.IsLeader() {
+		return errors.New("cluster: the leader moves the sign-ins")
+	}
+	if node.State().SignIns {
+		return nil
+	}
+	return m.proposeTrust(ctx, TrustOp{SignIns: true})
+}
+
+// signInsHousekeeping keeps the state of the move at hand, moves it on
+// the leader once every member can, and tells Config.SignIns about it.
+func (m *Manager) signInsHousekeeping(ctx context.Context, node *Node, st *State, servers []Server) {
+	held := heldBy(st, servers)
+	m.moved.Store(st.SignIns)
+	m.former.Store(len(held) > 0)
+	if !st.SignIns && node.IsLeader() && !m.cfg.beforeSignIns && allCan(st, servers, CapSignIns) {
+		_ = m.proposeTrust(ctx, TrustOp{SignIns: true})
+	}
+	if m.cfg.SignIns == nil {
+		return
+	}
+	// Told on the leader only, and on a change.
+	now := ""
+	if node.IsLeader() {
+		now = fmt.Sprint(st.SignIns, held)
+	}
+	if now != m.signIns {
+		m.signIns = now
+		if now != "" {
+			m.cfg.SignIns(st.SignIns, held)
+		}
+	}
 }
 
 type memberFile struct {
@@ -223,11 +270,7 @@ func NewManager(cfg Config) (*Manager, error) {
 	if cfg.APIAdvertise == "" {
 		cfg.APIAdvertise = cfg.APIBind
 	}
-	m := &Manager{cfg: cfg, local: cfg.Secrets.Local()}
-	if _, err := os.Stat(m.movedPath()); err == nil {
-		m.moved.Store(true)
-	}
-	return m, nil
+	return &Manager{cfg: cfg, local: cfg.Secrets.Local()}, nil
 }
 
 func (m *Manager) memberPath() string { return filepath.Join(m.cfg.Dir, "member.json") }
@@ -521,6 +564,8 @@ type joinRequest struct {
 	// Passed: a member that does not lead passed the join on; it is not
 	// passed on again.
 	Passed bool `json:"passed,omitempty"`
+	// Commands is the joining build's Supported map.
+	Commands map[string]int `json:"commands,omitempty"`
 }
 
 // inGroup reports whether id is in the consensus group.
@@ -593,7 +638,7 @@ func (m *Manager) Join(ctx context.Context, token string) error {
 			return err
 		}}
 	hc := &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{TLSClientConfig: pinned}}
-	req := joinRequest{Token: t.Secret, ID: m.cfg.ID, Name: m.cfg.Name, Build: m.cfg.Build, Raft: m.cfg.RaftAdvertise, API: m.cfg.APIAdvertise, CSR: csr}
+	req := joinRequest{Token: t.Secret, ID: m.cfg.ID, Name: m.cfg.Name, Build: m.cfg.Build, Raft: m.cfg.RaftAdvertise, API: m.cfg.APIAdvertise, CSR: csr, Commands: m.supported()}
 	var res joinResponse
 	api := t.API
 	for hop := 0; ; hop++ {
@@ -878,6 +923,10 @@ type ForwardOptions struct {
 	// The request's body must be readable again (GetBody).
 	Here func(w http.ResponseWriter, r *http.Request)
 }
+
+// errOlderBuild refuses a member, or a node joining, whose build keeps
+// sign-ins the former way, once the cluster moved them (ADR 0051).
+var errOlderBuild = errors.New("this cluster's sign-ins moved to its leader: a member runs a build that keeps them so; upgrade this node first")
 
 // errHere ends a forward whose answer HereHeader marks.
 var errHere = errors.New("the leader passed the request back")
@@ -1329,6 +1378,10 @@ func (m *Manager) handleJoin(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "the request names no member", http.StatusBadRequest)
 		return
 	}
+	if node.State().SignIns && req.Commands[CapSignIns] < 1 {
+		http.Error(w, errOlderBuild.Error(), http.StatusConflict)
+		return
+	}
 	if servers, err := node.Servers(); err == nil {
 		for _, s := range servers {
 			if s.ID == req.ID {
@@ -1405,6 +1458,10 @@ func (m *Manager) handlePropose(w http.ResponseWriter, r *http.Request, from str
 		// connected with.
 		if !inGroup(node, from) {
 			http.Error(w, "only a member of the group announces itself", http.StatusForbidden)
+			return
+		}
+		if node.State().SignIns && mem.Commands[CapSignIns] < 1 {
+			http.Error(w, errOlderBuild.Error(), http.StatusConflict)
 			return
 		}
 		old := node.State().Members[from]
@@ -1628,13 +1685,7 @@ func (m *Manager) housekeeping(stop chan struct{}) {
 			}
 		}
 		if servers, err := node.Servers(); err == nil {
-			m.former.Store(anyFormer(st, servers))
-			if !m.moved.Load() && !m.cfg.beforeSignIns && allCan(st, servers, CapSignIns) {
-				if err := os.WriteFile(m.movedPath(), nil, 0o600); err != nil {
-					log.Printf("cluster: recording that sign-ins moved: %v", err)
-				}
-				m.moved.Store(true)
-			}
+			m.signInsHousekeeping(ctx, node, st, servers)
 		}
 		if node.IsLeader() {
 			if servers, err := node.Servers(); err == nil {
@@ -1746,6 +1797,10 @@ type Status struct {
 	// ModelIndex is the newest record this member has.
 	ModelIndex int64     `json:"model_index"`
 	CertExpiry time.Time `json:"cert_expiry,omitempty"`
+	// SignIns is whether the cluster's sign-ins moved to the leader (ADR
+	// 0051); SignInsHeldBy the members whose build holds the move back.
+	SignIns       bool     `json:"sign_ins_moved"`
+	SignInsHeldBy []string `json:"sign_ins_held_by,omitempty"`
 }
 
 // MemberStatus is one member with what it last reported.
@@ -1774,6 +1829,7 @@ func (m *Manager) Status() Status {
 		Rollout: st.Rollout, ModelIndex: stats.ModelIndex}
 	out.CertExpiry, _ = m.certExpiry()
 	servers, _ := node.Servers()
+	out.SignIns, out.SignInsHeldBy = st.SignIns, heldBy(st, servers)
 	seen := map[string]bool{}
 	add := func(id string, voter, inGroup bool) {
 		ms := MemberStatus{Member: st.Members[id], InGroup: inGroup, Role: "non-voter", State: "unknown"}

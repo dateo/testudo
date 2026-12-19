@@ -1,8 +1,11 @@
 package engine
 
 import (
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/dateo/testudo/internal/events"
 	"github.com/dateo/testudo/internal/localauth"
 	"github.com/dateo/testudo/internal/signins"
 )
@@ -64,5 +67,30 @@ func TestFormerMemberSecret(t *testing.T) {
 	}
 	if formerMemberSecret("cred-1", true) || !formerMemberSecret("cred-1", false) {
 		t.Error("other secrets: new ones only")
+	}
+}
+
+// The leader warns while members hold the move of the sign-ins back,
+// naming them, and tells when it moved.
+func TestSignInsAlert(t *testing.T) {
+	e := &Engine{bus: events.NewBus(16)}
+	sub := e.bus.Subscribe()
+	defer sub.Close()
+	next := func() events.AnomalyPayload {
+		select {
+		case ev := <-sub.C():
+			return ev.Payload.(events.AnomalyPayload)
+		case <-time.After(time.Second):
+			t.Fatal("no alert")
+		}
+		return events.AnomalyPayload{}
+	}
+	e.signInsAlert(false, []string{"fw2"})
+	if a := next(); a.Severity != string(events.SevWarn) || !strings.Contains(a.Message, "fw2") {
+		t.Errorf("held back: %+v", a)
+	}
+	e.signInsAlert(true, nil)
+	if a := next(); a.Severity != string(events.SevInfo) {
+		t.Errorf("moved: %+v", a)
 	}
 }

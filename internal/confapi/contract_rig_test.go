@@ -87,9 +87,10 @@ func (fakeCluster) ClusterJoin(context.Context, string) error { return nil }
 func (fakeCluster) ClusterToken(time.Duration, bool) (string, error) {
 	return "join-token", nil
 }
-func (fakeCluster) ClusterMember(string, string) error { return nil }
-func (fakeCluster) ClusterTransfer() error             { return nil }
-func (fakeCluster) ClusterSnapshot() error             { return nil }
+func (fakeCluster) ClusterMember(string, string) error               { return nil }
+func (fakeCluster) ClusterTransfer() error                           { return nil }
+func (fakeCluster) ClusterMoveSignIns(context.Context, string) error { return nil }
+func (fakeCluster) ClusterSnapshot() error                           { return nil }
 func (fakeCluster) ClusterOverride(_ context.Context, actor, reason string, _ []confstore.Op) (confapply.LocalOverride, error) {
 	return confapply.LocalOverride{Actor: actor, Reason: reason}, nil
 }

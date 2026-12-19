@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/dateo/testudo/internal/signins"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -20,6 +20,7 @@ import (
 	"github.com/dateo/testudo/internal/identity"
 	"github.com/dateo/testudo/internal/mesh"
 	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/signins"
 	"github.com/dateo/testudo/internal/storage"
 )
 
@@ -101,6 +102,7 @@ func (e *Engine) openCluster() {
 		// The fabric key is this member's own; everything else the node
 		// kept before goes to the cluster when it starts one.
 		LocalOnly: func(name string) bool { return name == mesh.KeyRef },
+		SignIns:   e.signInsAlert,
 		MemberSecret: func(from, name string, exists, remove bool) bool {
 			if !e.SignInsAtLeader() {
 				return formerMemberSecret(name, exists)
@@ -407,6 +409,36 @@ func (e *Engine) ClusterMember(id, action string) error {
 		return mgr.Demote(id)
 	}
 	return errors.New("unknown action " + action)
+}
+
+// ClusterMoveSignIns moves the cluster's sign-ins to the leader without
+// waiting for every member (ADR 0051): for a member that will never be
+// upgraded, or one not trusted to say what it runs.
+func (e *Engine) ClusterMoveSignIns(ctx context.Context, actor string) error {
+	err := errNoCluster
+	if e.cluster.mgr != nil {
+		err = e.cluster.mgr.MoveSignIns(ctx)
+	}
+	e.Audit(actor, "cluster_move_sign_ins", "{}", err)
+	return err
+}
+
+// signInsAlert tells, on the leader, that the cluster's sign-ins wait for
+// members of an older build (WARN), or that they moved (INFO).
+func (e *Engine) signInsAlert(moved bool, heldBy []string) {
+	sev, msg := events.SevInfo, "the cluster's sign-ins moved to its leader: every sign-in now counts on every member only when the leader checked it"
+	if !moved {
+		if len(heldBy) == 0 {
+			return
+		}
+		sev, msg = events.SevWarn, fmt.Sprintf("the cluster keeps sign-ins the former way until %s runs this build: upgrade it, or move the sign-ins without it (testudo cluster move-sign-ins)", strings.Join(heldBy, ", "))
+	}
+	log.Printf("cluster: %s", msg)
+	if e.bus == nil {
+		return
+	}
+	e.bus.Publish(events.Event{Kind: events.KindAnomaly, Time: time.Now(), Source: "cluster",
+		Payload: events.AnomalyPayload{Severity: string(sev), Message: msg}})
 }
 
 // ClusterTransfer hands leadership to another voter.

@@ -187,6 +187,10 @@ func TestSnapshotBringsALateMemberUp(t *testing.T) {
 	if err := l.node.PutSecret("shared", []byte("s3cret"), false); err != nil {
 		t.Fatal(err)
 	}
+	moved, _ := command(CmdTrust, SystemActor, TrustOp{SignIns: true})
+	if err := l.node.Propose(ctx, moved); err != nil {
+		t.Fatal(err)
+	}
 	if err := l.node.Snapshot(); err != nil {
 		t.Fatal(err)
 	}
@@ -200,10 +204,18 @@ func TestSnapshotBringsALateMemberUp(t *testing.T) {
 	if v, err := d.sec.Get("shared"); err != nil || string(v) != "s3cret" {
 		t.Errorf("the secret on the late member: %q %v", v, err)
 	}
+	if !d.node.State().SignIns {
+		t.Error("the late member does not know the sign-ins moved")
+	}
 	// A member restarted from its own disk is where it was.
 	c.stop("b")
 	c.start("b")
 	c.converge(30, "b")
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline) && !c.members["b"].node.State().SignIns; time.Sleep(20 * time.Millisecond) {
+	}
+	if !c.members["b"].node.State().SignIns {
+		t.Error("restarted, b does not know the sign-ins moved")
+	}
 	if err := c.leader().write("after-restart"); err != nil {
 		t.Fatal(err)
 	}
