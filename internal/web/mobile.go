@@ -511,6 +511,9 @@ func (s *Server) handleMyDevices(w http.ResponseWriter, r *http.Request) {
 // handleMyDeviceDelete unpairs one of the caller's phones.
 func (s *Server) handleMyDeviceDelete(w http.ResponseWriter, r *http.Request) {
 	rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord)
+	if !s.clusterSession(w, rec) {
+		return
+	}
 	id := r.PathValue("id")
 	u := s.myUser(rec)
 	st := s.modelState()

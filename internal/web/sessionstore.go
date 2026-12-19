@@ -23,10 +23,12 @@ import (
 //
 // A sign-in the leader checked is a cluster session: good on every
 // member, and a logout or an ended session is over everywhere. A sign-in
-// only a member could check (its host's accounts, or any while it cannot
-// reach the leader) is that member's session: it lives in the member's
-// own namespace, other members never look there, and through the leader
-// it reaches that member only (ADR 0051).
+// only a member could check (its host's accounts, on the leader too, or
+// any while it cannot reach the leader) is that member's session: it
+// lives in the member's own namespace, other members never look there,
+// and in the model it reaches that member's node only (ADR 0051). While
+// a member still runs a build from before, sessions are kept as those
+// builds keep them (former).
 
 // kvStore is the part of the secret store the sessions use.
 type kvStore interface {
@@ -193,13 +195,16 @@ func docOf(rec *sessionRecord) sessionDoc {
 // is its name in its cluster ("" in none), leads whether it records
 // cluster sessions (it leads, or it is in no cluster).
 func (s *Server) signInSelf() (member string, leads bool) {
-	if s.clusterSelf != nil {
-		return s.clusterSelf()
-	}
-	if s.Engine == nil {
+	switch {
+	case s.clusterSelf != nil:
+		member, leads = s.clusterSelf()
+	case s.Engine == nil:
 		return "", true
+	default:
+		member, leads = s.Engine.MemberName(), s.Engine.LeadsSignIns()
 	}
-	return s.Engine.MemberName(), s.Engine.LeadsSignIns()
+	// The former builds record every session as the cluster's.
+	return member, leads || s.former()
 }
 
 // recordsAs is the namespace of what this node records now: "" for the
@@ -213,10 +218,21 @@ func (s *Server) recordsAs() string {
 }
 
 // newSession stores a session that begins now for token, in the namespace
-// of what this node records.
+// of what this node records. A sign-in with one of this node's own
+// accounts (its host's, or break-glass) is always this member's, on the
+// leader too.
 func (s *Server) newSession(token string, rec *sessionRecord) error {
-	rec.key, rec.member = signins.Key(token), s.recordsAs()
+	rec.key, rec.member = s.keyOf(token), s.recordsAs()
+	if member, _ := s.signInSelf(); member != "" && !s.former() && nodeAccount(rec) {
+		rec.member = member
+	}
 	return s.storeSession(rec)
+}
+
+// nodeAccount reports whether a sign-in is with an account of the node
+// it was made on: its host's, or its break-glass access.
+func nodeAccount(rec *sessionRecord) bool {
+	return rec.principal.BreakGlass || (rec.login != nil && rec.login.Source == identity.SourcePAM)
 }
 
 // errNotOurs: a member does not write the cluster's sessions.
@@ -241,7 +257,7 @@ func (s *Server) loadSession(token string) *sessionRecord {
 	if !validEntryID(token) {
 		return nil
 	}
-	return s.sessionByKey(signins.Key(token))
+	return s.sessionByKey(s.keyOf(token))
 }
 
 // sessionByKey returns the session with key that this member may use.
@@ -261,7 +277,8 @@ func (s *Server) sessionByKey(key string) *sessionRecord {
 // member (one the leader is asked about) has its rights limited to that
 // member's node.
 func (s *Server) sessionAt(member, key string) *sessionRecord {
-	if !signins.ValidKey(key) {
+	// A key, or the token itself as the former builds store it by.
+	if !signins.ValidKey(key) && !(member == "" && s.former() && validEntryID(key)) {
 		return nil
 	}
 	name := signins.Name(sessionEntry, member, key)
@@ -345,6 +362,9 @@ func (s *Server) eachSession(fn func(rec *sessionRecord)) {
 	self, _ := s.signInSelf()
 	for _, name := range s.shared.names(sessionEntry) {
 		tag, key, ok := signins.Parse(sessionEntry, name)
+		if !ok && s.former() {
+			tag, key, ok = "", strings.TrimPrefix(name, sessionEntry), true
+		}
 		if !ok || (tag != "" && tag != signins.Tag(self)) {
 			continue
 		}
@@ -358,10 +378,12 @@ func (s *Server) eachSession(fn func(rec *sessionRecord)) {
 	}
 }
 
-// gcShared removes expired sessions, tickets and grants, and those named
-// as they were before ADR 0051. In a cluster one member does it for all
-// (leads reports whether this one should).
+// gcShared removes expired sessions, tickets and grants, and, once every
+// member keeps them as ADR 0051 has it, those named as before. In a
+// cluster one member does it for all (leads reports whether this one
+// should).
 func (s *Server) gcShared(leads bool) {
+	former := s.former()
 	now := time.Now()
 	s.mu.Lock()
 	for name, rec := range s.sessions {
@@ -375,7 +397,7 @@ func (s *Server) gcShared(leads bool) {
 	}
 	for _, prefix := range []string{sessionEntry, ticketEntry, grantEntry, mobilePairEntry} {
 		for _, name := range s.shared.names(prefix) {
-			if signins.Kind(name) != "" {
+			if signins.Kind(name) != "" && !former {
 				if _, _, ok := signins.Parse(prefix, name); !ok {
 					s.shared.del(name)
 					continue

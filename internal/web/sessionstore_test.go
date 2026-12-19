@@ -1,12 +1,17 @@
 package web
 
 import (
+	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/dateo/testudo/internal/confapi"
+	"github.com/dateo/testudo/internal/confstore"
 	"github.com/dateo/testudo/internal/identity"
 	"github.com/dateo/testudo/internal/secrets"
 	"github.com/dateo/testudo/internal/signins"
@@ -97,13 +102,17 @@ func TestAMembersSessionIsItsOwn(t *testing.T) {
 	}
 
 	// The leader's sessions count everywhere; a member may not write one.
+	st := carolModel(t)
+	for _, m := range []*Server{leader, fw1, fw2} {
+		m.clusterState = func() *confstore.State { return st }
+	}
 	sid2 := newSessionID()
-	rec2 := &sessionRecord{user: "root", login: login, expiresAt: time.Now().Add(time.Hour)}
+	rec2 := &sessionRecord{user: "carol", login: carolLogin, expiresAt: time.Now().Add(time.Hour)}
 	if err := leader.newSession(sid2, rec2); err != nil || rec2.member != "" {
 		t.Fatal(err, rec2.member)
 	}
 	for _, m := range []*Server{fw1, fw2} {
-		if got := m.loadSession(sid2); got == nil || !slices.Contains(got.principal.Permissions, "*:write") {
+		if got := m.loadSession(sid2); got == nil || !slices.Contains(got.principal.Permissions, "firewall:write") {
 			t.Errorf("a cluster session on a member: %+v", got)
 		}
 	}
@@ -111,6 +120,130 @@ func TestAMembersSessionIsItsOwn(t *testing.T) {
 	got.enroll = true
 	if err := fw1.storeSession(got); !errors.Is(err, errNotOurs) {
 		t.Errorf("a member wrote the cluster's session: %v", err)
+	}
+}
+
+// A sign-in with one of a node's own accounts (its host's, break-glass)
+// is that node's session on the leader too, and in the model it reaches
+// that node only, whoever leads now (ADR 0051).
+func TestANodesOwnAccountIsItsOwnOnTheLeaderToo(t *testing.T) {
+	dir := t.TempDir()
+	yes, no := true, false
+	leader, fw1 := in(member(dir), "fw0", &yes), in(member(dir), "fw1", &no)
+	root := &identity.Login{Source: identity.SourcePAM, Username: "root", Groups: []string{identity.BreakGlassGroup}}
+	sid := newSessionID()
+	rec := &sessionRecord{user: "root", login: root, expiresAt: time.Now().Add(time.Hour)}
+	if err := leader.newSession(sid, rec); err != nil || rec.member != "fw0" {
+		t.Fatalf("the leader's host account: %q %v", rec.member, err)
+	}
+	if fw1.loadSession(sid) != nil {
+		t.Error("another member uses the leader's host account session")
+	}
+	got := in(member(dir), "fw0", &yes).loadSession(sid)
+	if got == nil || !slices.Contains(got.principal.Permissions, "*:write") {
+		t.Fatalf("on its own node: %+v", got)
+	}
+	scoped := func(s *Server, rec *sessionRecord, node string) bool {
+		perms := s.modelIdentity(rec).Permissions
+		for _, p := range perms {
+			if !strings.HasSuffix(p, "@node:"+node) {
+				return false
+			}
+		}
+		return len(perms) > 0
+	}
+	if !scoped(leader, got, "fw0") {
+		t.Errorf("the leader's host account reaches the model beyond its node: %v", leader.modelIdentity(got).Permissions)
+	}
+	// fw1's own session keeps its scope when fw1 comes to lead.
+	sid1 := newSessionID()
+	rec1 := &sessionRecord{user: "root", login: root, expiresAt: time.Now().Add(time.Hour)}
+	if err := fw1.newSession(sid1, rec1); err != nil || rec1.member != "fw1" {
+		t.Fatal(err, rec1.member)
+	}
+	no = true
+	got = in(member(dir), "fw1", &no).loadSession(sid1)
+	if got == nil || !scoped(fw1, got, "fw1") {
+		t.Errorf("fw1's session, fw1 leading: %+v", got)
+	}
+}
+
+// Only a sign-in the leader checked sets up a second factor or unpairs a
+// phone: a member's own session, which any member could write, may not.
+func TestAMembersSessionSetsUpNoFactor(t *testing.T) {
+	no := false
+	s := in(member(t.TempDir()), "fw1", &no)
+	rec := &sessionRecord{user: "carol", login: carolLogin, member: "fw1", enroll: true, expiresAt: time.Now().Add(time.Hour)}
+	call := func(h http.HandlerFunc, method, path, body string) int {
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		r = r.WithContext(context.WithValue(r.Context(), sessionCtxKey, rec))
+		w := httptest.NewRecorder()
+		h(w, r)
+		return w.Code
+	}
+	if code := call(s.handleMeTOTPEnroll, "POST", "/api/me/totp/enroll", `{}`); code != http.StatusConflict || rec.pendingTOTP != "" {
+		t.Errorf("enrol: %d", code)
+	}
+	rec.pendingTOTP = "JBSWY3DPEHPK3PXP"
+	if code := call(s.handleMeTOTPConfirm, "POST", "/api/me/totp/confirm", `{"code":"123456"}`); code != http.StatusConflict {
+		t.Errorf("confirm: %d", code)
+	}
+	if code := call(s.handleMyDeviceDelete, "DELETE", "/api/v1/me/devices/d1", ``); code != http.StatusConflict {
+		t.Errorf("unpair: %d", code)
+	}
+}
+
+// While a member still runs a build from before ADR 0051, every member
+// keeps sessions the former way: by the token, cluster-wide, a login
+// stated with a forward taken; once the last one is upgraded they move,
+// and what was kept the former way is collected.
+func TestAClusterWithAFormerMember(t *testing.T) {
+	dir := t.TempDir()
+	st := carolModel(t)
+	yes, no, former := true, false, true
+	leader, fw1 := in(member(dir), "fw0", &yes), in(member(dir), "fw1", &no)
+	for _, m := range []*Server{leader, fw1} {
+		m.clusterState = func() *confstore.State { return st }
+		m.clusterFormer = func() bool { return former }
+	}
+	sid := newSessionID()
+	rec := &sessionRecord{user: "carol", login: carolLogin, expiresAt: time.Now().Add(time.Hour)}
+	if err := fw1.newSession(sid, rec); err != nil || rec.member != "" {
+		t.Fatalf("a member's sign-in: %q %v", rec.member, err)
+	}
+	if !leader.shared.has(sessionEntry + sid) {
+		t.Fatalf("not where the former builds look: %v", leader.shared.names(""))
+	}
+	if leader.loadSession(sid) == nil {
+		t.Error("the leader does not see a member's session")
+	}
+	n := 0
+	leader.eachSession(func(*sessionRecord) { n++ })
+	if n != 1 {
+		t.Errorf("sessions: %d", n)
+	}
+	stated := forwarded{Identity: confapi.Identity{Name: "carol"}, Login: carolLogin}
+	if _, err := leader.verifyForwarded(st, stated, "fw1"); err != nil {
+		t.Errorf("a former member's forward: %v", err)
+	}
+	if _, err := leader.verifyForwarded(st, forwarded{TokenOwner: "carol", TokenName: "ci", Identity: confapi.Identity{Name: "carol/ci"}}, "fw1"); err != nil {
+		t.Errorf("a former member's token forward: %v", err)
+	}
+	leader.gcShared(true)
+	if !leader.shared.has(sessionEntry + sid) {
+		t.Error("collected while a former member needs it")
+	}
+
+	former = false
+	if leader.loadSession(sid) != nil {
+		t.Error("the former session after the move")
+	}
+	if _, err := leader.verifyForwarded(st, stated, "fw1"); err == nil {
+		t.Error("a stated login after the move")
+	}
+	leader.gcShared(true)
+	if leader.shared.has(sessionEntry + sid) {
+		t.Error("the former session was not collected after the move")
 	}
 }
 

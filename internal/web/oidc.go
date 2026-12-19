@@ -232,9 +232,11 @@ func (s *Server) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 // oidcFresh extends a provider session whose tokens ran out. When the
 // provider no longer vouches for it the session ends. Sessions that did not
 // begin at the provider are always fresh. A cluster session is the
-// leader's to renew: a member asks it to, and reads the renewed session
-// (ADR 0051).
-func (s *Server) oidcFresh(ctx context.Context, rec *sessionRecord) bool {
+// leader's to renew: a member asks it to with the session's token, and
+// reads the renewed session (ADR 0051). Without the token (a published
+// service's grant) the session is not fresh here: the visitor goes by the
+// console, which renews it.
+func (s *Server) oidcFresh(ctx context.Context, rec *sessionRecord, token string) bool {
 	s.mu.RLock()
 	o := rec.oidc
 	due := o != nil && time.Now().After(o.tokens.Expiry)
@@ -259,7 +261,10 @@ func (s *Server) oidcFresh(ctx context.Context, rec *sessionRecord) bool {
 		return true
 	}
 	if rec.member == "" && s.recordsAs() != "" && s.Engine != nil {
-		body, _ := json.Marshal(rec.key)
+		if token == "" {
+			return false
+		}
+		body, _ := json.Marshal(token)
 		_, err := s.Engine.AskLeader(ctx, opOIDCRefresh, body)
 		var refused *cluster.LeaderError
 		switch {

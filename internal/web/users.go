@@ -70,7 +70,9 @@ func (s *Server) handleMeTOTPEnroll(w http.ResponseWriter, r *http.Request) {
 	// A session that has to set up its second factor just proved who it
 	// is: the code it confirms the secret with is the check (mfa.go).
 	if rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord); rec != nil && rec.enroll {
-		s.setupTOTP(w, rec)
+		if s.clusterSession(w, rec) {
+			s.setupTOTP(w, rec)
+		}
 		return
 	}
 	u := s.me(w, r)

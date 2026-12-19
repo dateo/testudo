@@ -90,10 +90,12 @@ type Server struct {
 	// for every member.
 	sessions map[string]*sessionRecord
 	shared   *shared
-	// clusterSelf and clusterState, when set, answer signInSelf and
-	// modelState instead of the engine (tests that stand in for members).
-	clusterSelf  func() (member string, leads bool)
-	clusterState func() *confstore.State
+	// clusterSelf, clusterState and clusterFormer, when set, answer
+	// signInSelf, modelState and former instead of the engine (tests that
+	// stand in for members).
+	clusterSelf   func() (member string, leads bool)
+	clusterState  func() *confstore.State
+	clusterFormer func() bool
 
 	// PublicURL is the address people reach this console at, for sending
 	// visitors of published services here to log in. Empty uses the
@@ -636,7 +638,7 @@ func (s *Server) session(r *http.Request) *sessionRecord {
 	if rec == nil || time.Now().After(rec.expiresAt) || rec.device != "" {
 		return nil
 	}
-	if !s.current(rec) || !s.oidcFresh(r.Context(), rec) {
+	if !s.current(rec) || !s.oidcFresh(r.Context(), rec, c.Value) {
 		return nil
 	}
 	return rec

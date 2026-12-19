@@ -1,7 +1,6 @@
 package web
 
 import (
-	"github.com/dateo/testudo/internal/signins"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,6 +10,7 @@ import (
 	"github.com/dateo/testudo/internal/auth"
 	"github.com/dateo/testudo/internal/identity"
 	"github.com/dateo/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/signins"
 )
 
 // A session that has to set up its second factor reaches the page, who it

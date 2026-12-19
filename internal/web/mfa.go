@@ -2,7 +2,6 @@ package web
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -123,6 +122,10 @@ func (s *Server) handleMeTOTPConfirm(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "nothing to confirm: this session has no second factor to set up", http.StatusConflict)
 		return
 	}
+	// Only a sign-in the leader checked sets up a second factor (ADR 0051).
+	if !s.clusterSession(w, rec) {
+		return
+	}
 	s.mu.RLock()
 	secret := rec.pendingTOTP
 	s.mu.RUnlock()
@@ -136,13 +139,7 @@ func (s *Server) handleMeTOTPConfirm(w http.ResponseWriter, r *http.Request) {
 	}
 	entry := factorEntry(s.modelState(), *rec.login)
 	err := fmt.Errorf("the user is gone")
-	switch {
-	case entry == "":
-	case rec.member != "" && s.Engine.LocalSecrets().Has(entry):
-		// A sign-in only one member checked sets up a second factor the
-		// account has none of yet; it replaces none (ADR 0051).
-		err = errors.New("this sign-in counts on one member only and cannot replace a second factor: sign in where the cluster's leader can check it")
-	default:
+	if entry != "" {
 		err = s.Engine.LocalSecrets().Put(entry, []byte(secret))
 	}
 	s.Engine.Audit(rec.user, "me_totp_enroll", fmt.Sprintf(`{"source":%q,"required":true}`, rec.principal.Source), err)

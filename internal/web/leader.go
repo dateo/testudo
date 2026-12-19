@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/dateo/testudo/internal/cluster"
@@ -23,7 +24,9 @@ import (
 // to the member: its host's accounts, a step the member began itself, or
 // any while the leader cannot be reached. Changes to one's credentials
 // and phone pairings are the leader's too: a member passes them on with
-// the session's key, and the leader looks the session up itself.
+// the session's token, and the leader looks the session up itself. Until
+// every member runs a build that does this, every member keeps sign-ins
+// the former way (former).
 
 // signInRoutes are the routes of a sign-in, by their mux pattern.
 var signInRoutes = map[string]bool{
@@ -70,12 +73,43 @@ func (s *Server) forwards() bool {
 	return f
 }
 
+// former reports whether a member of this node's cluster still runs a
+// build from before ADR 0051: then every member signs people in itself,
+// keeps sessions by their token as those builds do, and passes changes
+// on with the login, until the last member is upgraded.
+func (s *Server) former() bool {
+	if s.clusterFormer != nil {
+		return s.clusterFormer()
+	}
+	return s.Engine != nil && !s.Engine.SignInsAtLeader()
+}
+
+// keyOf is the key a token's session, ticket or grant is stored by.
+func (s *Server) keyOf(token string) string {
+	if s.former() {
+		return token
+	}
+	return signins.Key(token)
+}
+
+// requestToken is the credential a request carries: its API or phone
+// token, or its session's cookie.
+func requestToken(r *http.Request) string {
+	if h := r.Header.Get("Authorization"); len(h) >= 8 && strings.EqualFold(h[:7], "bearer ") {
+		return strings.TrimSpace(h[7:])
+	}
+	if c, err := r.Cookie(sessionCookieName); err == nil {
+		return c.Value
+	}
+	return ""
+}
+
 // signInAtLeader passes a sign-in on to the leader, unless this member
 // takes it itself.
 func (s *Server) signInAtLeader(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
-		if ctx.Value(signInKey) != nil || ctx.Value(hereKey) != nil || !s.forwards() ||
+		if ctx.Value(signInKey) != nil || ctx.Value(hereKey) != nil || !s.forwards() || s.former() ||
 			(r.Method == http.MethodGet && r.URL.Path == "/login") {
 			h(w, r)
 			return
@@ -142,13 +176,13 @@ func (s *Server) passBack(w http.ResponseWriter, r *http.Request) bool {
 }
 
 // atLeader passes a change of a leaderRoutes route on to the leader, with
-// the session's key. It reports whether it did.
+// the session's token. It reports whether it did.
 func (s *Server) atLeader(w http.ResponseWriter, r *http.Request, rec *sessionRecord) bool {
 	if !leaderRoutes[r.Pattern] || r.Method == http.MethodGet || r.Method == http.MethodHead ||
-		r.Context().Value(forwardedRecKey) != nil || !s.forwards() {
+		r.Context().Value(forwardedRecKey) != nil || !s.forwards() || s.former() {
 		return false
 	}
-	id, _ := json.Marshal(forwardedIdentity(rec))
+	id, _ := json.Marshal(s.forwardedIdentity(r, rec))
 	s.Engine.Cluster().Forward(w, r, string(id))
 	// The leader may have changed the session (a second factor set up):
 	// the next request reads it again, the leader's change applied here.
@@ -198,17 +232,19 @@ func (s *Server) answerMember(from, op string, body []byte) ([]byte, error) {
 	case opTicket:
 		return s.askTicket(from, body)
 	case opOIDCRefresh:
-		var key string
-		if json.Unmarshal(body, &key) != nil {
+		// The member sends the session's token: its entry name, which
+		// every member can list, proves nothing.
+		var token string
+		if json.Unmarshal(body, &token) != nil || !validEntryID(token) {
 			return nil, errors.New("unreadable session")
 		}
-		rec := s.sessionAt("", key)
+		rec := s.sessionAt("", signins.Key(token))
 		if rec == nil {
 			return nil, errors.New("no such session")
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		if !s.oidcFresh(ctx, rec) {
+		if !s.oidcFresh(ctx, rec, token) {
 			return nil, errors.New("the identity provider did not renew the session")
 		}
 		return nil, nil
