@@ -4,12 +4,12 @@ title: "internal/spirerender"
 description: "Package spirerender writes the configuration of Testudo's SPIRE server and agent (docs/decisions/0051-spiffe-spire-design.md §8.2) from what the model and the node say."
 tags: [components, go, internal]
 status: stable
-timestamp: "2026-12-19T11:03:16Z"
+timestamp: "2026-12-19T11:09:19Z"
 resource: "testudo:go/internal/spirerender"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/spirerender/"
-generated: { by: process:docgen, at: 2026-12-19T11:03:16Z }
+generated: { by: process:docgen, at: 2026-12-19T11:09:19Z }
 ---
 
 # internal/spirerender
@@ -25,6 +25,7 @@ Package spirerender writes the configuration of Testudo's SPIRE server and agent
 
 ## Used by
 
+- [internal/engine](engine.md)
 - [internal/spirestage](spirestage.md)
 
 ## Technologies
