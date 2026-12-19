@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"github.com/dateo/testudo/internal/anomaly"
 	"github.com/dateo/testudo/internal/authz"
+	"github.com/dateo/testudo/internal/confstore"
 	"github.com/dateo/testudo/internal/invsnap"
 	"github.com/dateo/testudo/internal/overview"
 	"html/template"
@@ -89,6 +90,10 @@ type Server struct {
 	// for every member.
 	sessions map[string]*sessionRecord
 	shared   *shared
+	// clusterSelf and clusterState, when set, answer signInSelf and
+	// modelState instead of the engine (tests that stand in for members).
+	clusterSelf  func() (member string, leads bool)
+	clusterState func() *confstore.State
 
 	// PublicURL is the address people reach this console at, for sending
 	// visitors of published services here to log in. Empty uses the
@@ -130,6 +135,11 @@ type Server struct {
 // demotion takes effect on the next login, not mid-session (the admin can
 // disable the account to cut a live session).
 type sessionRecord struct {
+	// key names the session in the store (signins.Key of its token);
+	// member is the member whose session it is, "" for a cluster session
+	// the leader recorded (ADR 0051).
+	key       string
+	member    string
 	user      string
 	role      auth.Role
 	expiresAt time.Time
@@ -250,7 +260,7 @@ func (s *Server) buildMux() error {
 	}
 	s.loginTmpl = t
 
-	mux.HandleFunc("/login", s.handleLogin)
+	mux.HandleFunc("/login", s.signInAtLeader(s.handleLogin))
 	mux.HandleFunc("/healthz", s.handleHealthz)
 	// EST enrolment (RFC 7030) for network access: the authority's
 	// certificates for anyone, a signed certificate for a one-time code.
@@ -314,11 +324,11 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("/access/login", s.handleAccessLogin)
 	s.Engine.SetForwardAuth(http.HandlerFunc(s.handleForwardAuth))
 	s.Engine.SetNACPassword(s.networkPassword)
-	mux.HandleFunc("/auth/oidc/login", s.handleOIDCLogin)
-	mux.HandleFunc("/auth/oidc/callback", s.handleOIDCCallback)
+	mux.HandleFunc("/auth/oidc/login", s.signInAtLeader(s.handleOIDCLogin))
+	mux.HandleFunc("/auth/oidc/callback", s.signInAtLeader(s.handleOIDCCallback))
 	mux.HandleFunc("/auth/oidc/backchannel-logout", s.handleOIDCBackchannelLogout)
-	mux.HandleFunc(samlauth.LoginPath, s.handleSAMLLogin)
-	mux.HandleFunc(samlauth.ACSPath, s.handleSAMLACS)
+	mux.HandleFunc(samlauth.LoginPath, s.signInAtLeader(s.handleSAMLLogin))
+	mux.HandleFunc(samlauth.ACSPath, s.signInAtLeader(s.handleSAMLACS))
 	mux.HandleFunc(samlauth.MetadataPath, s.handleSAMLMetadata)
 	mux.HandleFunc(samlauth.SLOPath, s.handleSAMLSLO)
 	mux.HandleFunc("/api/me", s.protect(s.handleMe))
@@ -375,8 +385,8 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("GET /api/v1/me/devices", s.protect(s.handleMyDevices))
 	mux.HandleFunc("DELETE /api/v1/me/devices/{id}", s.protect(s.handleMyDeviceDelete))
 	mux.HandleFunc("GET /api/v1/me", s.protect(s.handleMeV1))
-	mux.HandleFunc("POST /api/v1/mobile/pair", s.handleMobilePair)
-	mux.HandleFunc("POST /api/v1/mobile/token", s.handleMobileToken)
+	mux.HandleFunc("POST /api/v1/mobile/pair", s.signInAtLeader(s.handleMobilePair))
+	mux.HandleFunc("POST /api/v1/mobile/token", s.signInAtLeader(s.handleMobileToken))
 	mux.HandleFunc("GET /api/v1/me/access/requestable", s.protect(s.handleAccessRequestable))
 	mux.HandleFunc("GET /api/v1/me/access/grants", s.protect(s.handleAccessMyGrants))
 	mux.HandleFunc("GET /api/v1/me/access/standing", s.protect(s.handleMyStandingAccess))
@@ -538,6 +548,10 @@ func (s *Server) protect(next http.HandlerFunc) http.HandlerFunc {
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 			return
 		}
+		// Credentials and access decisions are the leader's (ADR 0051).
+		if s.atLeader(w, r, rec) {
+			return
+		}
 		// What the route needs (routeneeds.go), decided by internal/authz;
 		// a decision on a change or an operational action is audited.
 		ok, why := s.decideRoute(r, rec)
@@ -602,6 +616,11 @@ func sameOrigin(r *http.Request) bool {
 
 // session returns the live session for the request, or nil.
 func (s *Server) session(r *http.Request) *sessionRecord {
+	// A request a member passed on to this leader: the leader found the
+	// session itself (leader.go).
+	if rec, ok := r.Context().Value(forwardedRecKey).(*sessionRecord); ok {
+		return rec
+	}
 	if rec := controlSession(r); rec != nil {
 		return rec
 	}
@@ -617,7 +636,7 @@ func (s *Server) session(r *http.Request) *sessionRecord {
 	if rec == nil || time.Now().After(rec.expiresAt) || rec.device != "" {
 		return nil
 	}
-	if !s.current(c.Value, rec) || !s.oidcFresh(r.Context(), c.Value, rec) {
+	if !s.current(rec) || !s.oidcFresh(r.Context(), rec) {
 		return nil
 	}
 	return rec
@@ -717,6 +736,10 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		st := s.modelState()
 		if localauth.Find(st, user) == nil {
 			if s.directoryLogin(w, r, st, user, pass) {
+				return
+			}
+			// A host account is the member's that it was typed on.
+			if s.passBack(w, r) {
 				return
 			}
 			if netops.PAMAvailable() {
@@ -851,8 +874,9 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 	var rec *sessionRecord
 	if c, err := r.Cookie(sessionCookieName); err == nil {
-		rec = s.loadSession(c.Value)
-		s.endSession(c.Value)
+		if rec = s.loadSession(c.Value); rec != nil {
+			s.endSession(rec)
+		}
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name: sessionCookieName, Value: "", Path: "/", Expires: time.Unix(0, 0),

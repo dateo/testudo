@@ -1,6 +1,7 @@
 package web
 
 import (
+	"github.com/dateo/testudo/internal/signins"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -58,7 +59,7 @@ func TestSetupSessionReachesOnlyTheSetup(t *testing.T) {
 		}
 	}
 	var d sessionDoc
-	if !s.shared.get(sessionEntry+sid, &d) || !d.Enroll {
+	if !s.shared.get(signins.Name(sessionEntry, "", signins.Key(sid)), &d) || !d.Enroll {
 		t.Fatal("the stored session lost that it may only set up its second factor")
 	}
 }

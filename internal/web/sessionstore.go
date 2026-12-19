@@ -2,20 +2,31 @@ package web
 
 import (
 	"encoding/json"
+	"errors"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/dateo/testudo/internal/confstore"
 	"github.com/dateo/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/oidcauth"
+	"github.com/dateo/testudo/internal/signins"
 )
 
 // Sessions, and the tickets and grants of published services, are kept in
 // the node's secret store, which a cluster replicates (sealed with the
-// cluster's key) to every member: a login on one member is good on all of
-// them, and a logout or an ended session is over everywhere. The store keeps
-// what was proven at the login, never a password; each member works out
-// from the model what the session may do.
+// cluster's key) to every member. The store keeps what was proven at the
+// login, never a password, and names each entry by a hash of its token,
+// never by the token (internal/signins); each member works out from the
+// model what the session may do.
+//
+// A sign-in the leader checked is a cluster session: good on every
+// member, and a logout or an ended session is over everywhere. A sign-in
+// only a member could check (its host's accounts, or any while it cannot
+// reach the leader) is that member's session: it lives in the member's
+// own namespace, other members never look there, and through the leader
+// it reaches that member only (ADR 0051).
 
 // kvStore is the part of the secret store the sessions use.
 type kvStore interface {
@@ -28,9 +39,9 @@ type kvStore interface {
 
 // Entry name prefixes in the secret store.
 const (
-	sessionEntry = "session-"
-	ticketEntry  = "access-t-"
-	grantEntry   = "access-g-"
+	sessionEntry = signins.Session
+	ticketEntry  = signins.Ticket
+	grantEntry   = signins.Grant
 )
 
 // shared is a small key-value store on top of the secret store, or in
@@ -178,31 +189,90 @@ func docOf(rec *sessionRecord) sessionDoc {
 	return d
 }
 
-// saveSession stores a session and keeps it in the member's cache.
-func (s *Server) saveSession(sid string, rec *sessionRecord) error {
-	s.mu.Lock()
-	d := docOf(rec)
-	s.sessions[sid] = rec
-	s.mu.Unlock()
-	return s.shared.put(sessionEntry+sid, d)
+// signInSelf says where this node keeps the sign-ins it records: member
+// is its name in its cluster ("" in none), leads whether it records
+// cluster sessions (it leads, or it is in no cluster).
+func (s *Server) signInSelf() (member string, leads bool) {
+	if s.clusterSelf != nil {
+		return s.clusterSelf()
+	}
+	if s.Engine == nil {
+		return "", true
+	}
+	return s.Engine.MemberName(), s.Engine.LeadsSignIns()
 }
 
-// loadSession returns a session that exists in the store, from the cache or
-// worked out again from the stored login. A session another member ended
-// is gone here too.
-func (s *Server) loadSession(sid string) *sessionRecord {
-	if !validEntryID(sid) {
+// recordsAs is the namespace of what this node records now: "" for the
+// cluster's when it may record those, else its own.
+func (s *Server) recordsAs() string {
+	member, leads := s.signInSelf()
+	if leads {
+		return ""
+	}
+	return member
+}
+
+// newSession stores a session that begins now for token, in the namespace
+// of what this node records.
+func (s *Server) newSession(token string, rec *sessionRecord) error {
+	rec.key, rec.member = signins.Key(token), s.recordsAs()
+	return s.storeSession(rec)
+}
+
+// errNotOurs: a member does not write the cluster's sessions.
+var errNotOurs = errors.New("the leader keeps this session: change it there")
+
+// storeSession writes a session again and keeps it in the cache.
+func (s *Server) storeSession(rec *sessionRecord) error {
+	if rec.member == "" && s.recordsAs() != "" {
+		return errNotOurs
+	}
+	name := signins.Name(sessionEntry, rec.member, rec.key)
+	s.mu.Lock()
+	d := docOf(rec)
+	s.sessions[name] = rec
+	s.mu.Unlock()
+	return s.shared.put(name, d)
+}
+
+// loadSession returns the session of a token, if this member may use it:
+// a cluster session, or one of this member's own.
+func (s *Server) loadSession(token string) *sessionRecord {
+	if !validEntryID(token) {
 		return nil
 	}
-	name := sessionEntry + sid
+	return s.sessionByKey(signins.Key(token))
+}
+
+// sessionByKey returns the session with key that this member may use.
+func (s *Server) sessionByKey(key string) *sessionRecord {
+	if rec := s.sessionAt("", key); rec != nil {
+		return rec
+	}
+	if member, _ := s.signInSelf(); member != "" {
+		return s.sessionAt(member, key)
+	}
+	return nil
+}
+
+// sessionAt returns the session with key in member's namespace ("" the
+// cluster's), from the cache or worked out again from the stored login. A
+// session another member ended is gone here too. A session of another
+// member (one the leader is asked about) has its rights limited to that
+// member's node.
+func (s *Server) sessionAt(member, key string) *sessionRecord {
+	if !signins.ValidKey(key) {
+		return nil
+	}
+	name := signins.Name(sessionEntry, member, key)
 	if !s.shared.has(name) {
 		s.mu.Lock()
-		delete(s.sessions, sid)
+		delete(s.sessions, name)
 		s.mu.Unlock()
 		return nil
 	}
 	s.mu.RLock()
-	rec, ok := s.sessions[sid]
+	rec, ok := s.sessions[name]
 	s.mu.RUnlock()
 	if ok {
 		return rec
@@ -212,11 +282,12 @@ func (s *Server) loadSession(sid string) *sessionRecord {
 		return nil
 	}
 	st := s.modelState()
-	p, err := identity.Resolve(st, *d.Login)
+	rec = &sessionRecord{key: key, member: member, user: d.User, login: d.Login, expiresAt: d.Expires, enroll: d.Enroll, device: d.Device}
+	p, err := s.resolveSession(st, rec, *d.Login)
 	if err != nil || !consoleAccess(p) {
 		return nil
 	}
-	rec = &sessionRecord{user: d.User, role: p.LegacyRole(), principal: p, login: d.Login, expiresAt: d.Expires, enroll: d.Enroll, device: d.Device}
+	rec.principal, rec.role = p, p.LegacyRole()
 	if st != nil {
 		rec.index = st.Index()
 	}
@@ -227,38 +298,75 @@ func (s *Server) loadSession(sid string) *sessionRecord {
 		rec.saml = &samlSession{nameID: sm.NameID, sessionIndex: sm.SessionIndex}
 	}
 	s.mu.Lock()
-	s.sessions[sid] = rec
+	s.sessions[name] = rec
 	s.mu.Unlock()
 	return rec
 }
 
-// endSession ends a session everywhere, with the grants that hang on it.
-func (s *Server) endSession(sid string) {
-	s.mu.Lock()
-	delete(s.sessions, sid)
-	s.mu.Unlock()
-	s.shared.del(sessionEntry + sid)
-	s.dropAccess(sid)
+// resolveSession works out what a stored login may do: what the model
+// gives it, limited to its member's node for another member's session.
+func (s *Server) resolveSession(st *confstore.State, rec *sessionRecord, login identity.Login) (identity.Principal, error) {
+	p, err := identity.Resolve(st, login)
+	if err != nil {
+		return p, err
+	}
+	if self, _ := s.signInSelf(); rec.member != "" && rec.member != self {
+		p.Permissions = nodeScoped(p.Permissions, nodeIDOf(st, rec.member))
+	}
+	return p, nil
 }
 
-// eachSession calls fn for every stored session, loaded.
-func (s *Server) eachSession(fn func(sid string, rec *sessionRecord)) {
+// nodeIDOf is the model's node of a cluster member (its name), or the
+// name itself when the model has none: a scope then covers nothing.
+func nodeIDOf(st *confstore.State, member string) string {
+	if st != nil {
+		for _, e := range st.List(model.KindClusterNode) {
+			n := e.(*model.ClusterNode)
+			if strings.EqualFold(n.Hostname, member) || strings.EqualFold(n.Name, member) {
+				return n.ID
+			}
+		}
+	}
+	return member
+}
+
+// endSession ends a session everywhere, with the grants that hang on it.
+func (s *Server) endSession(rec *sessionRecord) {
+	name := signins.Name(sessionEntry, rec.member, rec.key)
+	s.mu.Lock()
+	delete(s.sessions, name)
+	s.mu.Unlock()
+	s.shared.del(name)
+	s.dropAccess(rec.key)
+}
+
+// eachSession calls fn for every stored session this member may use.
+func (s *Server) eachSession(fn func(rec *sessionRecord)) {
+	self, _ := s.signInSelf()
 	for _, name := range s.shared.names(sessionEntry) {
-		sid := strings.TrimPrefix(name, sessionEntry)
-		if rec := s.loadSession(sid); rec != nil {
-			fn(sid, rec)
+		tag, key, ok := signins.Parse(sessionEntry, name)
+		if !ok || (tag != "" && tag != signins.Tag(self)) {
+			continue
+		}
+		member := ""
+		if tag != "" {
+			member = self
+		}
+		if rec := s.sessionAt(member, key); rec != nil {
+			fn(rec)
 		}
 	}
 }
 
-// gcShared removes expired sessions, tickets and grants. In a cluster one
-// member does it for all (leads reports whether this one should).
+// gcShared removes expired sessions, tickets and grants, and those named
+// as they were before ADR 0051. In a cluster one member does it for all
+// (leads reports whether this one should).
 func (s *Server) gcShared(leads bool) {
 	now := time.Now()
 	s.mu.Lock()
-	for sid, rec := range s.sessions {
+	for name, rec := range s.sessions {
 		if now.After(rec.expiresAt) {
-			delete(s.sessions, sid)
+			delete(s.sessions, name)
 		}
 	}
 	s.mu.Unlock()
@@ -267,6 +375,12 @@ func (s *Server) gcShared(leads bool) {
 	}
 	for _, prefix := range []string{sessionEntry, ticketEntry, grantEntry, mobilePairEntry} {
 		for _, name := range s.shared.names(prefix) {
+			if signins.Kind(name) != "" {
+				if _, _, ok := signins.Parse(prefix, name); !ok {
+					s.shared.del(name)
+					continue
+				}
+			}
 			var d struct {
 				Expires time.Time `json:"expires"`
 			}

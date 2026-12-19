@@ -205,7 +205,7 @@ func TestLiveStreamEndsWithTheSession(t *testing.T) {
 	s.live = testHub(src, bus)
 	sid := strings.Repeat("a", 32)
 	rec := &sessionRecord{user: "u", expiresAt: time.Now().Add(time.Hour)}
-	if err := s.saveSession(sid, rec); err != nil {
+	if err := s.newSession(sid, rec); err != nil {
 		t.Fatal(err)
 	}
 
@@ -226,7 +226,7 @@ func TestLiveStreamEndsWithTheSession(t *testing.T) {
 	sc := bufio.NewScanner(res.Body)
 	sc.Buffer(make([]byte, 1<<20), 1<<20)
 	var names []string
-	go func() { time.Sleep(200 * time.Millisecond); s.endSession(sid) }()
+	go func() { time.Sleep(200 * time.Millisecond); s.endSession(rec) }()
 	for sc.Scan() {
 		if v, ok := strings.CutPrefix(sc.Text(), "event: "); ok {
 			names = append(names, v)

@@ -2,11 +2,14 @@ package web
 
 import (
 	"errors"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/dateo/testudo/internal/identity"
 	"github.com/dateo/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/signins"
 )
 
 // member is a web server on top of a secret store; two members on the same
@@ -22,18 +25,23 @@ func TestSessionsAreSharedByMembers(t *testing.T) {
 	login := &identity.Login{Source: identity.SourcePAM, Username: "root", Groups: []string{identity.BreakGlassGroup}}
 	rec := &sessionRecord{user: "root", login: login, expiresAt: time.Now().Add(time.Hour)}
 	sid := newSessionID()
-	if err := a.saveSession(sid, rec); err != nil {
+	if err := a.newSession(sid, rec); err != nil {
 		t.Fatal(err)
 	}
 	got := b.loadSession(sid)
 	if got == nil || !got.principal.BreakGlass || got.user != "root" {
 		t.Fatalf("the other member: %+v", got)
 	}
+	// The store names the session by a hash of its token, never by it.
+	for _, name := range a.shared.names("") {
+		if strings.Contains(name, sid) {
+			t.Fatalf("an entry is named by the token: %s", name)
+		}
+	}
 	// Grants hang on the session and go with it.
-	_ = a.shared.put(grantEntry+newSessionID(), accessPass{SID: sid, Host: "app.example.com", Expires: time.Now().Add(time.Hour)})
-	other := newSessionID()
-	_ = a.shared.put(grantEntry+newSessionID(), accessPass{SID: other, Host: "app.example.com", Expires: time.Now().Add(time.Hour)})
-	a.endSession(sid)
+	_ = a.shared.put(signins.Name(grantEntry, "", signins.Key(newSessionID())), accessPass{SID: rec.key, Host: "app.example.com", Expires: time.Now().Add(time.Hour)})
+	_ = a.shared.put(signins.Name(grantEntry, "", signins.Key(newSessionID())), accessPass{SID: signins.Key(newSessionID()), Host: "app.example.com", Expires: time.Now().Add(time.Hour)})
+	a.endSession(rec)
 	if b.loadSession(sid) != nil {
 		t.Error("a session ended on one member lives on on the other")
 	}
@@ -41,10 +49,68 @@ func TestSessionsAreSharedByMembers(t *testing.T) {
 		t.Errorf("grants left: %d, want the other session's only", n)
 	}
 	// What a visitor sends cannot name another entry.
-	for _, bad := range []string{"", "../../etc/passwd", "short", sid + "x"} {
+	for _, bad := range []string{"", "../../etc/passwd", "short", sid + "x", rec.key} {
 		if b.loadSession(bad) != nil {
 			t.Errorf("session %q", bad)
 		}
+	}
+}
+
+// in makes s a member of a cluster: named member, leading or not.
+func in(s *Server, member string, leads *bool) *Server {
+	s.clusterSelf = func() (string, bool) { return member, *leads }
+	return s
+}
+
+// A sign-in only a member checked is that member's: the others do not
+// see it, and the leader, asked about it, gives it that member's node
+// only. A member writes no session of the cluster's (ADR 0051).
+func TestAMembersSessionIsItsOwn(t *testing.T) {
+	dir := t.TempDir()
+	yes, no := true, false
+	leader, fw1, fw2 := in(member(dir), "fw0", &yes), in(member(dir), "fw1", &no), in(member(dir), "fw2", &no)
+	login := &identity.Login{Source: identity.SourcePAM, Username: "root", Groups: []string{identity.BreakGlassGroup}}
+
+	sid := newSessionID()
+	rec := &sessionRecord{user: "root", login: login, expiresAt: time.Now().Add(time.Hour)}
+	if err := fw1.newSession(sid, rec); err != nil {
+		t.Fatal(err)
+	}
+	if rec.member != "fw1" || !strings.HasPrefix(signins.Name(sessionEntry, rec.member, rec.key), "session-n"+signins.Tag("fw1")+"-") {
+		t.Fatalf("fw1 recorded %+v", rec)
+	}
+	// fw1 again, as after a restart: from the store.
+	if got := in(member(dir), "fw1", &no).loadSession(sid); got == nil || !slices.Contains(got.principal.Permissions, "*:write") {
+		t.Fatalf("on its member the session has its rights: %+v", got)
+	}
+	if fw2.loadSession(sid) != nil || leader.loadSession(sid) != nil {
+		t.Error("another member uses fw1's session")
+	}
+	got := leader.sessionAt("fw1", rec.key)
+	if got == nil || !slices.Contains(got.principal.Permissions, "*:write@node:fw1") {
+		t.Fatalf("the leader, asked by fw1: %+v", got)
+	}
+	for _, p := range got.principal.Permissions {
+		if !strings.HasSuffix(p, "@node:fw1") {
+			t.Errorf("fw1's session reaches beyond fw1 through the leader: %s", p)
+		}
+	}
+
+	// The leader's sessions count everywhere; a member may not write one.
+	sid2 := newSessionID()
+	rec2 := &sessionRecord{user: "root", login: login, expiresAt: time.Now().Add(time.Hour)}
+	if err := leader.newSession(sid2, rec2); err != nil || rec2.member != "" {
+		t.Fatal(err, rec2.member)
+	}
+	for _, m := range []*Server{fw1, fw2} {
+		if got := m.loadSession(sid2); got == nil || !slices.Contains(got.principal.Permissions, "*:write") {
+			t.Errorf("a cluster session on a member: %+v", got)
+		}
+	}
+	got = fw1.loadSession(sid2)
+	got.enroll = true
+	if err := fw1.storeSession(got); !errors.Is(err, errNotOurs) {
+		t.Errorf("a member wrote the cluster's session: %v", err)
 	}
 }
 
@@ -53,15 +119,17 @@ func TestExpiredEntriesAreCollected(t *testing.T) {
 	a := member(dir)
 	old, fresh := newSessionID(), newSessionID()
 	login := &identity.Login{Source: identity.SourcePAM, Username: "root", Groups: []string{identity.BreakGlassGroup}}
-	_ = a.saveSession(old, &sessionRecord{user: "root", login: login, expiresAt: time.Now().Add(-time.Minute)})
-	_ = a.saveSession(fresh, &sessionRecord{user: "root", login: login, expiresAt: time.Now().Add(time.Hour)})
-	_ = a.shared.put(ticketEntry+newSessionID(), accessPass{Expires: time.Now().Add(-time.Second)})
+	_ = a.newSession(old, &sessionRecord{user: "root", login: login, expiresAt: time.Now().Add(-time.Minute)})
+	_ = a.newSession(fresh, &sessionRecord{user: "root", login: login, expiresAt: time.Now().Add(time.Hour)})
+	_ = a.shared.put(signins.Name(ticketEntry, "", signins.Key(newSessionID())), accessPass{Expires: time.Now().Add(-time.Second)})
+	// Named as before ADR 0051: by the token.
+	_ = a.shared.put(sessionEntry+newSessionID(), sessionDoc{User: "root", Login: login, Expires: time.Now().Add(time.Hour)})
 	a.gcShared(false)
-	if len(a.shared.names(sessionEntry)) != 2 {
+	if len(a.shared.names(sessionEntry)) != 3 {
 		t.Error("a member that does not lead removed shared entries")
 	}
 	a.gcShared(true)
-	if names := a.shared.names(""); len(names) != 1 || names[0] != sessionEntry+fresh {
+	if names := a.shared.names(""); len(names) != 1 || names[0] != signins.Name(sessionEntry, "", signins.Key(fresh)) {
 		t.Errorf("after collection: %v", names)
 	}
 }

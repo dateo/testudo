@@ -43,6 +43,9 @@ func consoleAccess(p identity.Principal) bool {
 
 // modelState returns the current configuration, or nil without a model.
 func (s *Server) modelState() *confstore.State {
+	if s.clusterState != nil {
+		return s.clusterState()
+	}
 	if s.Engine == nil {
 		return nil
 	}
@@ -66,7 +69,7 @@ func (s *Server) beginSession(w http.ResponseWriter, rec *sessionRecord) {
 		rec.index = st.Index()
 	}
 	sid := newSessionID()
-	if err := s.saveSession(sid, rec); err != nil {
+	if err := s.newSession(sid, rec); err != nil {
 		log.Printf("web: storing the session of %s: %v", p.Name, err)
 	}
 	http.SetCookie(w, &http.Cookie{
@@ -84,9 +87,9 @@ func (s *Server) beginSession(w http.ResponseWriter, rec *sessionRecord) {
 // many there were.
 func (s *Server) dropSessions(match func(*sessionRecord) bool) int {
 	n := 0
-	s.eachSession(func(sid string, rec *sessionRecord) {
+	s.eachSession(func(rec *sessionRecord) {
 		if match(rec) {
-			s.endSession(sid)
+			s.endSession(rec)
 			n++
 		}
 	})
@@ -97,7 +100,7 @@ func (s *Server) dropSessions(match func(*sessionRecord) bool) int {
 // changed since the principal was worked out, it is worked out again, so
 // removing a role or disabling a user takes effect on the next request and
 // not at the next login. It returns false when the session has to end.
-func (s *Server) current(sid string, rec *sessionRecord) bool {
+func (s *Server) current(rec *sessionRecord) bool {
 	if rec.login == nil {
 		return true
 	}
@@ -105,9 +108,9 @@ func (s *Server) current(sid string, rec *sessionRecord) bool {
 	if st == nil || st.Index() == rec.index {
 		return true
 	}
-	p, err := identity.Resolve(st, *rec.login)
+	p, err := s.resolveSession(st, rec, *rec.login)
 	if err != nil || !consoleAccess(p) {
-		s.endSession(sid)
+		s.endSession(rec)
 		s.Engine.Audit(rec.user, "session_end", `{"reason":"access withdrawn"}`, err)
 		return false
 	}

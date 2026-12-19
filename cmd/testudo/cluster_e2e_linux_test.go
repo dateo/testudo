@@ -344,6 +344,17 @@ func TestClusterEndToEnd(t *testing.T) {
 			return res.StatusCode
 		}
 		eventually("the session of "+n1.name+" works on "+n3.name, 15*time.Second, func() bool { return on(n3, "/api/me") == 200 })
+		// No member's store names a session by its token (ADR 0051).
+		for _, n := range nodes {
+			files, _ := os.ReadDir(filepath.Join(n.dir, "secrets"))
+			for _, f := range files {
+				for _, c := range cookies {
+					if c.Name == "testudo_sid" && strings.Contains(f.Name(), c.Value) {
+						t.Errorf("%s keeps the session under its token: %s", n.name, f.Name())
+					}
+				}
+			}
+		}
 		req, _ := http.NewRequest("POST", n1.base()+"/api/logout", nil)
 		for _, c := range cookies {
 			req.AddCookie(c)
@@ -434,6 +445,48 @@ func TestClusterEndToEnd(t *testing.T) {
 				intact = intact && c["broken_at"] == nil && c["error"] == nil
 			}
 			return decided && logged && intact
+		})
+
+		// Carol changes her password on a member that does not lead: the
+		// leader makes the change, and it counts everywhere (ADR 0051).
+		var f, other *clusterNode
+		for _, n := range nodes {
+			if !n.leads() && f == nil {
+				f = n
+			} else if other == nil {
+				other = n
+			}
+		}
+		jar2, _ := cookiejar.New(nil)
+		carolF := &http.Client{Jar: jar2, Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		eventually("carol logs in on "+f.name, 20*time.Second, func() bool {
+			r, err := carolF.PostForm(f.base()+"/login", url.Values{"username": {"carol"}, "password": {"carol-Passw0rd-for-test"}})
+			if err != nil {
+				return false
+			}
+			r.Body.Close()
+			return r.StatusCode == http.StatusSeeOther
+		})
+		pw, _ := json.Marshal(map[string]string{"current": "carol-Passw0rd-for-test", "new": "carol-New-Passw0rd-2"})
+		req, _ := http.NewRequest("POST", f.base()+"/api/me/passwd", bytes.NewReader(pw))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Origin", f.base())
+		if r, err := carolF.Do(req); err != nil || r.StatusCode != http.StatusNoContent {
+			data := []byte{}
+			if r != nil {
+				data, _ = io.ReadAll(r.Body)
+			}
+			t.Fatalf("carol's password change on %s: %v %v %s", f.name, err, r, data)
+		}
+		eventually("carol's new password works on "+other.name, 20*time.Second, func() bool {
+			jar, _ := cookiejar.New(nil)
+			c := &http.Client{Jar: jar, Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+			r, err := c.PostForm(other.base()+"/login", url.Values{"username": {"carol"}, "password": {"carol-New-Passw0rd-2"}})
+			if err != nil {
+				return false
+			}
+			r.Body.Close()
+			return r.StatusCode == http.StatusSeeOther
 		})
 	}
 

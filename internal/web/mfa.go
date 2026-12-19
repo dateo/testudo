@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -118,8 +119,7 @@ func (s *Server) handleMeTOTPConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord)
-	c, err := r.Cookie(sessionCookieName)
-	if rec == nil || err != nil || !rec.enroll || rec.login == nil {
+	if rec == nil || !rec.enroll || rec.login == nil {
 		http.Error(w, "nothing to confirm: this session has no second factor to set up", http.StatusConflict)
 		return
 	}
@@ -135,8 +135,14 @@ func (s *Server) handleMeTOTPConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	entry := factorEntry(s.modelState(), *rec.login)
-	err = fmt.Errorf("the user is gone")
-	if entry != "" {
+	err := fmt.Errorf("the user is gone")
+	switch {
+	case entry == "":
+	case rec.member != "" && s.Engine.LocalSecrets().Has(entry):
+		// A sign-in only one member checked sets up a second factor the
+		// account has none of yet; it replaces none (ADR 0051).
+		err = errors.New("this sign-in counts on one member only and cannot replace a second factor: sign in where the cluster's leader can check it")
+	default:
 		err = s.Engine.LocalSecrets().Put(entry, []byte(secret))
 	}
 	s.Engine.Audit(rec.user, "me_totp_enroll", fmt.Sprintf(`{"source":%q,"required":true}`, rec.principal.Source), err)
@@ -147,7 +153,7 @@ func (s *Server) handleMeTOTPConfirm(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	rec.enroll, rec.pendingTOTP = false, ""
 	s.mu.Unlock()
-	_ = s.saveSession(c.Value, rec)
+	_ = s.storeSession(rec)
 	writeOK(w)
 }
 
