@@ -7,9 +7,9 @@ import (
 	"github.com/dateo/testudo/internal/signins"
 )
 
-// What a member that does not lead may write: its own sessions, the
-// records of its own work, new secrets; never a sign-in or a credential
-// of the cluster's (GHSA-7fc2-j2m6-3r6q, GHSA-fg3q-fv4j-xwrg).
+// What a member that does not lead may write: its own sessions, never a
+// sign-in or a credential of the cluster's (GHSA-7fc2-j2m6-3r6q,
+// GHSA-fg3q-fv4j-xwrg).
 func TestMemberSecret(t *testing.T) {
 	k := signins.Key("t")
 	type try struct {
@@ -51,5 +51,18 @@ func TestMemberSecret(t *testing.T) {
 		if memberSecret("fw2", c.name, c.exists, c.remove) {
 			t.Errorf("fw2 may write %+v", c)
 		}
+	}
+}
+
+// While a member of a build from before ADR 0051 is in the cluster, the
+// leader keeps that build's rules, so the member keeps signing people in.
+func TestFormerMemberSecret(t *testing.T) {
+	for _, name := range []string{"session-0123456789abcdefghijABCDEFGHIJ", "access-g-x", "mobile-login-d", localauth.PasswordEntry("u1")} {
+		if !formerMemberSecret(name, true) {
+			t.Errorf("a former member may not change %s", name)
+		}
+	}
+	if formerMemberSecret("cred-1", true) || !formerMemberSecret("cred-1", false) {
+		t.Error("other secrets: new ones only")
 	}
 }

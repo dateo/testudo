@@ -64,6 +64,12 @@ func (b *box) up(t *testing.T) {
 			w.WriteHeader(http.StatusMisdirectedRequest)
 			return
 		}
+		// As the member API answers on a member that just lost the lead.
+		if identity == "lost" || (identity == "lost-once" && len(b.forwarded) == 1) {
+			w.Header().Set(NotLeaderHeader, "1")
+			http.Error(w, "this member does not lead", http.StatusMisdirectedRequest)
+			return
+		}
 		fmt.Fprintf(w, "served by %s cookie %q host %s", b.id, r.Header.Get("Cookie"), r.Host)
 	}
 	if cfg.Ask == nil {
@@ -612,7 +618,7 @@ func TestAMemberReadsTheSecretItJustWrote(t *testing.T) {
 func TestMembersChangeOnlyWhatIsTheirs(t *testing.T) {
 	a, b, c := trio(t, func(cfg *Config) {
 		cfg.MemberSecret = func(from, name string, exists, remove bool) bool {
-			// Each member its own sessions; new secrets of any other kind.
+			// Each member its own sessions.
 			if rest, ok := strings.CutPrefix(name, "session-"); ok {
 				return strings.HasPrefix(rest, from+"-")
 			}
@@ -712,6 +718,99 @@ func TestSignInsGoToTheLeaderWithTheirProof(t *testing.T) {
 	wait(t, f.id+" sees no leader", func() bool { return f.mgr.LeaderAPI() == "" || f.mgr.LeaderAPI() != l.cfg.APIBind })
 	if rec = signIn(`{"sign_in":true}`); rec.Body.String() != "served here" && !strings.HasPrefix(rec.Body.String(), "served by ") {
 		t.Fatalf("without the old leader: %q", rec.Body.String())
+	}
+}
+
+// A forward that reaches a member which just lost the lead goes once more
+// to the leader; then a sign-in is the member's own, and anything else is
+// refused as unavailable, never the old leader's refusal as the answer.
+func TestAForwardToAFormerLeaderGoesAgain(t *testing.T) {
+	a, b, c := trio(t)
+	l := leaderOf(t, a, b, c)
+	var f *box
+	for _, n := range []*box{a, b, c} {
+		if n != l {
+			f = n
+			break
+		}
+	}
+	send := func(identity string, here http.HandlerFunc) *httptest.ResponseRecorder {
+		l.forwarded = nil
+		req := httptest.NewRequest("POST", "/login", strings.NewReader("username=alice"))
+		req.GetBody = func() (io.ReadCloser, error) { return io.NopCloser(strings.NewReader("username=alice")), nil }
+		rec := httptest.NewRecorder()
+		f.mgr.ForwardWith(rec, req, ForwardOptions{Identity: identity, Credentials: true, Here: here})
+		return rec
+	}
+	if rec := send("lost-once", nil); rec.Code != 200 || !strings.HasPrefix(rec.Body.String(), "served by "+l.id) || len(l.forwarded) != 2 {
+		t.Errorf("the leader again: %d %q after %d tries", rec.Code, rec.Body.String(), len(l.forwarded))
+	}
+	if rec := send("lost", nil); rec.Code != http.StatusServiceUnavailable || len(l.forwarded) != 2 {
+		t.Errorf("no leader to take it: %d %q after %d tries", rec.Code, rec.Body.String(), len(l.forwarded))
+	}
+	body := ""
+	rec := send("lost", func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		body = string(b)
+		fmt.Fprint(w, "served here")
+	})
+	if rec.Body.String() != "served here" || body != "username=alice" {
+		t.Errorf("a sign-in the leader could not take: %q, read %q", rec.Body.String(), body)
+	}
+}
+
+// Sign-ins move to the leader only once every member runs a build that
+// keeps them so; a cluster upgraded one member at a time keeps the
+// former way until the last one is.
+func TestSignInsMoveWhenTheLastMemberCan(t *testing.T) {
+	a, b, c := trio(t, func(cfg *Config) { cfg.beforeSignIns = true })
+	all := []*box{a, b, c}
+	for i, n := range all {
+		n.down()
+		n.cfg.beforeSignIns = false
+		n.up(t)
+		if i < len(all)-1 {
+			time.Sleep(3 * time.Second)
+			for _, m := range all {
+				if m.mgr != nil && m.mgr.SignInsAtLeader() {
+					t.Fatalf("%s moved with %d of %d members upgraded", m.id, i+1, len(all))
+				}
+			}
+		}
+	}
+	for _, n := range all {
+		n := n
+		wait(t, n.id+" moves", n.mgr.SignInsAtLeader)
+	}
+	// Moved, the cluster stays so, whatever a member announces later (as
+	// one could that was taken over), and after a restart.
+	l := leaderOf(t, all...)
+	var x *box
+	for _, n := range all {
+		if n != l {
+			x = n
+			break
+		}
+	}
+	x.down()
+	lower := map[string]int{}
+	for k, v := range Supported {
+		if k != CapSignIns {
+			lower[k] = v
+		}
+	}
+	me := l.mgr.Node().State().Members[x.id]
+	me.Commands = lower
+	cmd, _ := command(CmdMember, "", me)
+	if err := l.mgr.Node().Propose(ctx, cmd); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(3 * time.Second)
+	x.up(t)
+	for _, n := range all {
+		if !n.mgr.SignInsAtLeader() {
+			t.Errorf("%s went back to the former sign-ins", n.id)
+		}
 	}
 }
 

@@ -372,15 +372,15 @@ func (m *Manager) ownCert() (leaf *x509.Certificate, issuer string, err error) {
 	return cs[0], certID(cs[len(cs)-1].Raw), nil
 }
 
-// allCan reports whether every member, voter or not, runs a build that
-// knows the trust bundle and is announced.
-func allCan(st *State, servers []Server) bool {
+// allCan reports whether every member, voter or not, is announced and
+// runs a build that knows cmd (a command or a capability).
+func allCan(st *State, servers []Server, cmd string) bool {
 	if len(servers) == 0 {
 		return false
 	}
 	for _, s := range servers {
 		mem, ok := st.Members[s.ID]
-		if !ok || mem.Commands[CmdTrust] < 1 {
+		if !ok || mem.Commands[cmd] < 1 {
 			return false
 		}
 	}
@@ -405,7 +405,7 @@ func (m *Manager) moveTrust(ctx context.Context, node *Node, st *State) {
 		m.retire(ctx, st, servers, voter)
 	}
 	m.dropLegacyKey(node, st)
-	if !allCan(st, servers) {
+	if !allCan(st, servers, CmdTrust) {
 		return
 	}
 	legacyID, legacyIn := "", false

@@ -100,8 +100,13 @@ func (e *Engine) openCluster() {
 		Partner: e.haPartner,
 		// The fabric key is this member's own; everything else the node
 		// kept before goes to the cluster when it starts one.
-		LocalOnly:    func(name string) bool { return name == mesh.KeyRef },
-		MemberSecret: memberSecret,
+		LocalOnly: func(name string) bool { return name == mesh.KeyRef },
+		MemberSecret: func(from, name string, exists, remove bool) bool {
+			if !e.SignInsAtLeader() {
+				return formerMemberSecret(name, exists)
+			}
+			return memberSecret(from, name, exists, remove)
+		},
 		Ask: func(from, op string, body []byte) ([]byte, error) {
 			if cl.ask == nil {
 				return nil, errors.New("this member does not serve the console")
@@ -291,6 +296,15 @@ func (e *Engine) MemberName() string {
 		return ""
 	}
 	return e.cluster.id
+}
+
+// SignInsAtLeader reports whether sign-ins are kept as ADR 0051 has it:
+// in no cluster, or once every member of it runs a build that does.
+func (e *Engine) SignInsAtLeader() bool {
+	if e.cluster.mgr == nil || e.cluster.mgr.Node() == nil {
+		return true
+	}
+	return e.cluster.mgr.SignInsAtLeader()
 }
 
 // LeadsSignIns reports whether this node records sign-ins that count on
@@ -515,17 +529,9 @@ func (e *Engine) driftAlert(what string) {
 
 // memberSecret decides what a member that does not lead may write to the
 // replicated secret store (GHSA-7fc2-j2m6-3r6q, GHSA-fg3q-fv4j-xwrg, ADR
-// 0051):
-//
-//   - sessions, and the tickets and grants of published services, only in
-//     its own namespace; a cluster entry, written by the leader, it may
-//     only end;
-//   - nothing that decides who someone is or how they sign in: passwords
-//     and second factors, phone pairings and logins are the leader's;
-//   - the records it keeps of its own work and for the people who use it
-//     (preferences, phone push tokens, access requests, enrolment codes it
-//     used up, host certificates, HA lookups) as it likes;
-//   - any other secret only while it does not exist yet.
+// 0051): sign-ins only in its own namespace (a cluster entry, written by
+// the leader, it may only end), and nothing that decides who someone is
+// or how they sign in.
 func memberSecret(from, name string, exists, remove bool) bool {
 	if kind := signins.Kind(name); kind != "" {
 		tag, _, ok := signins.Parse(kind, name)
@@ -542,4 +548,26 @@ func memberSecret(from, name string, exists, remove bool) bool {
 		}
 	}
 	return !exists
+}
+
+// formerMemberSecret is the policy of the builds before ADR 0051, kept
+// while one of them is still a member: a member creates any secret, and
+// changes the ones of sign-ins and of its own work.
+func formerMemberSecret(name string, exists bool) bool {
+	if !exists {
+		return true
+	}
+	for _, p := range []string{"session-", "access-t-", "access-g-", "access-r-", "mobile-pair-", "mobile-login-",
+		"mobile-push-", "prefs-", "nac-enrol-", "ssh-hc-", "portal-voucher-used-", "lookups-"} {
+		if strings.HasPrefix(name, p) {
+			return true
+		}
+	}
+	switch {
+	case strings.HasPrefix(name, "user-") && (strings.HasSuffix(name, "-totp") || strings.HasSuffix(name, "-password")):
+		return true
+	case strings.HasPrefix(name, "mfa-") && strings.HasSuffix(name, "-totp"):
+		return true
+	}
+	return false
 }

@@ -24,6 +24,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/dateo/testudo/internal/confstore"
@@ -138,16 +139,18 @@ type Config struct {
 	// beforeTrust makes the member behave like a build from before the
 	// trust bundle (ADR 0050), for tests of an upgrade.
 	beforeTrust bool
+	// beforeSignIns makes it behave like a build from before ADR 0051.
+	beforeSignIns bool
 }
 
 // supported is what this member's build can apply.
 func (m *Manager) supported() map[string]int {
-	if !m.cfg.beforeTrust {
+	if !m.cfg.beforeTrust && !m.cfg.beforeSignIns {
 		return Supported
 	}
 	out := map[string]int{}
 	for k, v := range Supported {
-		if k != CmdTrust {
+		if (k != CmdTrust || !m.cfg.beforeTrust) && (k != CapSignIns || !m.cfg.beforeSignIns) {
 			out[k] = v
 		}
 	}
@@ -167,6 +170,39 @@ type Manager struct {
 	// lastMove is when this member last renewed to move to an authority
 	// of the bundle.
 	lastMove time.Time
+	// former: a member announced a build that keeps sign-ins the way
+	// before ADR 0051 (SignInsAtLeader), as housekeeping last saw.
+	former atomic.Bool
+	// moved: this member saw every member announce CapSignIns once. It
+	// stays so (movedPath), whatever a member announces later.
+	moved atomic.Bool
+}
+
+// SignInsAtLeader reports whether every member of the cluster runs a
+// build that keeps sign-ins as ADR 0051 has it: the leader checks them,
+// and a member's own are in its namespace. While a member announces an
+// older build every member keeps them the former way, so a cluster
+// upgraded one member at a time keeps signing people in; the move
+// happens when the last one is upgraded. A member that has not announced
+// itself yet (it just joined) holds nothing back. Once moved, the cluster
+// stays moved: a member announcing an older build later changes nothing.
+func (m *Manager) SignInsAtLeader() bool {
+	if m.cfg.beforeSignIns {
+		return false
+	}
+	return m.moved.Load() || !m.former.Load()
+}
+
+func (m *Manager) movedPath() string { return filepath.Join(m.cfg.Dir, "sign-ins-moved") }
+
+// anyFormer reports whether a member announced a build without CapSignIns.
+func anyFormer(st *State, servers []Server) bool {
+	for _, s := range servers {
+		if mem, ok := st.Members[s.ID]; ok && mem.Commands != nil && mem.Commands[CapSignIns] < 1 {
+			return true
+		}
+	}
+	return false
 }
 
 type memberFile struct {
@@ -187,7 +223,11 @@ func NewManager(cfg Config) (*Manager, error) {
 	if cfg.APIAdvertise == "" {
 		cfg.APIAdvertise = cfg.APIBind
 	}
-	return &Manager{cfg: cfg, local: cfg.Secrets.Local()}, nil
+	m := &Manager{cfg: cfg, local: cfg.Secrets.Local()}
+	if _, err := os.Stat(m.movedPath()); err == nil {
+		m.moved.Store(true)
+	}
+	return m, nil
 }
 
 func (m *Manager) memberPath() string { return filepath.Join(m.cfg.Dir, "member.json") }
@@ -842,17 +882,37 @@ type ForwardOptions struct {
 // errHere ends a forward whose answer HereHeader marks.
 var errHere = errors.New("the leader passed the request back")
 
-// ForwardWith passes r on to the leader as o says.
+// errMoved ends a forward that reached a member which no longer leads
+// (NotLeaderHeader, or a 421 without HereHeader).
+var errMoved = errors.New("the member asked no longer leads")
+
+// NotLeaderHeader marks the member API's own refusal of a leader's route
+// on a member that does not lead (any more): the request was not served.
+const NotLeaderHeader = "X-Testudo-Not-Leader"
+
+// ForwardWith passes a request on to the leader as o says and writes the
+// leader's answer. A request that reaches a member which just lost the
+// lead goes once more to the new leader, when its body can be read again.
 func (m *Manager) ForwardWith(w http.ResponseWriter, r *http.Request, o ForwardOptions) {
+	m.forward(w, r, o, true)
+}
+
+func (m *Manager) forward(w http.ResponseWriter, r *http.Request, o ForwardOptions, again bool) {
+	rewind := func() bool {
+		if r.GetBody == nil {
+			return r.Body == nil || r.Body == http.NoBody || r.ContentLength == 0
+		}
+		body, err := r.GetBody()
+		if err == nil {
+			r.Body = body
+		}
+		return err == nil
+	}
 	here := func(err error) bool {
 		if o.Here == nil {
 			return false
 		}
-		if r.GetBody != nil {
-			if body, berr := r.GetBody(); berr == nil {
-				r.Body = body
-			}
-		}
+		rewind()
 		if !errors.Is(err, errHere) {
 			log.Printf("cluster: the leader cannot take a forwarded request (%v); this member answers it", err)
 		}
@@ -887,6 +947,9 @@ func (m *Manager) ForwardWith(w http.ResponseWriter, r *http.Request, o ForwardO
 			if o.Here != nil && res.Header.Get(HereHeader) != "" {
 				return errHere
 			}
+			if res.Header.Get(NotLeaderHeader) != "" || (res.StatusCode == http.StatusMisdirectedRequest && res.Header.Get(HereHeader) == "") {
+				return errMoved
+			}
 			index, err := strconv.ParseUint(res.Header.Get(IndexHeader), 10, 64)
 			res.Header.Del(IndexHeader)
 			if node := m.Node(); err == nil && node != nil && !node.WaitApplied(index, forwardWait) {
@@ -895,10 +958,22 @@ func (m *Manager) ForwardWith(w http.ResponseWriter, r *http.Request, o ForwardO
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
+			if errors.Is(err, errMoved) && again && rewind() {
+				// Wait a moment for this member to learn the new leader.
+				for end := time.Now().Add(forwardWait); m.LeaderAPI() == api && time.Now().Before(end); {
+					time.Sleep(100 * time.Millisecond)
+				}
+				m.forward(w, r, o, false)
+				return
+			}
 			if here(err) {
 				return
 			}
-			http.Error(w, "the leader cannot be reached: "+err.Error(), http.StatusBadGateway)
+			status := http.StatusBadGateway
+			if errors.Is(err, errMoved) {
+				status = http.StatusServiceUnavailable
+			}
+			http.Error(w, "the leader cannot be reached: "+err.Error(), status)
 		},
 	}
 	proxy.ServeHTTP(w, r)
@@ -999,6 +1074,7 @@ func (m *Manager) peer(r *http.Request) (string, bool) {
 func (m *Manager) leaderOnly(w http.ResponseWriter) (*Node, bool) {
 	node := m.Node()
 	if node == nil {
+		w.Header().Set(NotLeaderHeader, "1")
 		http.Error(w, "not a cluster member", http.StatusServiceUnavailable)
 		return nil, false
 	}
@@ -1006,6 +1082,7 @@ func (m *Manager) leaderOnly(w http.ResponseWriter) (*Node, bool) {
 		if api := m.LeaderAPI(); api != "" {
 			w.Header().Set("X-Testudo-Leader", api)
 		}
+		w.Header().Set(NotLeaderHeader, "1")
 		http.Error(w, "this member does not lead", http.StatusMisdirectedRequest)
 		return nil, false
 	}
@@ -1190,6 +1267,7 @@ func (m *Manager) routes() http.Handler {
 			return
 		}
 		if m.cfg.Forwarded == nil {
+			w.Header().Set(NotLeaderHeader, "1")
 			http.Error(w, "this member does not serve the console API", http.StatusServiceUnavailable)
 			return
 		}
@@ -1547,6 +1625,15 @@ func (m *Manager) housekeeping(stop chan struct{}) {
 			me.Schema, me.Commands = schemaVersion(), m.supported()
 			if c, err := command(CmdMember, "", me); err == nil && m.propose(ctx, c) == nil {
 				announced = true
+			}
+		}
+		if servers, err := node.Servers(); err == nil {
+			m.former.Store(anyFormer(st, servers))
+			if !m.moved.Load() && !m.cfg.beforeSignIns && allCan(st, servers, CapSignIns) {
+				if err := os.WriteFile(m.movedPath(), nil, 0o600); err != nil {
+					log.Printf("cluster: recording that sign-ins moved: %v", err)
+				}
+				m.moved.Store(true)
 			}
 		}
 		if node.IsLeader() {

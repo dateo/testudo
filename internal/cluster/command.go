@@ -39,11 +39,17 @@ const (
 	CmdTrust   = "trust"        // the trust bundle changes (TrustOp)
 )
 
+// CapSignIns is a capability, never a command: the member's build keeps
+// sign-ins as ADR 0051 has it. Members keep the former way until every
+// member announces it (Manager.SignInsAtLeader).
+const CapSignIns = "sign_ins"
+
 // Supported lists the command types this build can apply and the highest
 // format version of each. A member announces this map; the leader proposes
 // a command only when every voter can apply it.
 var Supported = map[string]int{
 	CmdRecord: 1, CmdSeed: 1, CmdResult: 1, CmdPending: 1, CmdRollout: 1, CmdMember: 1, CmdSecret: 1, CmdRevoke: 1, CmdToken: 1, CmdTrust: 1,
+	CapSignIns: 1,
 }
 
 // Member is what a node announces about itself.
