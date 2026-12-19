@@ -301,7 +301,12 @@ func (f *fsm) Restore(rc io.ReadCloser) error {
 	for k, v := range snap.Cluster.Dropped {
 		fresh.Dropped[k] = v
 	}
-	fresh.Pinned, fresh.SignIns = snap.Cluster.Pinned, snap.Cluster.SignIns
+	fresh.Pinned = snap.Cluster.Pinned
+	// Moved stays moved: a snapshot from before the move (a backup put
+	// back) does not take it back (ADR 0051).
+	f.mu.RLock()
+	fresh.SignIns = snap.Cluster.SignIns || (f.state != nil && f.state.SignIns)
+	f.mu.RUnlock()
 	fresh.Pending, fresh.Rollout = snap.Cluster.Pending, snap.Cluster.Rollout
 	f.mu.Lock()
 	f.state, f.seen = fresh, snap.Model.Index

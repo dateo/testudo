@@ -883,6 +883,46 @@ func TestSignInsMovedByAnAdministrator(t *testing.T) {
 	}
 }
 
+// A join a member of an older build passes on loses what the node runs;
+// the node joins, and its own announcement decides.
+func TestAJoinPassedOnByAnOlderMember(t *testing.T) {
+	a, b, c := trio(t, func(cfg *Config) { cfg.beforeSignIns = true })
+	for _, n := range []*box{b, c} {
+		n.down()
+		n.cfg.beforeSignIns = false
+		n.up(t)
+	}
+	all := []*box{a, b, c}
+	// a, of the older build, leads, moves the sign-ins without itself,
+	// hands out a token, and then leads no more: it passes the join on.
+	for i := 0; leaderOf(t, all...) != a; i++ {
+		if i > 10 {
+			t.Skip("a never came to lead")
+		}
+		_ = leaderOf(t, all...).mgr.TransferLeadership()
+		time.Sleep(time.Second)
+	}
+	if err := a.mgr.MoveSignIns(ctx); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, "moved", func() bool { return a.mgr.Node().State().SignIns })
+	tok, err := a.mgr.NewToken(time.Minute, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.mgr.TransferLeadership(); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, "a new leader", func() bool { l := leaderOf(t, all...); return l != a && a.mgr.LeaderAPI() == l.cfg.APIBind })
+	e := newBox(t, "e")
+	if err := e.mgr.Join(ctx, tok); err != nil {
+		t.Fatalf("a node of this build, passed on by a: %v", err)
+	}
+	wait(t, "e announced", func() bool {
+		return e.mgr.Node() != nil && leaderOf(t, all...).mgr.Node().State().Members["e"].Commands[CapSignIns] == 1
+	})
+}
+
 // AskLeader runs the question on the leader, with the asker as its
 // certificate names it; on the leader it runs there.
 func TestAskLeader(t *testing.T) {

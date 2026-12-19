@@ -1355,6 +1355,9 @@ func (m *Manager) handleJoin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		req.Passed = true
+		if m.cfg.beforeSignIns {
+			req.Commands = nil // as a build from before ADR 0051 passes it on
+		}
 		var res joinResponse
 		if err := m.send(r.Context(), "/cluster/v1/join", req, &res); err != nil {
 			http.Error(w, err.Error(), http.StatusBadGateway)
@@ -1378,7 +1381,10 @@ func (m *Manager) handleJoin(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "the request names no member", http.StatusBadRequest)
 		return
 	}
-	if node.State().SignIns && req.Commands[CapSignIns] < 1 {
+	// A member of an older build that passed the join on drops what the
+	// node runs: then the node's first announcement decides, which is
+	// refused if it cannot keep sign-ins so.
+	if node.State().SignIns && req.Commands[CapSignIns] < 1 && !(req.Passed && req.Commands == nil) {
 		http.Error(w, errOlderBuild.Error(), http.StatusConflict)
 		return
 	}
