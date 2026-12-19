@@ -109,13 +109,14 @@ func (n *clusterNode) call(method, path string, body any) (int, []byte, http.Hea
 func (n *clusterNode) login() {
 	n.t.Helper()
 	for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); time.Sleep(200 * time.Millisecond) {
-		m := regexp.MustCompile(`password: (\S+)`).FindStringSubmatch(n.stderr.String())
+		// The password the test keeps for the node wins: once the node is a
+		// member, it is the cluster's administrator's, not its first run's.
 		pw := ""
-		if m != nil {
+		if saved, err := os.ReadFile(filepath.Join(n.dir, "pw")); err == nil {
+			pw = string(saved)
+		} else if m := regexp.MustCompile(`password: (\S+)`).FindStringSubmatch(n.stderr.String()); m != nil {
 			pw = m[1]
 			os.WriteFile(filepath.Join(n.dir, "pw"), []byte(pw), 0o600)
-		} else if saved, err := os.ReadFile(filepath.Join(n.dir, "pw")); err == nil {
-			pw = string(saved)
 		}
 		if pw == "" {
 			continue
@@ -315,6 +316,23 @@ func TestClusterEndToEnd(t *testing.T) {
 	for _, n := range []*clusterNode{n2, n3} {
 		n := n
 		eventually(n.name+" has the first node's model", 30*time.Second, func() bool { return count(n, "zones") == 1 })
+	}
+	// The sessions n2 and n3 started before they joined were never the
+	// leader's to check: once the cluster's sign-ins are the leader's
+	// (ADR 0055) they count on their own member only, and a change made
+	// with them is refused. They sign in again as the cluster's
+	// administrator, the first node's.
+	for _, n := range nodes {
+		n := n
+		eventually(n.name+" sees the sign-ins moved to the leader", 90*time.Second, func() bool {
+			moved, _ := n.status()["sign_ins_moved"].(bool)
+			return moved
+		})
+	}
+	pw1, _ := os.ReadFile(filepath.Join(n1.dir, "pw"))
+	for _, n := range []*clusterNode{n2, n3} {
+		os.WriteFile(filepath.Join(n.dir, "pw"), pw1, 0o600)
+		n.login()
 	}
 
 	// A session started on one member is good on the others, and a logout
@@ -704,8 +722,12 @@ func TestClusterEndToEnd(t *testing.T) {
 		t.Fatalf("recover: %v %s", err, out)
 	}
 	n1.start()
-	n1.login()
-	eventually("the survivor leads alone", 40*time.Second, n1.leads)
+	// A sign-in n1 takes before it leads is its own, good for its node only
+	// (ADR 0055): it signs in again until the leader, itself, checked one.
+	eventually("the survivor leads alone", 40*time.Second, func() bool {
+		n1.login()
+		return n1.leads()
+	})
 	if count(n1, "hosts") != want {
 		t.Errorf("after the recovery the survivor has %d hosts, had %d", count(n1, "hosts"), want)
 	}
