@@ -119,6 +119,7 @@
 * [/api/v1/cluster-nodes/{id}](cluster-nodes-id.md) - DELETE Delete a Cluster node; GET Read a Cluster node; PUT Replace a Cluster node.
 * [/api/v1/cluster-nodes](cluster-nodes.md) - GET List Cluster node objects; POST Create a Cluster node.
 * [/api/v1/cluster/override](cluster-override.md) - DELETE End the local override; returns its changes for review; POST Change what runs on this member only while it is cut off; break-glass administrators only; the model is not touched.
+* [/api/v1/cluster/sign-ins/move](cluster-sign-ins-move.md) - POST Move the cluster's sign-ins to the leader without waiting for every member to run a build that keeps them so; audited.
 * [/api/v1/cluster/snapshot](cluster-snapshot.md) - POST Write the consensus state to a snapshot now, so that a backup made next holds it.
 * [/api/v1/cluster/token](cluster-token.md) - POST Issue a join token: good once, for a limited time.
 * [/api/v1/cluster/transfer](cluster-transfer.md) - POST Hand leadership to another voter.

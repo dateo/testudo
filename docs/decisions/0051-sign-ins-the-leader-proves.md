@@ -106,11 +106,15 @@ Each member announces that its build keeps sign-ins this way, as it
 announces the commands it knows (ADR 0050's move waits the same way).
 While a member announces an older build, every member keeps sign-ins as
 that build does, so a cluster upgraded one member at a time keeps
-signing people in. When the last member is upgraded, sign-ins move to
-the leader and sessions under the old names are dropped: people sign in
-again once. A member that saw the move keeps it, whatever a member
-announces later; a node joins with the cluster's build. Nothing else
-moves.
+signing people in. The protection applies once every member runs this
+build: upgrade all members promptly. The cluster status shows which
+member holds the move back (and the leader raises a warning), and an
+administrator can move without it. When the last member is upgraded, or
+an administrator moves, the leader records the move in the cluster's
+replicated state and sessions under the old names are dropped: people
+sign in again once. The cluster stays moved: a member may no longer
+announce, and a node may no longer join with, a build that cannot keep
+sign-ins this way. Nothing else moves.
 
 ## As built
 

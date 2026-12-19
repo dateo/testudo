@@ -127,10 +127,13 @@ the member API. What a member trusts is replicated state:[^adr50]
   session; a member passes sign-ins on, and passes a change on with the
   request's own credential, which the leader checks itself. A member
   writes sessions only in its own namespace, good on that member only,
-  and nothing that decides how someone signs in. **Upgrade every member:
-  sign-ins move to the leader when the last one has.** Until then every
-  member signs people in as the build before did; at the move everyone
-  signs in once more, and a member that saw the move keeps it.[^adr51]
+  and nothing that decides how someone signs in. **The protection applies
+  once every member runs this build: upgrade all members promptly.** The
+  cluster status shows which member holds the move back, and an
+  administrator can move without it (`testudo cluster move-sign-ins` on
+  the leader, or the cluster screen). At the move everyone signs in once
+  more; the cluster stays moved, and a node of an older build no longer
+  joins or takes part.[^adr51]
 
 # Applying in a cluster
 
