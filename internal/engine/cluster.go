@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/dateo/testudo/internal/signins"
 	"log"
 	"net/http"
 	"os"
@@ -35,6 +36,7 @@ type clusterCore struct {
 	// forwarded serves console API requests another member passed on; the
 	// web layer installs it.
 	forwarded func(http.ResponseWriter, *http.Request, string)
+	ask       func(from, op string, body []byte) ([]byte, error)
 }
 
 // openCluster prepares cluster membership. It runs after openConfig: the
@@ -100,6 +102,12 @@ func (e *Engine) openCluster() {
 		// kept before goes to the cluster when it starts one.
 		LocalOnly:    func(name string) bool { return name == mesh.KeyRef },
 		MemberSecret: memberSecret,
+		Ask: func(from, op string, body []byte) ([]byte, error) {
+			if cl.ask == nil {
+				return nil, errors.New("this member does not serve the console")
+			}
+			return cl.ask(from, op, body)
+		},
 		FailedOver: func(dead, partner string) {
 			log.Printf("cluster: voter %s unreachable; its HA partner %s votes for the site now", dead, partner)
 			go e.recordVoterFailover(dead, partner)
@@ -268,6 +276,44 @@ func (e *Engine) Cluster() *cluster.Manager { return e.cluster.mgr }
 // other members pass on to this one as the leader.
 func (e *Engine) SetClusterForwarded(h func(http.ResponseWriter, *http.Request, string)) {
 	e.cluster.forwarded = h
+}
+
+// SetClusterAsk installs the answers to the questions members ask the
+// leader (cluster.Manager.AskLeader).
+func (e *Engine) SetClusterAsk(h func(from, op string, body []byte) ([]byte, error)) {
+	e.cluster.ask = h
+}
+
+// MemberName is this node's name in its cluster, or "" when it is in
+// none.
+func (e *Engine) MemberName() string {
+	if e.cluster.mgr == nil || e.cluster.mgr.Node() == nil {
+		return ""
+	}
+	return e.cluster.id
+}
+
+// LeadsSignIns reports whether this node records sign-ins that count on
+// every member: it leads its cluster, or it is in none (ADR 0051).
+func (e *Engine) LeadsSignIns() bool {
+	w, _ := e.ClusterWritable()
+	return w
+}
+
+// AskLeader has the cluster's leader answer op (on the leader, or with no
+// cluster, this node answers itself).
+func (e *Engine) AskLeader(ctx context.Context, op string, body []byte) ([]byte, error) {
+	if e.cluster.mgr == nil || e.cluster.mgr.Node() == nil {
+		if e.cluster.ask == nil {
+			return nil, errors.New("this node answers no questions")
+		}
+		out, err := e.cluster.ask(e.cluster.id, op, body)
+		if err != nil {
+			return nil, &cluster.LeaderError{Msg: err.Error()}
+		}
+		return out, nil
+	}
+	return e.cluster.mgr.AskLeader(ctx, op, body)
 }
 
 var errNoCluster = errors.New("this node was started without cluster addresses (--cluster-raft, --cluster-api)")
@@ -467,25 +513,33 @@ func (e *Engine) driftAlert(what string) {
 			Message: "the node had drifted from the model and applied it again: " + what}})
 }
 
-// memberSecret names the secrets a member that does not lead changes for
-// the people who use it, and the records it keeps of its own work: console
-// and access sessions, phone pairings and logins, preferences, second
-// factors and passwords (a user changes theirs where they are signed in),
-// enrolment codes it used up, host certificates and HA lookups. Every
-// other secret a member may only create; the leader changes what exists
-// (GHSA-7fc2-j2m6-3r6q).
-func memberSecret(name string) bool {
-	for _, p := range []string{"session-", "access-t-", "access-g-", "access-r-", "mobile-pair-", "mobile-login-",
-		"mobile-push-", "prefs-", "nac-enrol-", "ssh-hc-", "portal-voucher-used-", "lookups-"} {
+// memberSecret decides what a member that does not lead may write to the
+// replicated secret store (GHSA-7fc2-j2m6-3r6q, GHSA-fg3q-fv4j-xwrg, ADR
+// 0051):
+//
+//   - sessions, and the tickets and grants of published services, only in
+//     its own namespace; a cluster entry, written by the leader, it may
+//     only end;
+//   - nothing that decides who someone is or how they sign in: passwords
+//     and second factors, phone pairings and logins are the leader's;
+//   - the records it keeps of its own work and for the people who use it
+//     (preferences, phone push tokens, access requests, enrolment codes it
+//     used up, host certificates, HA lookups) as it likes;
+//   - any other secret only while it does not exist yet.
+func memberSecret(from, name string, exists, remove bool) bool {
+	if kind := signins.Kind(name); kind != "" {
+		member, _, ok := signins.Parse(kind, name)
+		return ok && (member == from || (member == "" && remove))
+	}
+	for _, p := range []string{"user-", "mfa-", "mobile-pair-", "mobile-login-", "setup-code"} {
+		if strings.HasPrefix(name, p) {
+			return false
+		}
+	}
+	for _, p := range []string{"access-r-", "mobile-push-", "prefs-", "nac-enrol-", "ssh-hc-", "portal-voucher-used-", "lookups-"} {
 		if strings.HasPrefix(name, p) {
 			return true
 		}
 	}
-	switch {
-	case strings.HasPrefix(name, "user-") && (strings.HasSuffix(name, "-totp") || strings.HasSuffix(name, "-password")):
-		return true
-	case strings.HasPrefix(name, "mfa-") && strings.HasSuffix(name, "-totp"):
-		return true
-	}
-	return false
+	return !exists
 }

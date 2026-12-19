@@ -2,6 +2,7 @@ package cluster
 
 import (
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -58,7 +59,20 @@ func (b *box) up(t *testing.T) {
 		if b.onForward != nil {
 			b.onForward()
 		}
-		fmt.Fprintf(w, "served by %s", b.id)
+		if identity == "not-mine" {
+			w.Header().Set(HereHeader, "1")
+			w.WriteHeader(http.StatusMisdirectedRequest)
+			return
+		}
+		fmt.Fprintf(w, "served by %s cookie %q host %s", b.id, r.Header.Get("Cookie"), r.Host)
+	}
+	if cfg.Ask == nil {
+		cfg.Ask = func(from, op string, body []byte) ([]byte, error) {
+			if op == "refuse" {
+				return nil, errors.New("no, " + from)
+			}
+			return []byte(fmt.Sprintf(`{"from":%q,"op":%q,"at":%q,"body":%s}`, from, op, b.id, body)), nil
+		}
 	}
 	mgr, err := NewManager(cfg)
 	if err != nil {
@@ -347,7 +361,7 @@ func TestWritesAreForwardedToTheLeader(t *testing.T) {
 	rec := httptest.NewRecorder()
 	follower.mgr.Forward(rec, req, `{"name":"alice","permissions":["firewall:write"]}`)
 	body, _ := io.ReadAll(rec.Result().Body)
-	if rec.Code != 200 || string(body) != "served by "+l.id {
+	if rec.Code != 200 || string(body) != `served by `+l.id+` cookie "" host example.com` {
 		t.Fatalf("forwarded request: %d %q", rec.Code, body)
 	}
 	want := `POST /api/v1/zones?changeset=x as {"name":"alice","permissions":["firewall:write"]} via ` + follower.id
@@ -597,7 +611,13 @@ func TestAMemberReadsTheSecretItJustWrote(t *testing.T) {
 // cluster has and join tokens are the leader's (GHSA-7fc2-j2m6-3r6q).
 func TestMembersChangeOnlyWhatIsTheirs(t *testing.T) {
 	a, b, c := trio(t, func(cfg *Config) {
-		cfg.MemberSecret = func(name string) bool { return strings.HasPrefix(name, "session-") }
+		cfg.MemberSecret = func(from, name string, exists, remove bool) bool {
+			// Each member its own sessions; new secrets of any other kind.
+			if rest, ok := strings.CutPrefix(name, "session-"); ok {
+				return strings.HasPrefix(rest, from+"-")
+			}
+			return !exists
+		}
 	})
 	l := leaderOf(t, a, b, c)
 	var f *box
@@ -607,7 +627,8 @@ func TestMembersChangeOnlyWhatIsTheirs(t *testing.T) {
 			break
 		}
 	}
-	for name, v := range map[string]string{"cred-1": "leader's", "session-1": "leader's"} {
+	own, other := "session-"+f.id+"-1", "session-"+l.id+"-1"
+	for name, v := range map[string]string{"cred-1": "leader's", own: "leader's", other: "leader's"} {
 		if err := l.mgr.PutSecret(name, []byte(v), false); err != nil {
 			t.Fatal(err)
 		}
@@ -616,11 +637,15 @@ func TestMembersChangeOnlyWhatIsTheirs(t *testing.T) {
 	if err := f.mgr.PutSecret("cred-2", []byte("new"), false); err != nil {
 		t.Errorf("a member creates a secret: %v", err)
 	}
-	if err := f.mgr.PutSecret("session-1", []byte("member's"), false); err != nil {
+	if err := f.mgr.PutSecret(own, []byte("member's"), false); err != nil {
 		t.Errorf("a member changes its own kind of secret: %v", err)
 	}
-	if err := f.mgr.PutSecret("session-1", nil, true); err != nil {
+	if err := f.mgr.PutSecret(own, nil, true); err != nil {
 		t.Errorf("a member deletes its own kind of secret: %v", err)
+	}
+	// The member is the one its certificate names (ADR 0051).
+	if err := f.mgr.PutSecret(other, []byte("member's"), false); err == nil {
+		t.Errorf("%s wrote another member's session", f.id)
 	}
 	for _, try := range []struct {
 		name   string
@@ -643,5 +668,76 @@ func TestMembersChangeOnlyWhatIsTheirs(t *testing.T) {
 	}
 	if _, ok := l.mgr.Node().State().Tokens[tokenHash("made-up")]; ok {
 		t.Error("the made-up token is in the state")
+	}
+}
+
+// A sign-in goes to the leader with its cookies and comes back to the
+// member when the leader passes it back, has gone, or cannot be reached
+// (ADR 0051).
+func TestSignInsGoToTheLeaderWithTheirProof(t *testing.T) {
+	a, b, c := trio(t)
+	l := leaderOf(t, a, b, c)
+	var f *box
+	for _, n := range []*box{a, b, c} {
+		if n != l {
+			f = n
+			break
+		}
+	}
+	served := ""
+	here := func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		served = string(body)
+		fmt.Fprint(w, "served here")
+	}
+	signIn := func(identity string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("POST", "/login", strings.NewReader("username=alice"))
+		req.Header.Set("Cookie", "testudo_step=s1")
+		req.GetBody = func() (io.ReadCloser, error) { return io.NopCloser(strings.NewReader("username=alice")), nil }
+		rec := httptest.NewRecorder()
+		f.mgr.ForwardWith(rec, req, ForwardOptions{Identity: identity, Credentials: true, Here: here})
+		return rec
+	}
+	rec := signIn(`{"sign_in":true}`)
+	if body := rec.Body.String(); rec.Code != 200 || body != `served by `+l.id+` cookie "testudo_step=s1" host example.com` {
+		t.Fatalf("sign-in at the leader: %d %q", rec.Code, body)
+	}
+	rec = signIn("not-mine")
+	if rec.Body.String() != "served here" || served != "username=alice" {
+		t.Fatalf("passed back: %q, the member read %q", rec.Body.String(), served)
+	}
+	// The leader gone: the member answers.
+	served = ""
+	l.down()
+	wait(t, f.id+" sees no leader", func() bool { return f.mgr.LeaderAPI() == "" || f.mgr.LeaderAPI() != l.cfg.APIBind })
+	if rec = signIn(`{"sign_in":true}`); rec.Body.String() != "served here" && !strings.HasPrefix(rec.Body.String(), "served by ") {
+		t.Fatalf("without the old leader: %q", rec.Body.String())
+	}
+}
+
+// AskLeader runs the question on the leader, with the asker as its
+// certificate names it; on the leader it runs there.
+func TestAskLeader(t *testing.T) {
+	a, b, c := trio(t)
+	l := leaderOf(t, a, b, c)
+	for _, n := range []*box{a, b, c} {
+		out, err := n.mgr.AskLeader(ctx, "ping", []byte(`{"x":1}`))
+		want := fmt.Sprintf(`{"from":%q,"op":"ping","at":%q,"body":{"x":1}}`, n.id, l.id)
+		if err != nil || string(out) != want {
+			t.Errorf("%s asked: %s %v, want %s", n.id, out, err, want)
+		}
+		_, err = n.mgr.AskLeader(ctx, "refuse", nil)
+		var le *LeaderError
+		if !errors.As(err, &le) || le.Msg != "no, "+n.id {
+			t.Errorf("%s: refusal %v", n.id, err)
+		}
+	}
+	// Not without a member certificate.
+	anon := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}
+	if res, err := anon.Post("https://"+l.cfg.APIBind+"/cluster/v1/ask", "application/json", strings.NewReader(`{"op":"ping"}`)); err == nil {
+		res.Body.Close()
+		if res.StatusCode != http.StatusUnauthorized {
+			t.Errorf("asked without a certificate: %d", res.StatusCode)
+		}
 	}
 }

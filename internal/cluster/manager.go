@@ -112,12 +112,14 @@ type Config struct {
 	// for the pair between them, and answers with this member's end of it
 	// (ADR 0048, decision 3).
 	FabricPunch func(from string, body []byte) ([]byte, error)
-	// MemberSecret names the secrets a member that does not lead may
-	// change or delete once they exist: what a member writes for the
-	// people who use it (sessions, their second factor). Any other secret
-	// a member may only create; changing one that exists is the leader's
-	// (GHSA-7fc2-j2m6-3r6q). Nil: none.
-	MemberSecret func(name string) bool
+	// MemberSecret decides whether the member from, which does not lead,
+	// may write the secret name: exists says whether the cluster has it,
+	// remove whether the write deletes it (GHSA-7fc2-j2m6-3r6q,
+	// GHSA-fg3q-fv4j-xwrg). Nil: a member only creates secrets.
+	MemberSecret func(from, name string, exists, remove bool) bool
+	// Ask answers a member's question to the leader (AskLeader): from is
+	// the member its certificate names.
+	Ask func(from, op string, body []byte) ([]byte, error)
 	// LocalOnly names the secrets that belong to this member alone; every
 	// other secret the node has when it starts a cluster goes to the
 	// cluster with it (keys the model refers to, local users' passwords).
@@ -815,8 +817,53 @@ const forwardWait = 5 * time.Second
 // leader's answer. identity travels with it; the leader trusts it because
 // only a member can reach the endpoint.
 func (m *Manager) Forward(w http.ResponseWriter, r *http.Request, identity string) {
+	m.ForwardWith(w, r, ForwardOptions{Identity: identity})
+}
+
+// HereHeader, on the leader's answer to a forwarded sign-in, says the
+// sign-in is not the leader's to check (a host account of the member):
+// the member that passed it on takes it itself (ADR 0051).
+const HereHeader = "X-Testudo-Sign-In-Here"
+
+// ForwardOptions says how a request goes to the leader.
+type ForwardOptions struct {
+	// Identity is who asks, as the leader is told (X-Testudo-Identity).
+	Identity string
+	// Credentials keeps the request's cookies and Authorization header:
+	// a sign-in carries its proof (and its step) to the leader. Every
+	// other request leaves them here.
+	Credentials bool
+	// Here, when set, takes the request instead of an error when there
+	// is no leader, it cannot be reached, or it answers with HereHeader.
+	// The request's body must be readable again (GetBody).
+	Here func(w http.ResponseWriter, r *http.Request)
+}
+
+// errHere ends a forward whose answer HereHeader marks.
+var errHere = errors.New("the leader passed the request back")
+
+// ForwardWith passes r on to the leader as o says.
+func (m *Manager) ForwardWith(w http.ResponseWriter, r *http.Request, o ForwardOptions) {
+	here := func(err error) bool {
+		if o.Here == nil {
+			return false
+		}
+		if r.GetBody != nil {
+			if body, berr := r.GetBody(); berr == nil {
+				r.Body = body
+			}
+		}
+		if !errors.Is(err, errHere) {
+			log.Printf("cluster: the leader cannot take a forwarded request (%v); this member answers it", err)
+		}
+		o.Here(w, r)
+		return true
+	}
 	api := m.LeaderAPI()
 	if api == "" {
+		if here(ErrNoQuorum) {
+			return
+		}
 		http.Error(w, "the cluster has no leader: this member is read-only until it can reach a majority", http.StatusServiceUnavailable)
 		return
 	}
@@ -826,12 +873,20 @@ func (m *Manager) Forward(w http.ResponseWriter, r *http.Request, identity strin
 			pr.SetURL(&url.URL{Scheme: "https", Host: api, Path: "/cluster/v1/forward"})
 			pr.Out.URL.Path = "/cluster/v1/forward" + r.URL.Path
 			pr.Out.URL.RawQuery = r.URL.RawQuery
-			pr.Out.Header.Del("Cookie")
-			pr.Out.Header.Del("Authorization")
-			pr.Out.Header.Set("X-Testudo-Identity", identity)
+			// The leader checks the origin of a change against the host
+			// the browser asked for.
+			pr.Out.Host = r.Host
+			if !o.Credentials {
+				pr.Out.Header.Del("Cookie")
+				pr.Out.Header.Del("Authorization")
+			}
+			pr.Out.Header.Set("X-Testudo-Identity", o.Identity)
 			pr.Out.Header.Set("X-Testudo-Via", m.cfg.ID)
 		},
 		ModifyResponse: func(res *http.Response) error {
+			if o.Here != nil && res.Header.Get(HereHeader) != "" {
+				return errHere
+			}
 			index, err := strconv.ParseUint(res.Header.Get(IndexHeader), 10, 64)
 			res.Header.Del(IndexHeader)
 			if node := m.Node(); err == nil && node != nil && !node.WaitApplied(index, forwardWait) {
@@ -840,10 +895,59 @@ func (m *Manager) Forward(w http.ResponseWriter, r *http.Request, identity strin
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
+			if here(err) {
+				return
+			}
 			http.Error(w, "the leader cannot be reached: "+err.Error(), http.StatusBadGateway)
 		},
 	}
 	proxy.ServeHTTP(w, r)
+}
+
+// AskLeader has the leader do op with body and returns its answer, once
+// this member has applied what the leader wrote doing it. On the leader
+// (or a node in no cluster) op runs here. The leader runs Config.Ask with
+// the asking member's name from its certificate.
+func (m *Manager) AskLeader(ctx context.Context, op string, body []byte) ([]byte, error) {
+	node := m.Node()
+	if node == nil || node.IsLeader() {
+		if m.cfg.Ask == nil {
+			return nil, errors.New("cluster: this node answers no questions")
+		}
+		out, err := m.cfg.Ask(m.cfg.ID, op, body)
+		if err != nil {
+			return nil, &LeaderError{Msg: err.Error()}
+		}
+		return out, nil
+	}
+	var ans askAnswer
+	if err := m.send(ctx, "/cluster/v1/ask", askRequest{Op: op, Body: body}, &ans); err != nil {
+		return nil, err
+	}
+	if ans.Index > 0 {
+		node.WaitApplied(ans.Index, forwardWait)
+	}
+	if ans.Error != "" {
+		return nil, &LeaderError{Msg: ans.Error}
+	}
+	return ans.Body, nil
+}
+
+// LeaderError is the leader's refusal of a question (AskLeader), as
+// opposed to not reaching it.
+type LeaderError struct{ Msg string }
+
+func (e *LeaderError) Error() string { return e.Msg }
+
+type askRequest struct {
+	Op   string          `json:"op"`
+	Body json.RawMessage `json:"body,omitempty"`
+}
+
+type askAnswer struct {
+	Body  json.RawMessage `json:"body,omitempty"`
+	Error string          `json:"error,omitempty"`
+	Index uint64          `json:"index"`
 }
 
 // indexWriter stamps the leader's log index on a forwarded answer as its
@@ -1050,7 +1154,37 @@ func (m *Manager) routes() http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(out)
 	}))
+	mux.HandleFunc("POST /cluster/v1/ask", member(func(w http.ResponseWriter, r *http.Request, from string) {
+		if !m.strictPeer(r, from) {
+			http.Error(w, "the certificate does not carry the member's key", http.StatusUnauthorized)
+			return
+		}
+		node, ok := m.leaderOnly(w)
+		if !ok {
+			return
+		}
+		var in askRequest
+		if !readJSON(w, r, &in) {
+			return
+		}
+		ans := askAnswer{}
+		if m.cfg.Ask == nil {
+			ans.Error = "this member answers no questions"
+		} else if out, err := m.cfg.Ask(from, in.Op, in.Body); err != nil {
+			ans.Error = err.Error()
+		} else {
+			ans.Body = out
+		}
+		ans.Index = node.AppliedCommand()
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(ans)
+	}))
 	mux.HandleFunc("/cluster/v1/forward/", member(func(w http.ResponseWriter, r *http.Request, from string) {
+		// A forwarded request may carry a sign-in: the member's own key.
+		if !m.strictPeer(r, from) {
+			http.Error(w, "the certificate does not carry the member's key", http.StatusUnauthorized)
+			return
+		}
 		node, ok := m.leaderOnly(w)
 		if !ok {
 			return
@@ -1219,7 +1353,7 @@ func (m *Manager) handlePropose(w http.ResponseWriter, r *http.Request, from str
 			http.Error(w, "unreadable secret", http.StatusBadRequest)
 			return
 		}
-		if err := m.memberSecret(op); err != nil {
+		if err := m.memberSecret(from, op); err != nil {
 			log.Printf("cluster: refused %s's write of secret %q: %v", from, op.Name, err)
 			http.Error(w, err.Error(), http.StatusForbidden)
 			return
@@ -1238,17 +1372,23 @@ func (m *Manager) handlePropose(w http.ResponseWriter, r *http.Request, from str
 	_ = json.NewEncoder(w).Encode(proposeAck{Index: node.AppliedCommand()})
 }
 
-// memberSecret decides whether a member that does not lead may write op:
-// never the cluster's own entries; a secret that does not exist yet, yes;
-// one that exists, only when Config.MemberSecret names it.
-func (m *Manager) memberSecret(op SecretOp) error {
+// memberSecret decides whether the member from, which does not lead, may
+// write op: never the cluster's own entries; otherwise as
+// Config.MemberSecret says, or, without one, a secret that does not exist
+// yet.
+func (m *Manager) memberSecret(from string, op SecretOp) error {
 	if strings.HasPrefix(op.Name, caName+"-") {
 		return errors.New("the cluster's own secrets are the leader's")
 	}
-	if _, err := m.local.Get(op.Name); err != nil {
-		return nil // nothing there yet (or nothing to delete)
+	_, err := m.local.Get(op.Name)
+	exists := err == nil
+	if m.cfg.MemberSecret != nil {
+		if m.cfg.MemberSecret(from, op.Name, exists, op.Remove) {
+			return nil
+		}
+		return errors.New("this secret is changed by the leader only")
 	}
-	if m.cfg.MemberSecret != nil && m.cfg.MemberSecret(op.Name) {
+	if !exists {
 		return nil
 	}
 	return errors.New("a secret the cluster has is changed by the leader only")
