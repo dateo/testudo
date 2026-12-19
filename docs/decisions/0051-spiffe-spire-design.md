@@ -1579,7 +1579,17 @@ Still open:
 
 | ID | Decision | Recommendation |
 | --- | --- | --- |
-| O3 | Keep the URI name constraint on identity authorities if the PoC shows a consumer rejects it | drop it and record the consumer; the bundle stays per trust domain either way |
+| O3 | Keep the URI name constraint on identity authorities if the PoC shows a consumer rejects it | **keep it**: no consumer checked so far rejects it (below); check BoringSSL with the first Envoy consumer |
+
+PoC result for O3 (2026-12-19). The chain is identity authority (critical
+`nameConstraints` permitting URI `<trust domain>`, path length 1), then a CA
+like SPIRE's (path length 0), then an X509-SVID. Go's `crypto/x509`, go-spiffe's
+`x509svid.Verify` and OpenSSL 3.0 (`openssl verify -x509_strict`) accept the
+chain for an ID of the trust domain and refuse the same chain for an ID of
+another (`permitted subtree violation`). The same holds against the real
+SPIRE 1.16.1 server signing through the disk UpstreamAuthority. Tests:
+`internal/spirestage` (`TestNameConstraintAcrossSPIREsCA`,
+`TestNetnsSPIRESingleNode`) and `internal/spiffeauth`.
 
 ## 11. Parked
 

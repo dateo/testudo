@@ -19647,6 +19647,12 @@
             "title": "Overrides",
             "type": "array"
           },
+          "poc_allow": {
+            "description": "The one SPIFFE ID, of this trust domain, that the proof of concept's mTLS listener (127.0.0.1:8444) lets in; empty lets none in.",
+            "maxLength": 2048,
+            "title": "Allowed workload (proof of concept)",
+            "type": "string"
+          },
           "scope": {
             "description": "Global or one site or one node.",
             "minLength": 1,

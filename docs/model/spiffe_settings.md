@@ -4,14 +4,14 @@ title: "SPIFFE settings (spiffe_settings)"
 description: "SPIFFESettings are how the cluster issues SPIFFE identities: whether it does, the name of its trust domain and the lifetimes SPIRE issues with; the kind's fields, validation, references and permissions."
 tags: [model, configuration, spiffe-settings]
 status: stable
-timestamp: "2026-12-19T10:55:20Z"
+timestamp: "2026-12-19T11:09:19Z"
 resource: "testudo:model/spiffe_settings"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-19T10:55:20Z }
+generated: { by: process:docgen, at: 2026-12-19T11:09:19Z }
 ---
 
 # SPIFFE settings
@@ -51,6 +51,7 @@ SPIFFESettings are how the cluster issues SPIFFE identities: whether it does, th
 | `meta.updated_at` | time.Time | - | none | meta | read | When the object last changed; set by the server. |
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
+| `poc_allow` | string | omitempty,max=2048 | none | general | read | The one SPIFFE ID, of this trust domain, that the proof of concept's mTLS listener (127.0.0.1:8444) lets in; empty lets none in. |
 | `trust_domain` | string | omitempty,max=255 | none | general | read | The cluster's SPIFFE trust domain, a DNS name the organisation controls such as fw.example.com: lowercase letters, digits, dots, dashes and underscores. Empty is <the UUID of these settings>.testudo.invalid, a name of this cluster alone that federation partners cannot use. Changing it means a new trust domain: every identity is issued again. |
 | `x509_svid_ttl` | string | omitempty,duration | none | general | read | How long a workload's X.509-SVID lasts, such as 1h; empty is 1h. Shorter limits what a stolen key is worth, longer keeps workloads working through a longer loss of the cluster's quorum. |
 

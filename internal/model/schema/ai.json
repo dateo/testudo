@@ -11113,6 +11113,10 @@
           "unit": "none"
         },
         {
+          "path": "poc_allow",
+          "doc": "The one SPIFFE ID, of this trust domain, that the proof of concept's mTLS listener (127.0.0.1:8444) lets in; empty lets none in."
+        },
+        {
           "path": "trust_domain",
           "doc": "The cluster's SPIFFE trust domain, a DNS name the organisation controls such as fw.example.com: lowercase letters, digits, dots, dashes and underscores. Empty is <the UUID of these settings>.testudo.invalid, a name of this cluster alone that federation partners cannot use. Changing it means a new trust domain: every identity is issued again."
         },
