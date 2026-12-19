@@ -1572,14 +1572,14 @@ Decided on 2026-12-19:
 | O4 | TPM DevID provisioning in manufacturing | **not in the first release; x509pop first** |
 | O5 | Default workload X.509-SVID TTL | **1 h** for workloads; 12 h for Testudo's components |
 | O6 | Turn `spiffe_settings.enabled` on by default for new clusters after PR 12 | **no**: SPIFFE stays opt-in for every cluster |
+| O7 | Name of the trust domain when the operator gives none at init | **`<cluster-uuid>.testudo.invalid`** with a console warning, never a guess from the hostname |
+| O8 | Supported Traefik version for SPIFFE features | **3.8.x**, bumped in PR 14 |
 
 Still open:
 
 | ID | Decision | Recommendation |
 | --- | --- | --- |
 | O3 | Keep the URI name constraint on identity authorities if the PoC shows a consumer rejects it | drop it and record the consumer; the bundle stays per trust domain either way |
-| O7 | Name of the trust domain when the operator gives none at init | `<cluster-uuid>.testudo.invalid` with a console warning, never a guess from the hostname |
-| O8 | Supported Traefik version for SPIFFE features | bump to 3.8.x in PR 14 |
 
 ## 11. Parked
 
