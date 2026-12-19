@@ -890,7 +890,7 @@ trust_domain: fw.example.com         # set once at init, read-only after
 x509_svid_ttl: 1h                    # default for workload identities
 jwt_svid_ttl: 5m
 component_svid_ttl: 12h              # Testudo's own components
-ca_ttl: 24h
+ca_ttl: 168h                         # 7 days: SPIRE guarantees an SVID at most a sixth of it
 agent_ttl: 24h
 api_listener: { port: 8444, zones: [ { id: … } ] }
 bundle_endpoint: { enabled: true, profile: https_spiffe }
@@ -1198,10 +1198,10 @@ sequenceDiagram
 | Credential | TTL | Renewed | Notes |
 | --- | --- | --- | --- |
 | Identity authority | 10 y, like ADR 0050's | retire and replace through ADR 0050's states | key never leaves the voter |
-| SPIRE server CA (intermediate) | `ca_ttl` 24 h | SPIRE prepares at 1/6 left | minted by the plugin |
+| SPIRE server CA (intermediate) | `ca_ttl` 7 d | SPIRE prepares the next at ½, activates it at ⅙ left | minted by the plugin; 7 d so the 24 h agent SVIDs fit |
 | Agent SVID | `agent_ttl` 24 h | agent, at ½ | |
 | Testudo component SVIDs | 12 h | agent, at ½ | survive a 6-hour server outage before renewal is due |
-| Workload X.509-SVID | 1 h default, per identity | agent, at ½ | SPIRE: `SVID TTL ≤ min(ca_ttl/6, 7 d)` = 4 h with a 24 h CA |
+| Workload X.509-SVID | 1 h default, per identity | agent, at ½ | SPIRE guarantees `SVID TTL ≤ min(ca_ttl/6, 7 d)` for every SVID, agents' included: 28 h with a 7-day CA; the model refuses longer |
 | JWT-SVID | 5 min | on request | audience-bound |
 | Exchange credential (node) | 72 h | with the member certificate | |
 | Exchange credential (host) | 30 d | EST `simplereenroll` | |
@@ -1368,7 +1368,7 @@ server {
   log_level = "INFO"
   log_format = "json"
   ca_key_type = "ec-p256"
-  ca_ttl = "24h"
+  ca_ttl = "168h"
   default_x509_svid_ttl = "1h"
   default_jwt_svid_ttl = "5m"
   agent_ttl = "24h"
