@@ -1,0 +1,48 @@
+# The SPIRE server of the cluster's trust domain (ADR 0052), started and
+# stopped by Testudo on the Raft leader only. Its datastore is a cache:
+# Testudo rebuilds registrations from the model. Its API socket is in
+# /run/testudo-spire/server/private, which Testudo (root's group) reaches
+# and nobody else: every caller there is a SPIRE admin.
+[Unit]
+Description=SPIRE server for Testudo
+Documentation=file:///usr/share/doc/testudo/operations.md
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/var/lib/testudo-spire/server.conf
+
+[Service]
+Type=simple
+User=testudo-spire
+Group=root
+ExecStart=/usr/lib/testudo/spire/bin/spire-server run -config /var/lib/testudo-spire/server.conf
+Restart=on-failure
+RestartSec=2s
+RuntimeDirectory=testudo-spire/server
+RuntimeDirectoryMode=0750
+UMask=0027
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ProtectSystem=strict
+ReadWritePaths=/var/lib/testudo-spire/server
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=multi-user.target

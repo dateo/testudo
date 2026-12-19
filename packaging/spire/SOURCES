@@ -1,0 +1,13 @@
+# The SPIRE release Testudo ships (ADR 0052): the appliance image and the
+# netns tests take this version. scripts/spire/build.sh refuses a tarball
+# whose SHA-256 is not the one here; the checksums are the ones in
+# upstream's spire-<version>-linux-<arch>-musl_sha256sum.txt (upstream
+# signs no release files). The musl builds are static. Change them only
+# together, for a new upstream release, and run the tests.
+VERSION=1.16.1
+URL_BASE=https://github.com/spiffe/spire/releases/download/v1.16.1
+SHA256_amd64=ee687fa253b43deab0c559390478a3973003ddbf95332eb2a32865ad83263bbd
+SHA256_arm64=b0510ece8986e0100b36939733d09a5af0e18cabd13348f7dfa3d39b1970b92b
+# 2026-12-14T15:58:07Z, the release's publication: fixes every timestamp
+# the package holds.
+SOURCE_DATE_EPOCH=1797263887

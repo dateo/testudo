@@ -34,6 +34,10 @@ if [ "$mode" = netns ]; then
 	apt-get install -y -q --no-install-recommends $pkgs >>"$R/apt.log" 2>&1 || say "FAILED apt-get install (see results/apt.log)"
 	apt-get install -y -q --no-install-recommends "$P/testudo-traefik.deb" "$P/testudo-freeradius.deb" >>"$R/apt.log" 2>&1 ||
 		say "FAILED installing the Traefik and FreeRADIUS packages"
+	# SPIRE's binaries only, not its units: with the units the daemons
+	# would run under systemd, outside the tests' network namespaces.
+	dpkg-deb --fsys-tarfile "$P/testudo-spire.deb" | tar -x -C / ./usr/lib/testudo/spire ||
+		say "FAILED unpacking the SPIRE binaries"
 	# What the test container does not have and the VM does:
 	# - AppArmor confines Kea, chronyd, unbound and charon to the
 	#   distribution's paths, not the tests' temporary ones.

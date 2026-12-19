@@ -150,6 +150,21 @@ if [ -n "$pkgv" ] && [ -x /usr/bin/traefik ]; then
 else
 	bad "traefik is not installed (testudo-traefik ${pkgv:-missing}): the load balancer's proxy and https access cannot run"
 fi
+
+echo "== workload identity"
+# SPIRE (docs/decisions/0052-spire-on-the-appliance.md): Testudo's package
+# in every image; Testudo starts the agent, and the server on the leader,
+# only while SPIFFE is enabled.
+spire=/usr/lib/testudo/spire/bin
+pkgv=$(dpkg-query -W -f '${Version}' testudo-spire 2>/dev/null)
+if [ -n "$pkgv" ] && [ -x "$spire/spire-agent" ] && [ -x "$spire/spire-server" ]; then
+	av=$("$spire/spire-agent" --version 2>&1)
+	sv=$("$spire/spire-server" --version 2>&1)
+	[ "${pkgv%%-*}" = "$av" ] && [ "$av" = "$sv" ] && ok "spire $av from testudo-spire $pkgv ($spire)" ||
+		bad "spire-agent says ${av:-?} and spire-server ${sv:-?}, the package testudo-spire is $pkgv"
+else
+	bad "spire is not installed (testudo-spire ${pkgv:-missing}): SPIFFE identities cannot be issued"
+fi
 [ -e /usr/local/bin/traefik ] && info "/usr/local/bin/traefik is there too and not used (/usr/bin/traefik comes first; an image update removes it)"
 
 echo "== services"

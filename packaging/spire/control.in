@@ -1,0 +1,15 @@
+Package: testudo-spire
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: Testudo <testudo@users.noreply.github.com>
+Section: net
+Priority: optional
+Installed-Size: @SIZE@
+Depends: adduser
+Homepage: https://github.com/dateo/testudo
+Description: SPIRE server and agent for Testudo's workload identities
+ The upstream SPIRE release Testudo is tested with, installed under
+ /usr/lib/testudo/spire. Testudo renders their configuration from its
+ model and starts the agent on every node and the server on the cluster's
+ leader while SPIFFE is enabled; neither unit is enabled on its own.
+ Apache-2.0: the licence is in /usr/share/doc/testudo-spire.

@@ -50,6 +50,7 @@ if [ "$mode" = netns ]; then
 	CGO_ENABLED=0 go build -o "$tree/testudo" ./cmd/testudo
 	cp packaging/systemd/testudo.service "$tree/"
 	cp "$(sh scripts/traefik/build.sh --arch amd64)" "$tree/testudo-traefik.deb"
+	cp "$(sh scripts/spire/build.sh --arch amd64)" "$tree/testudo-spire.deb"
 	deb=$(ls dist/freeradius/debian-13/testudo-freeradius_*~debian13_amd64.deb 2>/dev/null | tail -1 || true)
 	if [ -z "$deb" ]; then
 		echo "no dist/freeradius/debian-13 package: sh scripts/freeradius/build.sh --target debian-13" >&2
