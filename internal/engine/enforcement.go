@@ -76,9 +76,7 @@ var consumers = map[model.Kind][]string{
 
 // storedOnly are kinds nothing acts on yet, with the reason; a kind added
 // without wiring fails TestEveryKindIsEnforcedOrStoredOnly.
-var storedOnly = map[model.Kind]string{
-	model.KindSPIFFESettings: "SPIRE is not started yet (docs/decisions/0051-spiffe-spire-design.md §9)",
-}
+var storedOnly = map[model.Kind]string{}
 
 // KindEnforcement is how one kind is enforced on this node.
 type KindEnforcement struct {

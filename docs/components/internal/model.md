@@ -4,12 +4,12 @@ title: "internal/model"
 description: "Package model is the single source of truth for everything the appliance can be configured to do."
 tags: [components, go, internal]
 status: stable
-timestamp: "2026-12-19T10:53:08Z"
+timestamp: "2026-12-19T11:03:16Z"
 resource: "testudo:go/internal/model"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/"
-generated: { by: process:docgen, at: 2026-12-19T10:53:08Z }
+generated: { by: process:docgen, at: 2026-12-19T11:03:16Z }
 ---
 
 # internal/model
@@ -69,6 +69,7 @@ Package model is the single source of truth for everything the appliance can be 
 - [internal/policylookup](policylookup.md)
 - [internal/posture](posture.md)
 - [internal/radstage](radstage.md)
+- [internal/spirestage](spirestage.md)
 - [internal/svcrender](svcrender.md)
 - [internal/svcstage](svcstage.md)
 - [internal/testutil/goldencase](testutil/goldencase.md)

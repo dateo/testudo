@@ -16,6 +16,7 @@
 * [SAML](saml.md) - Logging in to the console with a SAML 2.0 identity provider (single sign-on).
 * [SCEP and PKCS #7](scep.md) - Certificate enrolment of devices for network access, over SCEP.
 * [Sentry SDK](sentry-go.md) - Optional crash and error reporting to a Sentry server named in the settings.
+* [SPIRE API SDK and gRPC](spire-api-sdk.md) - The generated Go client of SPIRE's server API, and gRPC, which it and go-spiffe's Workload API client speak over local sockets.
 * [SQLite (modernc.org/sqlite)](sqlite.md) - The local database of metrics, samples and the log store, in pure Go without cgo.
 * [TACACS+](tacacs.md) - Console sign-in against TACACS+ servers, as network equipment does.
 * [uuid](uuid.md) - UUIDs: object IDs of the model and the stable IDs of devices.
