@@ -30606,6 +30606,269 @@
       ]
     },
     {
+      "kind": "spiffe_settings",
+      "plural": "spiffe-settings",
+      "title": "SPIFFE settings",
+      "menu": "system/settings",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "doc": "Unique per type; letters digits dot dash underscore.",
+          "perm_group": "general",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2,
+          "doc": "Free text for people: what the object is for. Empty says nothing.",
+          "perm_group": "general"
+        },
+        {
+          "name": "enabled",
+          "label": "Issue SPIFFE identities",
+          "type": "boolean",
+          "order": 10,
+          "help": "Starts the SPIRE agent on every node and its server on the cluster's leader",
+          "doc": "Starts the SPIRE agent on every node and the SPIRE server on the cluster's leader, so Testudo's components and registered workloads get SPIFFE identities. Off by default.",
+          "perm_group": "general"
+        },
+        {
+          "name": "trust_domain",
+          "label": "Trust domain",
+          "type": "string",
+          "order": 20,
+          "help": "A DNS name your organisation controls. Changing it later means issuing every identity again",
+          "doc": "The cluster's SPIFFE trust domain, a DNS name the organisation controls such as fw.example.com: lowercase letters, digits, dots, dashes and underscores. Empty is <the UUID of these settings>.testudo.invalid, a name of this cluster alone that federation partners cannot use. Changing it means a new trust domain: every identity is issued again.",
+          "perm_group": "general"
+        },
+        {
+          "name": "x509_svid_ttl",
+          "label": "Workload certificate lifetime",
+          "type": "string",
+          "order": 30,
+          "help": "Empty is 1h",
+          "doc": "How long a workload's X.509-SVID lasts, such as 1h; empty is 1h. Shorter limits what a stolen key is worth, longer keeps workloads working through a longer loss of the cluster's quorum.",
+          "perm_group": "general",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "component_svid_ttl",
+          "label": "Component certificate lifetime",
+          "type": "string",
+          "order": 40,
+          "help": "Testudo's own daemons. Empty is 12h",
+          "doc": "How long the X.509-SVIDs of Testudo's own components (the engine, the proxy) last, such as 12h; empty is 12h.",
+          "perm_group": "general",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "ca_ttl",
+          "label": "Signing certificate lifetime",
+          "type": "string",
+          "order": 50,
+          "help": "Empty is 168h (7 days). SPIRE issues no certificate for longer than a sixth of it",
+          "doc": "How long the SPIRE server's signing certificate lasts, such as 168h; empty is 168h (7 days). SPIRE guarantees no SVID, the agents' own included, a lifetime longer than a sixth of it, and never more than 7 days.",
+          "perm_group": "general",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "agent_ttl",
+          "label": "Agent certificate lifetime",
+          "type": "string",
+          "order": 60,
+          "help": "Empty is 24h",
+          "doc": "How long a SPIRE agent's own SVID lasts, such as 24h; empty is 24h.",
+          "perm_group": "general",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "doc": "Global or one site or one node.",
+          "perm_group": "scope",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+          "perm_group": "scope",
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "doc": "The site or node where the values apply.",
+              "perm_group": "general",
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "doc": "The fields replaced there and their values, by JSON name.",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid",
+          "readonly": true,
+          "perm_group": "meta",
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901,
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902,
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903,
+          "doc": "The person or process that created the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904,
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905,
+          "doc": "The person or process that last changed the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906,
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+          "perm_group": "meta"
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+          "readonly": true,
+          "perm_group": "meta",
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "doc": "The kind of the object named, such as nat_rule.",
+              "perm_group": "general",
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "doc": "The identifier of the object named.",
+              "format": "uuid",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
       "kind": "update_policy",
       "plural": "update-policies",
       "title": "Update policy",

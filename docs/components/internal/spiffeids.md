@@ -4,12 +4,12 @@ title: "internal/spiffeids"
 description: "Package spiffeids builds and checks the SPIFFE IDs of ADR 0054: one trust domain per cluster, and IDs that carry only fixed words and model UUIDs."
 tags: [components, go, internal]
 status: stable
-timestamp: "2026-12-19T10:53:08Z"
+timestamp: "2026-12-19T10:53:58Z"
 resource: "testudo:go/internal/spiffeids"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/spiffeids/"
-generated: { by: process:docgen, at: 2026-12-19T10:53:08Z }
+generated: { by: process:docgen, at: 2026-12-19T10:53:58Z }
 ---
 
 # internal/spiffeids
@@ -22,6 +22,10 @@ Package spiffeids builds and checks the SPIFFE IDs of ADR 0054: one trust domain
 | --- | --- |
 | Package | `github.com/dateo/testudo/internal/spiffeids` |
 | Files | 1 |
+
+## Used by
+
+- [internal/confstore](confstore.md)
 
 ## Technologies
 

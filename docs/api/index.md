@@ -715,6 +715,12 @@
 * [/api/v1/snmp-users/{id}/uses](snmp-users-id-uses.md) - GET List the objects this SNMP user references.
 * [/api/v1/snmp-users/{id}](snmp-users-id.md) - DELETE Delete a SNMP user; GET Read a SNMP user; PUT Replace a SNMP user.
 * [/api/v1/snmp-users](snmp-users.md) - GET List SNMP user objects; POST Create a SNMP user.
+* [/api/v1/spiffe-settings/{id}/effective](spiffe-settings-id-effective.md) - GET The SPIFFE settings as one site or node sees it, with the origin of every overridden field.
+* [/api/v1/spiffe-settings/{id}/references](spiffe-settings-id-references.md) - GET What this SPIFFE settings uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
+* [/api/v1/spiffe-settings/{id}/used-by](spiffe-settings-id-used-by.md) - GET List the objects that reference this SPIFFE settings.
+* [/api/v1/spiffe-settings/{id}/uses](spiffe-settings-id-uses.md) - GET List the objects this SPIFFE settings references.
+* [/api/v1/spiffe-settings/{id}](spiffe-settings-id.md) - DELETE Delete a SPIFFE settings; GET Read a SPIFFE settings; PUT Replace a SPIFFE settings.
+* [/api/v1/spiffe-settings](spiffe-settings.md) - GET List SPIFFE settings objects; POST Create a SPIFFE settings.
 * [/api/v1/tacacs-servers/{id}/effective](tacacs-servers-id-effective.md) - GET The TACACS+ server as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/tacacs-servers/{id}/references](tacacs-servers-id-references.md) - GET What this TACACS+ server uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
 * [/api/v1/tacacs-servers/{id}/used-by](tacacs-servers-id-used-by.md) - GET List the objects that reference this TACACS+ server.
