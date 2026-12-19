@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/netip"
+	"sort"
 	"strings"
 	"time"
 
@@ -180,6 +181,9 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 			return
 		}
 		p, err := s.verifyForwarded(s.modelState(), fw, r.Header.Get("X-Testudo-Via"))
+		if err == nil && p.Source == "system" && !systemPath(r.URL.Path) {
+			err = errors.New("the system actor writes access grants, users, endpoints and device certificates only")
+		}
 		if err != nil {
 			http.Error(w, "forbidden: "+err.Error(), http.StatusForbidden)
 			return
@@ -188,6 +192,16 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		api.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), sessionCtxKey, rec)))
 	})
 	return nil
+}
+
+// nodeScoped limits each permission to the node id.
+func nodeScoped(perms []string, node string) []string {
+	out := make([]string, 0, len(perms))
+	for _, p := range perms {
+		base, _, _ := strings.Cut(p, "@")
+		out = append(out, base+"@node:"+node)
+	}
+	return out
 }
 
 // apiIdentity is a session as the API sees it.
@@ -234,10 +248,30 @@ type forwarded struct {
 	System bool `json:"system,omitempty"`
 }
 
-// systemKinds are what the system actor writes through the leader; its
-// rights on a forward are write on these kinds' areas, whatever the
-// member claims.
-var systemKinds = []model.Kind{model.KindAccessGrant, model.KindUser, model.KindDeviceCertificate}
+// systemKinds are what the system actor writes through the leader: a
+// forward as the system reaches these kinds' endpoints and the
+// confirmation only, with write on their areas, whatever the member
+// claims (GHSA-cmf6-w93v-4r68).
+var systemKinds = []model.Kind{model.KindAccessGrant, model.KindUser, model.KindNACEndpoint, model.KindDeviceCertificate}
+
+// systemPath reports whether a forward as the system may reach path: the
+// collection or an object of a systemKinds kind, or the confirmation.
+func systemPath(path string) bool {
+	if path == "/api/v1/apply/confirm" {
+		return true
+	}
+	rest, ok := strings.CutPrefix(path, "/api/v1/")
+	if !ok {
+		return false
+	}
+	plural, id, _ := strings.Cut(rest, "/")
+	for _, k := range systemKinds {
+		if info, ok := model.Lookup(string(k)); ok && info.Plural == plural && !strings.Contains(id, "/") {
+			return true
+		}
+	}
+	return false
+}
 
 func forwardedIdentity(rec *sessionRecord) forwarded {
 	fw := forwarded{Identity: apiIdentity(rec), Login: rec.login}
@@ -276,21 +310,27 @@ func (s *Server) verifyForwarded(st *confstore.State, fw forwarded, via string) 
 				allowed[area+":write"] = true
 			}
 		}
-		var perms []string
-		for _, p := range fw.Permissions {
-			if allowed[p] {
-				perms = append(perms, p)
-			}
+		// The rights are the leader's to give, not the member's to state.
+		perms := make([]string, 0, len(allowed))
+		for p := range allowed {
+			perms = append(perms, p)
 		}
-		if len(perms) == 0 || fw.Name != "system" {
-			return identity.Principal{}, errors.New("the system actor asks for nothing it may do")
+		sort.Strings(perms)
+		if fw.Name != "system" {
+			return identity.Principal{}, errors.New("the system actor is called system")
 		}
 		if s.Engine != nil {
 			s.Engine.Audit("system", "authz_forwarded_system", fmt.Sprintf(`{"via":%q,"permissions":%q}`, via, strings.Join(perms, ",")), nil)
 		}
 		return identity.Principal{Name: "system", Source: "system", Permissions: perms}, nil
 	case fw.BreakGlass:
-		p := identity.Principal{Name: fw.Name, Source: "cluster", Permissions: fw.Permissions, BreakGlass: true}
+		// A member's break-glass account is that member's: through the
+		// leader it reaches what is scoped to that node and nothing else
+		// (GHSA-cmf6-w93v-4r68).
+		if via == "" {
+			return identity.Principal{}, errors.New("a break-glass login names its member")
+		}
+		p := identity.Principal{Name: fw.Name, Source: "cluster", Permissions: nodeScoped(fw.Permissions, via), BreakGlass: true}
 		if s.Engine != nil {
 			s.Engine.Audit(fw.Name, "authz_forwarded_breakglass", fmt.Sprintf(`{"via":%q}`, via), nil)
 		}

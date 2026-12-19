@@ -36,13 +36,14 @@ const (
 	CmdSecret  = "secret"       // a sealed secret is stored or removed
 	CmdRevoke  = "revoke"       // a member's certificate is no longer accepted
 	CmdToken   = "token"        // a join token is issued or used up
+	CmdTrust   = "trust"        // the trust bundle changes (TrustOp)
 )
 
 // Supported lists the command types this build can apply and the highest
 // format version of each. A member announces this map; the leader proposes
 // a command only when every voter can apply it.
 var Supported = map[string]int{
-	CmdRecord: 1, CmdSeed: 1, CmdResult: 1, CmdPending: 1, CmdRollout: 1, CmdMember: 1, CmdSecret: 1, CmdRevoke: 1, CmdToken: 1,
+	CmdRecord: 1, CmdSeed: 1, CmdResult: 1, CmdPending: 1, CmdRollout: 1, CmdMember: 1, CmdSecret: 1, CmdRevoke: 1, CmdToken: 1, CmdTrust: 1,
 }
 
 // Member is what a node announces about itself.
@@ -61,6 +62,46 @@ type Member struct {
 	// private key stays on the member; the leader copies this one into the
 	// member's cluster_node object.
 	MeshKey string `json:"mesh_key,omitempty"`
+	// KeyHash is the SHA-256 of the public key of the member's certificate
+	// (its SubjectPublicKeyInfo), PrevKeyHash the one before the last
+	// renewal, Issuer the authority that signed it and PrevSerial the
+	// serial before. The leader records them when it signs; a member's own
+	// announcement does not change them (ADR 0050).
+	KeyHash     string `json:"key_hash,omitempty"`
+	PrevKeyHash string `json:"prev_key_hash,omitempty"`
+	Issuer      string `json:"issuer,omitempty"`
+	PrevSerial  string `json:"prev_serial,omitempty"`
+	// Trusts lists the active authorities the member has in its bundle, as
+	// it announces them: a voter signs with its own authority only once
+	// every member trusts it.
+	Trusts []string `json:"trusts,omitempty"`
+}
+
+// Authority is a signing authority of the trust bundle: a voter's own, or
+// the cluster's first one (legacy) until every member has moved off it.
+type Authority struct {
+	ID     string `json:"id"` // SHA-256 of the certificate (DER), hex
+	Member string `json:"member,omitempty"`
+	Cert   []byte `json:"cert"`  // PEM
+	State  string `json:"state"` // AuthorityActive, AuthorityLegacy or AuthorityRetiring
+}
+
+// States of an authority.
+const (
+	AuthorityActive = "active"
+	AuthorityLegacy = "legacy"
+	// AuthorityRetiring is trusted and signs nothing: its member no
+	// longer votes; it leaves the bundle once no member's certificate is
+	// from it.
+	AuthorityRetiring = "retiring"
+)
+
+// TrustOp changes the trust bundle: adds an authority, removes one, or
+// turns on the checks of member keys.
+type TrustOp struct {
+	Add    *Authority `json:"add,omitempty"`
+	Remove string     `json:"remove,omitempty"`
+	Pin    bool       `json:"pin,omitempty"`
 }
 
 // Result is a member's report on applying the model up to Index.
@@ -146,11 +187,21 @@ type State struct {
 	Secrets map[string][]byte `json:"secrets,omitempty"`
 	// Tokens holds unused join tokens by hash.
 	Tokens map[string]Token `json:"tokens,omitempty"`
+	// Authorities is the trust bundle by authority ID; empty in a cluster
+	// that has not moved to it yet (ADR 0050).
+	Authorities map[string]Authority `json:"authorities,omitempty"`
+	// Pinned: a member's certificate counts only for a current member and
+	// only with the key recorded for it.
+	Pinned bool `json:"pinned,omitempty"`
+	// Dropped are the authorities that left the bundle; none of them is
+	// added again, as its key may be a copy.
+	Dropped map[string]bool `json:"dropped,omitempty"`
 }
 
 func newState() *State {
 	return &State{Members: map[string]Member{}, Results: map[string]Result{}, Revoked: map[string]time.Time{},
-		Secrets: map[string][]byte{}, Tokens: map[string]Token{}}
+		Secrets: map[string][]byte{}, Tokens: map[string]Token{}, Authorities: map[string]Authority{},
+		Dropped: map[string]bool{}}
 }
 
 func (s *State) clone() *State {
@@ -170,6 +221,13 @@ func (s *State) clone() *State {
 	for k, v := range s.Tokens {
 		c.Tokens[k] = v
 	}
+	for k, v := range s.Authorities {
+		c.Authorities[k] = v
+	}
+	for k, v := range s.Dropped {
+		c.Dropped[k] = v
+	}
+	c.Pinned = s.Pinned
 	if s.Pending != nil {
 		p := *s.Pending
 		c.Pending = &p

@@ -578,8 +578,14 @@ func (n *Node) Remove(id string) error {
 		return err
 	}
 	if m, ok := st.Members[id]; ok {
-		if m.Serial != "" {
-			if c, err := command(CmdRevoke, "", []string{m.Serial}); err == nil {
+		var serials []string
+		for _, s := range []string{m.Serial, m.PrevSerial} {
+			if s != "" {
+				serials = append(serials, s)
+			}
+		}
+		if len(serials) > 0 {
+			if c, err := command(CmdRevoke, "", serials); err == nil {
 				if err := n.propose(c); err != nil {
 					return err
 				}
@@ -592,6 +598,11 @@ func (n *Node) Remove(id string) error {
 		return n.propose(c)
 	}
 	return nil
+}
+
+// TransferLeadershipTo hands leadership to one voter.
+func (n *Node) TransferLeadershipTo(id, addr string) error {
+	return translate(n.raft.LeadershipTransferToServer(raft.ServerID(id), raft.ServerAddress(addr)).Error())
 }
 
 // TransferLeadership hands leadership to another voter, for maintenance.

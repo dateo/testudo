@@ -10,7 +10,6 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
-	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
@@ -21,6 +20,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -112,6 +112,12 @@ type Config struct {
 	// for the pair between them, and answers with this member's end of it
 	// (ADR 0048, decision 3).
 	FabricPunch func(from string, body []byte) ([]byte, error)
+	// MemberSecret names the secrets a member that does not lead may
+	// change or delete once they exist: what a member writes for the
+	// people who use it (sessions, their second factor). Any other secret
+	// a member may only create; changing one that exists is the leader's
+	// (GHSA-7fc2-j2m6-3r6q). Nil: none.
+	MemberSecret func(name string) bool
 	// LocalOnly names the secrets that belong to this member alone; every
 	// other secret the node has when it starts a cluster goes to the
 	// cluster with it (keys the model refers to, local users' passwords).
@@ -126,6 +132,24 @@ type Config struct {
 	// Timing overrides for tests and unusual links (zero: the defaults).
 	Heartbeat, Election, LeaderLease time.Duration
 	LogOutput                        io.Writer
+
+	// beforeTrust makes the member behave like a build from before the
+	// trust bundle (ADR 0050), for tests of an upgrade.
+	beforeTrust bool
+}
+
+// supported is what this member's build can apply.
+func (m *Manager) supported() map[string]int {
+	if !m.cfg.beforeTrust {
+		return Supported
+	}
+	out := map[string]int{}
+	for k, v := range Supported {
+		if k != CmdTrust {
+			out[k] = v
+		}
+	}
+	return out
 }
 
 // Manager is a member's handle on its cluster: the consensus node, the
@@ -138,6 +162,9 @@ type Manager struct {
 	node *Node
 	srv  *http.Server
 	stop chan struct{}
+	// lastMove is when this member last renewed to move to an authority
+	// of the bundle.
+	lastMove time.Time
 }
 
 type memberFile struct {
@@ -186,30 +213,6 @@ func (m *Manager) key() []byte {
 
 // ---- certificates -------------------------------------------------------
 
-func (m *Manager) caPool() (*x509.CertPool, error) {
-	chain, err := m.local.Get(entryNodeCert)
-	if err != nil {
-		return nil, err
-	}
-	// The authority's certificate is the last one in the member's chain.
-	var last *x509.Certificate
-	for rest := chain; ; {
-		var b *pem.Block
-		if b, rest = pem.Decode(rest); b == nil {
-			break
-		}
-		if c, err := x509.ParseCertificate(b.Bytes); err == nil {
-			last = c
-		}
-	}
-	if last == nil || !last.IsCA {
-		return nil, errors.New("cluster: this member has no authority certificate")
-	}
-	pool := x509.NewCertPool()
-	pool.AddCert(last)
-	return pool, nil
-}
-
 func (m *Manager) certificate() (*tls.Certificate, error) {
 	chain, err := m.local.Get(entryNodeCert)
 	if err != nil {
@@ -221,33 +224,6 @@ func (m *Manager) certificate() (*tls.Certificate, error) {
 	}
 	c, err := tls.X509KeyPair(chain, key)
 	return &c, err
-}
-
-// verifyPeer accepts a certificate the cluster's authority issued for a
-// member and that has not been revoked. Names and addresses are not
-// compared: members move, and what identifies one is the authority's
-// signature over its id.
-func (m *Manager) verifyPeer(raw [][]byte, usage x509.ExtKeyUsage) (*x509.Certificate, error) {
-	if len(raw) == 0 {
-		return nil, errors.New("cluster: no certificate")
-	}
-	leaf, err := x509.ParseCertificate(raw[0])
-	if err != nil {
-		return nil, err
-	}
-	pool, err := m.caPool()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := leaf.Verify(x509.VerifyOptions{Roots: pool, KeyUsages: []x509.ExtKeyUsage{usage}}); err != nil {
-		return nil, fmt.Errorf("cluster: certificate not issued by this cluster: %w", err)
-	}
-	if n := m.Node(); n != nil {
-		if _, revoked := n.State().Revoked[leaf.SerialNumber.Text(16)]; revoked {
-			return nil, fmt.Errorf("cluster: the certificate of %s was revoked", leaf.Subject.CommonName)
-		}
-	}
-	return leaf, nil
 }
 
 // serverTLS is for listeners. With requireClient every peer has to be a
@@ -265,6 +241,14 @@ func (m *Manager) serverTLS(requireClient bool) *tls.Config {
 				return nil
 			}
 			_, err := m.verifyPeer(raw, x509.ExtKeyUsageClientAuth)
+			if err != nil && !requireClient {
+				// The member API also lets in a member whose authority
+				// was dropped, by its key, so it can renew; the routes
+				// decide (peer, renewal).
+				if _, kerr := m.verifyByKey(raw); kerr == nil {
+					return nil
+				}
+			}
 			return err
 		}}
 }
@@ -409,7 +393,11 @@ func (m *Manager) Init(ctx context.Context) error {
 			return err
 		}
 	}
-	return node.Announce(Member{Name: m.cfg.Name, Build: m.cfg.Build, API: m.cfg.APIAdvertise, Serial: serial, Voter: true})
+	mem := Member{Name: m.cfg.Name, Build: m.cfg.Build, API: m.cfg.APIAdvertise, Serial: serial, Voter: true}
+	if leaf, issuer, err := m.ownCert(); err == nil {
+		mem.KeyHash, mem.Issuer = keyHash(leaf), issuer
+	}
+	return node.Announce(mem)
 }
 
 // ---- join tokens --------------------------------------------------------
@@ -434,15 +422,22 @@ func (m *Manager) NewToken(ttl time.Duration, voter bool) (string, error) {
 	if node == nil {
 		return "", errors.New("cluster: this node does not belong to a cluster")
 	}
-	caPEM, err := m.local.Get(entryCACert)
+	if !node.IsLeader() {
+		// The console passes the request on to the leader; members do not
+		// propose tokens (GHSA-7fc2-j2m6-3r6q).
+		return "", ErrNotLeader
+	}
+	// The token names the authority of this member's own certificate,
+	// which it shows the joining node.
+	chain, err := m.local.Get(entryNodeCert)
 	if err != nil {
-		return "", fmt.Errorf("cluster: the authority is not on this member: %w", err)
+		return "", fmt.Errorf("cluster: this member has no certificate: %w", err)
 	}
-	block, _ := pem.Decode(caPEM)
-	if block == nil {
-		return "", errors.New("cluster: unreadable authority certificate")
+	cs := parseCerts(chain)
+	if len(cs) < 2 {
+		return "", errors.New("cluster: this member's chain has no authority")
 	}
-	sum := sha256.Sum256(block.Bytes)
+	sum := sha256.Sum256(cs[len(cs)-1].Raw)
 	secret := randomString()
 	c, err := command(CmdToken, "", Token{Hash: tokenHash(secret), Expires: time.Now().Add(ttl).UTC(), Voter: voter})
 	if err != nil {
@@ -481,11 +476,31 @@ type joinRequest struct {
 	Raft  string `json:"raft"`
 	API   string `json:"api"`
 	CSR   []byte `json:"csr"`
+	// Passed: a member that does not lead passed the join on; it is not
+	// passed on again.
+	Passed bool `json:"passed,omitempty"`
+}
+
+// inGroup reports whether id is in the consensus group.
+func inGroup(node *Node, id string) bool {
+	servers, err := node.Servers()
+	if err != nil {
+		return false
+	}
+	for _, s := range servers {
+		if s.ID == id {
+			return true
+		}
+	}
+	return false
 }
 
 type joinResponse struct {
 	Chain []byte `json:"chain"` // the member's certificate and the authority's
 	Key   []byte `json:"key"`   // the cluster key
+	// Bundle is the trust bundle (PEM), for the time before the new member
+	// has the replicated state.
+	Bundle []byte `json:"bundle,omitempty"`
 }
 
 // Join makes this node a member of the cluster the token is for. The node
@@ -562,6 +577,11 @@ func (m *Manager) Join(ctx context.Context, token string) error {
 	}
 	for name, v := range map[string][]byte{entryKey: res.Key, entryNodeKey: keyPEM, entryNodeCert: res.Chain} {
 		if err := m.local.Put(name, v); err != nil {
+			return err
+		}
+	}
+	if len(res.Bundle) > 0 {
+		if err := m.local.Put(entryBundle, res.Bundle); err != nil {
 			return err
 		}
 	}
@@ -901,8 +921,27 @@ func (m *Manager) routes() http.Handler {
 		}
 	}
 	mux.HandleFunc("POST /cluster/v1/join", m.handleJoin)
-	mux.HandleFunc("POST /cluster/v1/propose", member(m.handlePropose))
-	mux.HandleFunc("POST /cluster/v1/renew", member(m.handleRenew))
+	mux.HandleFunc("POST /cluster/v1/propose", member(func(w http.ResponseWriter, r *http.Request, from string) {
+		if !m.strictPeer(r, from) {
+			http.Error(w, "the certificate does not carry the member's key", http.StatusUnauthorized)
+			return
+		}
+		m.handlePropose(w, r, from)
+	}))
+	// A member whose authority left the bundle renews by its key.
+	mux.HandleFunc("POST /cluster/v1/renew", func(w http.ResponseWriter, r *http.Request) {
+		id, ok := m.peer(r)
+		if !ok && r.TLS != nil && len(r.TLS.PeerCertificates) > 0 {
+			if leaf, err := m.verifyByKey([][]byte{r.TLS.PeerCertificates[0].Raw}); err == nil {
+				id, ok = leaf.Subject.CommonName, true
+			}
+		}
+		if !ok || !m.strictPeer(r, id) {
+			http.Error(w, "members only", http.StatusUnauthorized)
+			return
+		}
+		m.handleRenew(w, r, id)
+	})
 	mux.HandleFunc("GET /cluster/v1/flows", member(func(w http.ResponseWriter, r *http.Request, _ string) {
 		if m.cfg.Flows == nil {
 			http.Error(w, "this member has no flows to give", http.StatusNotFound)
@@ -1011,7 +1050,7 @@ func (m *Manager) routes() http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(out)
 	}))
-	mux.HandleFunc("/cluster/v1/forward/", member(func(w http.ResponseWriter, r *http.Request, _ string) {
+	mux.HandleFunc("/cluster/v1/forward/", member(func(w http.ResponseWriter, r *http.Request, from string) {
 		node, ok := m.leaderOnly(w)
 		if !ok {
 			return
@@ -1024,6 +1063,9 @@ func (m *Manager) routes() http.Handler {
 		r2 := r.Clone(r.Context())
 		r2.URL.Path = strings.TrimPrefix(r.URL.Path, "/cluster/v1/forward")
 		r2.Header.Del("X-Testudo-Identity")
+		// Who passed the request on is the member its certificate names,
+		// whatever it says (GHSA-cmf6-w93v-4r68).
+		r2.Header.Set("X-Testudo-Via", from)
 		m.cfg.Forwarded(&indexWriter{ResponseWriter: w, node: node}, r2, identity)
 	}))
 	return mux
@@ -1039,12 +1081,30 @@ func readJSON(w http.ResponseWriter, r *http.Request, into any) bool {
 }
 
 func (m *Manager) handleJoin(w http.ResponseWriter, r *http.Request) {
-	node, ok := m.leaderOnly(w)
-	if !ok {
-		return
-	}
 	var req joinRequest
 	if !readJSON(w, r, &req) {
+		return
+	}
+	// The joining node checks the authority of the member it was sent to
+	// (the token names it); a member that does not lead passes the request
+	// on to the leader rather than sending the node there.
+	if n := m.Node(); n != nil && !n.IsLeader() {
+		if req.Passed {
+			http.Error(w, "the cluster has no leader to take the join", http.StatusServiceUnavailable)
+			return
+		}
+		req.Passed = true
+		var res joinResponse
+		if err := m.send(r.Context(), "/cluster/v1/join", req, &res); err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(res)
+		return
+	}
+	node, ok := m.leaderOnly(w)
+	if !ok {
 		return
 	}
 	hash := tokenHash(req.Token)
@@ -1071,7 +1131,8 @@ func (m *Manager) handleJoin(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusServiceUnavailable)
 		return
 	}
-	chain, serial, err := (pki.CA{Secrets: m.local, Name: caName}).SignRequest(req.CSR, req.ID, CertValidity)
+	st := node.State()
+	is, err := m.issue(st, req.CSR, req.ID)
 	if err != nil {
 		http.Error(w, "the certificate request was refused", http.StatusBadRequest)
 		return
@@ -1081,20 +1142,24 @@ func (m *Manager) handleJoin(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "this member has no cluster key", http.StatusInternalServerError)
 		return
 	}
-	if err := node.Add(req.ID, req.Raft); err != nil {
-		http.Error(w, err.Error(), http.StatusServiceUnavailable)
-		return
-	}
-	// The member is announced on its behalf: it cannot propose before it
-	// has caught up, and it is promoted only once it is announced.
-	mc, _ := command(CmdMember, "", Member{ID: req.ID, Name: req.Name, Build: req.Build, Raft: req.Raft, API: req.API,
-		Serial: serial, Voter: tok.Voter})
+	// The member is announced on its behalf, with the key it was issued,
+	// before it is added: the leader's first connection to it checks that
+	// key. It cannot propose before it has caught up, and it is promoted
+	// only once it is announced.
+	mem, _ := record(Member{ID: req.ID, Name: req.Name, Build: req.Build, Raft: req.Raft, API: req.API, Voter: tok.Voter,
+		Trusts: activeIDs(st)}, is)
+	mem.PrevKeyHash, mem.PrevSerial = "", ""
+	mc, _ := command(CmdMember, "", mem)
 	if err := node.Propose(r.Context(), mc); err != nil {
 		http.Error(w, err.Error(), http.StatusServiceUnavailable)
 		return
 	}
+	if err := node.Add(req.ID, req.Raft); err != nil {
+		http.Error(w, err.Error(), http.StatusServiceUnavailable)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(joinResponse{Chain: chain, Key: key})
+	json.NewEncoder(w).Encode(joinResponse{Chain: is.Chain, Key: key, Bundle: m.bundlePEM(st)})
 }
 
 func (m *Manager) handlePropose(w http.ResponseWriter, r *http.Request, from string) {
@@ -1106,8 +1171,9 @@ func (m *Manager) handlePropose(w http.ResponseWriter, r *http.Request, from str
 	if !readJSON(w, r, &c) {
 		return
 	}
-	// A member may report and announce for itself, replicate secrets and
-	// issue tokens. Records, rollouts and revocations are the leader's.
+	// A member may report and announce for itself, add its own authority
+	// to the trust bundle and replicate the secrets memberSecret allows.
+	// Records, rollouts, revocations and join tokens are the leader's.
 	switch c.Type {
 	case CmdResult:
 		var res Result
@@ -1121,11 +1187,43 @@ func (m *Manager) handlePropose(w http.ResponseWriter, r *http.Request, from str
 			http.Error(w, "a member announces itself", http.StatusForbidden)
 			return
 		}
-		// What only the cluster decides stays as it is.
+		// Only a member of the group announces itself. What only the
+		// cluster decides stays as it is. A member that has no key on
+		// record yet (a cluster from before ADR 0050) gets the one it
+		// connected with.
+		if !inGroup(node, from) {
+			http.Error(w, "only a member of the group announces itself", http.StatusForbidden)
+			return
+		}
 		old := node.State().Members[from]
 		mem.Serial, mem.Voter = old.Serial, old.Voter
+		mem.KeyHash, mem.PrevKeyHash, mem.Issuer, mem.PrevSerial = old.KeyHash, old.PrevKeyHash, old.Issuer, old.PrevSerial
+		if mem.KeyHash == "" && r.TLS != nil && len(r.TLS.PeerCertificates) > 1 {
+			pc := r.TLS.PeerCertificates
+			mem.KeyHash, mem.Issuer = keyHash(pc[0]), certID(pc[len(pc)-1].Raw)
+		}
 		c.Payload, _ = json.Marshal(mem)
-	case CmdSecret, CmdToken:
+	case CmdTrust:
+		var op TrustOp
+		if json.Unmarshal(c.Payload, &op) != nil {
+			http.Error(w, "unreadable trust change", http.StatusBadRequest)
+			return
+		}
+		if err := m.memberTrust(node, from, op); err != nil {
+			http.Error(w, err.Error(), http.StatusForbidden)
+			return
+		}
+	case CmdSecret:
+		var op SecretOp
+		if json.Unmarshal(c.Payload, &op) != nil {
+			http.Error(w, "unreadable secret", http.StatusBadRequest)
+			return
+		}
+		if err := m.memberSecret(op); err != nil {
+			log.Printf("cluster: refused %s's write of secret %q: %v", from, op.Name, err)
+			http.Error(w, err.Error(), http.StatusForbidden)
+			return
+		}
 	default:
 		http.Error(w, "members do not propose "+c.Type, http.StatusForbidden)
 		return
@@ -1138,6 +1236,22 @@ func (m *Manager) handlePropose(w http.ResponseWriter, r *http.Request, from str
 	// The leader's state machine has applied the command when Propose
 	// returns, so this index is a command every member's reaches.
 	_ = json.NewEncoder(w).Encode(proposeAck{Index: node.AppliedCommand()})
+}
+
+// memberSecret decides whether a member that does not lead may write op:
+// never the cluster's own entries; a secret that does not exist yet, yes;
+// one that exists, only when Config.MemberSecret names it.
+func (m *Manager) memberSecret(op SecretOp) error {
+	if strings.HasPrefix(op.Name, caName+"-") {
+		return errors.New("the cluster's own secrets are the leader's")
+	}
+	if _, err := m.local.Get(op.Name); err != nil {
+		return nil // nothing there yet (or nothing to delete)
+	}
+	if m.cfg.MemberSecret != nil && m.cfg.MemberSecret(op.Name) {
+		return nil
+	}
+	return errors.New("a secret the cluster has is changed by the leader only")
 }
 
 type renewal struct {
@@ -1154,18 +1268,41 @@ func (m *Manager) handleRenew(w http.ResponseWriter, r *http.Request, from strin
 	if !readJSON(w, r, &req) {
 		return
 	}
-	chain, serial, err := (pki.CA{Secrets: m.local, Name: caName}).SignRequest(req.CSR, from, CertValidity)
+	st := node.State()
+	is, err := m.issue(st, req.CSR, from)
 	if err != nil {
 		http.Error(w, "the certificate request was refused", http.StatusBadRequest)
 		return
 	}
-	mem := node.State().Members[from]
-	mem.Serial = serial
-	if c, err := command(CmdMember, "", mem); err == nil && mem.ID != "" {
-		_ = node.Propose(r.Context(), c)
+	if err := m.recordRenewal(r.Context(), node, st, from, is); err != nil {
+		http.Error(w, err.Error(), http.StatusServiceUnavailable)
+		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(renewal{Chain: chain})
+	json.NewEncoder(w).Encode(renewal{Chain: is.Chain})
+}
+
+// recordRenewal records a renewed certificate in its member's record; the
+// serial from two renewals ago is revoked.
+func (m *Manager) recordRenewal(ctx context.Context, node *Node, st *State, id string, is issued) error {
+	old, ok := st.Members[id]
+	if !ok {
+		return nil
+	}
+	mem, revoke := record(old, is)
+	c, err := command(CmdMember, "", mem)
+	if err != nil {
+		return err
+	}
+	if err := node.Propose(ctx, c); err != nil {
+		return err
+	}
+	if len(revoke) > 0 {
+		if c, err := command(CmdRevoke, "", revoke); err == nil {
+			return node.Propose(ctx, c)
+		}
+	}
+	return nil
 }
 
 // ---- housekeeping -------------------------------------------------------
@@ -1179,15 +1316,14 @@ func (m *Manager) Renew(ctx context.Context) error {
 	var res renewal
 	node := m.Node()
 	if node != nil && node.IsLeader() {
-		chain, serial, err := (pki.CA{Secrets: m.local, Name: caName}).SignRequest(csr, m.cfg.ID, CertValidity)
+		st := node.State()
+		is, err := m.issue(st, csr, m.cfg.ID)
 		if err != nil {
 			return err
 		}
-		res.Chain = chain
-		mem := node.State().Members[m.cfg.ID]
-		mem.Serial = serial
-		if c, err := command(CmdMember, "", mem); err == nil && mem.ID != "" {
-			_ = node.Propose(ctx, c)
+		res.Chain = is.Chain
+		if err := m.recordRenewal(ctx, node, st, m.cfg.ID, is); err != nil {
+			return err
 		}
 	} else if err := m.send(ctx, "/cluster/v1/renew", renewal{CSR: csr}, &res); err != nil {
 		return err
@@ -1253,10 +1389,22 @@ func (m *Manager) housekeeping(stop chan struct{}) {
 		if m.cfg.MeshKey != nil {
 			meshKey = m.cfg.MeshKey()
 		}
-		if known && (!announced || me.Build != m.cfg.Build || me.API != m.cfg.APIAdvertise || me.Raft != m.cfg.RaftAdvertise ||
-			me.MeshKey != meshKey || fmt.Sprint(me.Commands) != fmt.Sprint(Supported)) {
+		// The leader records its own key once (a cluster from before ADR
+		// 0050); the others' it takes from their connection.
+		ownKey := ""
+		if leaf, issuer, err := m.ownCert(); err == nil && node.IsLeader() && me.KeyHash == "" {
+			ownKey = keyHash(leaf)
+			me.KeyHash, me.Issuer = ownKey, issuer
+		}
+		trusts := activeIDs(st)
+		if !slices.Equal(me.Trusts, trusts) {
+			me.Trusts = trusts
+			announced = false
+		}
+		if known && (!announced || ownKey != "" || me.Build != m.cfg.Build || me.API != m.cfg.APIAdvertise || me.Raft != m.cfg.RaftAdvertise ||
+			me.MeshKey != meshKey || fmt.Sprint(me.Commands) != fmt.Sprint(m.supported())) {
 			me.Name, me.Build, me.API, me.Raft, me.MeshKey = m.cfg.Name, m.cfg.Build, m.cfg.APIAdvertise, m.cfg.RaftAdvertise, meshKey
-			me.Schema, me.Commands = schemaVersion(), Supported
+			me.Schema, me.Commands = schemaVersion(), m.supported()
 			if c, err := command(CmdMember, "", me); err == nil && m.propose(ctx, c) == nil {
 				announced = true
 			}
@@ -1270,6 +1418,9 @@ func (m *Manager) housekeeping(stop chan struct{}) {
 					}
 				}
 			}
+		}
+		if !m.cfg.beforeTrust {
+			m.moveTrust(ctx, node, st)
 		}
 		if exp, err := m.certExpiry(); err == nil && time.Until(exp) < CertValidity/3 {
 			_ = m.Renew(ctx)

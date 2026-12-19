@@ -172,6 +172,27 @@ func (f *fsm) apply(l *raft.Log) error {
 				delete(f.state.Tokens, h)
 			}
 		}
+	case CmdTrust:
+		var op TrustOp
+		if err := decode(&op); err != nil {
+			return err
+		}
+		if f.state.Authorities == nil {
+			f.state.Authorities = map[string]Authority{}
+		}
+		if f.state.Dropped == nil {
+			f.state.Dropped = map[string]bool{}
+		}
+		if op.Add != nil && !f.state.Dropped[op.Add.ID] {
+			f.state.Authorities[op.Add.ID] = *op.Add
+		}
+		if op.Remove != "" {
+			delete(f.state.Authorities, op.Remove)
+			f.state.Dropped[op.Remove] = true
+		}
+		if op.Pin {
+			f.state.Pinned = true
+		}
 	case CmdSecret:
 		var op SecretOp
 		if err := decode(&op); err != nil {
@@ -271,6 +292,13 @@ func (f *fsm) Restore(rc io.ReadCloser) error {
 	for k, v := range snap.Cluster.Tokens {
 		fresh.Tokens[k] = v
 	}
+	for k, v := range snap.Cluster.Authorities {
+		fresh.Authorities[k] = v
+	}
+	for k, v := range snap.Cluster.Dropped {
+		fresh.Dropped[k] = v
+	}
+	fresh.Pinned = snap.Cluster.Pinned
 	fresh.Pending, fresh.Rollout = snap.Cluster.Pending, snap.Cluster.Rollout
 	f.mu.Lock()
 	f.state, f.seen = fresh, snap.Model.Index

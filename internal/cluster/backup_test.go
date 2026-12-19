@@ -18,6 +18,12 @@ import (
 func TestBackupBringsALostClusterBack(t *testing.T) {
 	a, b, c := trio(t)
 	l := leaderOf(t, a, b, c)
+	// On the voters' authorities (ADR 0050): the recovered member signs
+	// with its own.
+	for _, n := range []*box{a, b, c} {
+		n := n
+		wait(t, n.id+" sees the move done", func() bool { return moved(n, "a", "b", "c") })
+	}
 	for _, n := range []string{"one", "two", "three"} {
 		if _, err := l.store.Create(ctx, "alice", alias(n)); err != nil {
 			t.Fatal(err)
