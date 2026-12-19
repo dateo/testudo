@@ -89,8 +89,10 @@ func TestSignProducesValidUserCert(t *testing.T) {
 		t.Fatal("permit-pty missing")
 	}
 	// The certificate verifies against the CA key - what sshd does with
-	// TrustedUserCAKeys.
+	// TrustedUserCAKeys. sshd enforces source-address; x/crypto's
+	// CheckCert refuses a critical option nobody declared it understands.
 	checker := ssh.CertChecker{
+		SupportedCriticalOptions: []string{"source-address"},
 		IsUserAuthority: func(auth ssh.PublicKey) bool {
 			return string(auth.Marshal()) == string(ca.signer.PublicKey().Marshal())
 		},

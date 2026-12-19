@@ -42,7 +42,7 @@ The sign-in runs the authorisation code flow with PKCE and verifies the ID token
 | --- | --- | --- | --- |
 | `github.com/coreos/go-oidc/v3` | v3.11.0 | Apache-2.0 | `go.mod` |
 | `golang.org/x/oauth2` | v0.27.0 | BSD-3-Clause | `go.mod` |
-| `github.com/go-jose/go-jose/v4` | v4.1.6 | Apache-2.0 | `go.mod` |
+| `github.com/go-jose/go-jose/v4` | v4.1.9 | Apache-2.0 | `go.mod` |
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->

@@ -44,9 +44,9 @@ x/sys carries the system calls of the helper, the capture and netlink; x/net the
 <!-- facts -->
 | Dependency | Version | Licence | Declared in |
 | --- | --- | --- | --- |
-| `golang.org/x/sys` | v0.47.0 | BSD-3-Clause | `go.mod` |
-| `golang.org/x/net` | v0.57.0 | BSD-3-Clause | `go.mod` |
-| `golang.org/x/crypto` | v0.55.0 | BSD-3-Clause | `go.mod` |
+| `golang.org/x/sys` | v0.49.0 | BSD-3-Clause | `go.mod` |
+| `golang.org/x/net` | v0.60.0 | BSD-3-Clause | `go.mod` |
+| `golang.org/x/crypto` | v0.57.0 | BSD-3-Clause | `go.mod` |
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
