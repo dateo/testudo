@@ -20,6 +20,9 @@ sources:
   - id: nat
     resource: "../decisions/0048-nat-traversal.md"
     title: "ADR 0048: NAT traversal"
+  - id: adr50
+    resource: "../decisions/0050-cluster-authorities.md"
+    title: "ADR 0050: Member keys and one authority per voter"
 timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
@@ -98,6 +101,26 @@ own name from its certificate:
   preferences, second factors and passwords. The cluster's own entries,
   every other existing secret and join tokens are the leader's.
 
+# Trust between members
+
+Members talk to each other over mutual TLS, on the Raft transport and on
+the member API. What a member trusts is replicated state:[^adr50]
+
+- **One authority per voter.** Each voter signs with an authority of its
+  own, whose key never leaves it. The trust bundle, the voters'
+  authority certificates, travels in the log. A voter signs with its
+  authority only once every member has announced that it trusts it.
+- **Keys on record.** The leader records the key of every certificate it
+  signs. A certificate from the cluster's first authority or from a
+  retiring one counts only for a current member and only with its
+  recorded key, so a copy of such an authority's key makes nothing any
+  member accepts.
+- **Leaving.** A voter that is removed or demoted retires its authority:
+  trusted, signing nothing, until no member's certificate is from it.
+- **Upgrades.** A cluster made before moves once every member runs a
+  build that knows the bundle: the voters add their authorities, every
+  member renews, and the first authority and its key leave every member.
+
 # Applying in a cluster
 
 A change is committed once and applied by every member itself:[^confapply]
@@ -132,9 +155,11 @@ holding the addresses twice.
 - `adr4`: [ADR 0004: HA pairs as Raft members](../decisions/0004-ha-pairs-as-raft-members.md)
 - `confapply`: [Applying in a cluster](https://github.com/dateo/testudo/blob/main/internal/confapply/cluster.go)
 - `nat`: [ADR 0048: NAT traversal](../decisions/0048-nat-traversal.md)
+- `adr50`: [ADR 0050: Member keys and one authority per voter](../decisions/0050-cluster-authorities.md)
 
 [^cluster]: Package cluster
 [^adr2]: ADR 0002: hashicorp/raft for the control-plane log
 [^adr4]: ADR 0004: HA pairs as Raft members
 [^confapply]: Applying in a cluster
 [^nat]: ADR 0048: NAT traversal
+[^adr50]: ADR 0050: Member keys and one authority per voter

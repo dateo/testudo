@@ -1403,6 +1403,8 @@ advisories; only the maintainers see their details.
 
 - **H2**: GHSA-7fc2-j2m6-3r6q, fixed in the first release after v1.0.0.
 - **H3**: GHSA-cmf6-w93v-4r68, fixed in the first release after v1.0.0.
+- **H1**: GHSA-4qfh-9xfh-w53m, fixed in the first release after v1.0.0
+  ([ADR 0050](0050-cluster-authorities.md)).
 
 ## 9. ADR candidates
 
