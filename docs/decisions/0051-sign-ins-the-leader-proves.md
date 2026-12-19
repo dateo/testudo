@@ -2,7 +2,7 @@
 type: Architecture Decision
 title: "ADR: A sign-in counts on every member only when the leader proved it"
 description: "The leader checks the proof of a sign-in itself and records the session; a sign-in only a member could check is good on that member alone; session entries are named by a hash of the token; forwarded requests name their session, not their user."
-status: draft
+status: stable
 tags: [cluster, identity, security]
 timestamp: "2026-12-19T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-12-19T00:00:00Z }
@@ -10,7 +10,7 @@ generated: { by: docs-agent/1, at: 2026-12-19T00:00:00Z }
 
 # ADR: A sign-in counts on every member only when the leader proved it
 
-Status: **proposed 2026-12-19**, for GHSA-fg3q-fv4j-xwrg
+Status: **accepted 2026-12-19**, for GHSA-fg3q-fv4j-xwrg
 ([ADR 0049](0049-spiffe-spire-ztna-analysis.md), [ADR 0050](0050-cluster-authorities.md)).
 
 ## Why
