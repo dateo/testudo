@@ -864,3 +864,7 @@ questions:
     question: "Which SPIFFE ID does the Testudo engine on a node get, and why does it carry a UUID and not the node's name?"
     answer: "spiffe://<trust domain>/testudo/node/<node uuid>/core, built with go-spiffe in internal/spiffeids. IDs carry only fixed words and model UUIDs so a rename or a move to another site never re-issues certificates or breaks policy; the console resolves the UUID to a name."
     concepts: [technologies/go/go-spiffe, decisions/0054-spiffe-trust-domain-and-ids]
+  - id: q230
+    question: "Someone added a registration entry by hand with spire-server entry create and it disappeared a minute later. Why?"
+    answer: "The SPIRE server is Testudo's: internal/spirectl reconciles its entries from the model over the Entry API (spire-api-sdk, gRPC on the server's local socket) and deletes any entry the model does not explain. Entries Testudo sets have IDs starting with testudo-; register workloads in the model instead."
+    concepts: [technologies/go/spire-api-sdk, decisions/0053-spiffe-registration-from-the-model]
