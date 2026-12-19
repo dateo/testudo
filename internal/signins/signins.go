@@ -2,12 +2,13 @@
 // signed in to the console (ADR 0051): sessions, and the tickets and
 // grants of published services that hang on them.
 //
-// An entry is named by the SHA-256 of the token the browser (or phone)
-// holds, never by the token: whoever reads the names cannot use them. A
-// cluster entry, "<prefix><key>", is written by the leader after it
-// checked the sign-in itself and counts on every member. A member entry,
-// "<prefix>n<member>-<key>", is written by that member and counts there
-// only.
+// An entry is named by a hash of the token the browser (or phone) holds,
+// never by the token: whoever reads the names cannot use them. A cluster
+// entry, "<prefix><key>", is written by the leader after it checked the
+// sign-in itself and counts on every member. A member entry,
+// "<prefix>n<tag>-<key>", is written by that member (tag is a hash of
+// its name) and counts there only. Every name fits the secret store's 63
+// characters.
 package signins
 
 import (
@@ -26,18 +27,36 @@ const (
 // Prefixes are the kinds, for whoever walks them all.
 var Prefixes = []string{Session, Ticket, Grant}
 
+// keyLen and tagLen are the hex digits of a key (128 bits) and of a
+// member's tag (64 bits).
+const (
+	keyLen = 32
+	tagLen = 16
+)
+
 // Key is what names the entry of token.
 func Key(token string) string {
 	h := sha256.Sum256([]byte(token))
-	return hex.EncodeToString(h[:])
+	return hex.EncodeToString(h[:])[:keyLen]
+}
+
+// Tag is what names the namespace of member; "" for the cluster's.
+func Tag(member string) string {
+	if member == "" {
+		return ""
+	}
+	h := sha256.Sum256([]byte(member))
+	return hex.EncodeToString(h[:])[:tagLen]
 }
 
 // ValidKey reports whether key is one Key makes.
-func ValidKey(key string) bool {
-	if len(key) != 2*sha256.Size {
+func ValidKey(key string) bool { return isHex(key, keyLen) }
+
+func isHex(s string, n int) bool {
+	if len(s) != n {
 		return false
 	}
-	for _, c := range key {
+	for _, c := range s {
 		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
 			return false
 		}
@@ -51,29 +70,24 @@ func Name(prefix, member, key string) string {
 	if member == "" {
 		return prefix + key
 	}
-	return prefix + "n" + member + "-" + key
+	return prefix + "n" + Tag(member) + "-" + key
 }
 
-// Parse splits an entry name of kind prefix into its member ("" for a
-// cluster entry) and key; ok is false for any other name, entries named
-// the way they were before ADR 0051 among them.
-func Parse(prefix, name string) (member, key string, ok bool) {
+// Parse splits an entry name of kind prefix into the tag of its member
+// ("" for a cluster entry) and its key; ok is false for any other name,
+// entries named the way they were before ADR 0051 among them.
+func Parse(prefix, name string) (tag, key string, ok bool) {
 	rest, found := strings.CutPrefix(name, prefix)
-	if !found {
+	switch {
+	case !found:
 		return "", "", false
-	}
-	if ValidKey(rest) {
+	case ValidKey(rest):
 		return "", rest, true
+	case len(rest) == 1+tagLen+1+keyLen && rest[0] == 'n' && rest[1+tagLen] == '-' &&
+		isHex(rest[1:1+tagLen], tagLen) && ValidKey(rest[2+tagLen:]):
+		return rest[1 : 1+tagLen], rest[2+tagLen:], true
 	}
-	if !strings.HasPrefix(rest, "n") || len(rest) < 2*sha256.Size+3 {
-		return "", "", false
-	}
-	key = rest[len(rest)-2*sha256.Size:]
-	member, found = strings.CutSuffix(rest[1:len(rest)-len(key)], "-")
-	if !found || member == "" || !ValidKey(key) {
-		return "", "", false
-	}
-	return member, key, true
+	return "", "", false
 }
 
 // Kind returns the kind of a name, or "".

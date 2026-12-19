@@ -528,8 +528,8 @@ func (e *Engine) driftAlert(what string) {
 //   - any other secret only while it does not exist yet.
 func memberSecret(from, name string, exists, remove bool) bool {
 	if kind := signins.Kind(name); kind != "" {
-		member, _, ok := signins.Parse(kind, name)
-		return ok && (member == from || (member == "" && remove))
+		tag, _, ok := signins.Parse(kind, name)
+		return ok && (tag == signins.Tag(from) || (tag == "" && remove))
 	}
 	for _, p := range []string{"user-", "mfa-", "mobile-pair-", "mobile-login-", "setup-code"} {
 		if strings.HasPrefix(name, p) {

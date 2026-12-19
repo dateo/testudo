@@ -37,6 +37,7 @@ func TestMemberSecret(t *testing.T) {
 		{signins.Name(signins.Session, "", k), true, false},
 		{signins.Name(signins.Session, "fw1", k), false, false},
 		{signins.Name(signins.Session, "fw1", k), true, true},
+		{"session-n" + signins.Tag("fw2") + "x-" + k, false, false},
 		{signins.Name(signins.Ticket, "", k), false, false},
 		{signins.Name(signins.Grant, "", k), false, false},
 		{"session-abc", false, false}, {"session-" + "abc", true, true},
