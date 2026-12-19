@@ -21,6 +21,7 @@
 * [ppp (PPPoE)](ppp.md) - pppd and its PPPoE plug-in for interfaces in PPPoE mode, the usual DSL uplink.
 * [radvd](radvd.md) - IPv6 router advertisements: prefixes, routes and DNS servers announced to the networks of an interface.
 * [SNMP: Net-SNMP and gosnmp](snmp.md) - The SNMP agent other monitoring polls Testudo with, and the SNMP client Testudo polls switches and network devices with.
+* [SPIRE](spire.md) - The SPIFFE runtime: a server that issues identities for the cluster's trust domain and an agent on every node that attests processes and hands them their SVIDs.
 * [strongSwan](strongswan.md) - IPsec: charon and swanctl run the site-to-site and remote-access tunnels, configured over the VICI interface.
 * [Suricata](suricata.md) - The intrusion prevention system: rules and threat lists rendered from the model, its EVE log read back as alerts and application protocols.
 * [systemd-sysupdate and udev (udevadm)](systemd-sysupdate.md) - Write a checked release into the other root slot and its kernel into the ESP; udevadm waits for the slot's new name.

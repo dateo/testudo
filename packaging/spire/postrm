@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+# Purging removes the agent's and the server's state: both are rebuilt
+# (agents reattest, registrations come from Testudo's model).
+if [ "$1" = purge ]; then
+	rm -rf /var/lib/testudo-spire
+	if getent passwd testudo-spire >/dev/null; then
+		deluser --system testudo-spire >/dev/null 2>&1 || true
+	fi
+fi
+if [ -d /run/systemd/system ]; then
+	systemctl daemon-reload >/dev/null || true
+fi
+exit 0

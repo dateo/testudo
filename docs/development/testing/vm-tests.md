@@ -35,9 +35,11 @@ built on, booted with KVM and given network access.
    goes to `results/post.log`.
 
    It writes `dist/vm-tests/<mode>/payload.img`:
-   - `netns`: the test binaries, `testudo`, and the Traefik and FreeRADIUS
-     packages for Debian 13. Build FreeRADIUS first with
-     `sh scripts/freeradius/build.sh --target debian-13`.
+   - `netns`: the test binaries, `testudo`, and the Traefik, FreeRADIUS and
+     SPIRE packages for Debian 13. Build FreeRADIUS first with
+     `sh scripts/freeradius/build.sh --target debian-13`. The guest unpacks
+     only SPIRE's binaries, not its units, so the tests run its daemons in
+     their own network namespaces.
    - `ci`: a shallow checkout of the branch, with `origin/main`.
 
 2. Boot the live ISO with 4 CPUs and 8 GiB. Attach the payload as the

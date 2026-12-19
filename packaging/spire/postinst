@@ -1,0 +1,20 @@
+#!/bin/sh
+set -e
+# The SPIRE server runs as its own unprivileged user, in root's group so
+# that Testudo reaches its API socket. /var/lib/testudo-spire is root's:
+# Testudo writes server.conf and agent.conf there (the server reads its
+# own through the group). The server's datastore and keys are its own,
+# 0700; the agent's are root's, 0700.
+if [ "$1" = configure ]; then
+	if ! getent passwd testudo-spire >/dev/null; then
+		adduser --system --group --no-create-home --home /var/lib/testudo-spire/server \
+			--shell /usr/sbin/nologin testudo-spire >/dev/null
+	fi
+	install -d -m 0751 -o root -g root /var/lib/testudo-spire
+	install -d -m 0700 -o testudo-spire -g root /var/lib/testudo-spire/server
+	install -d -m 0700 -o root -g root /var/lib/testudo-spire/agent
+	if [ -d /run/systemd/system ]; then
+		systemctl daemon-reload >/dev/null || true
+	fi
+fi
+exit 0

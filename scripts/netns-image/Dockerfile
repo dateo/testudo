@@ -29,8 +29,12 @@ COPY testudo-traefik.deb /tmp/
 RUN dpkg -i /tmp/testudo-traefik.deb && rm /tmp/testudo-traefik.deb
 # Testudo's FreeRADIUS build: the network access and accounting tests.
 COPY testudo-freeradius.deb /tmp/
-RUN apt-get update && apt-get install -y --no-install-recommends /tmp/testudo-freeradius.deb \
- && rm -rf /var/lib/apt/lists/* /tmp/testudo-freeradius.deb
+# SPIRE, the version the appliance ships (scripts/spire/build.sh puts the
+# package in the context as testudo-spire.deb). Without systemd here the
+# tests run its daemons as children, in their own namespaces.
+COPY testudo-spire.deb /tmp/
+RUN apt-get update && apt-get install -y --no-install-recommends /tmp/testudo-freeradius.deb /tmp/testudo-spire.deb \
+ && rm -rf /var/lib/apt/lists/* /tmp/testudo-freeradius.deb /tmp/testudo-spire.deb
 
 # The published image: testudo on the runtime above, as API clients'
 # acceptance tests start it (no host network: --cap-add NET_ADMIN and

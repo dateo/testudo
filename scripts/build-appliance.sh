@@ -22,7 +22,8 @@
 #                  /usr/share/testudo/update-keys
 #   INSTALLER      0: no installer stick (default 1: build it as well)
 #   PACKAGES       a directory with the testudo, testudo-freeradius,
-#                  testudo-guacd and testudo-traefik packages to take
+#                  testudo-guacd, testudo-traefik and testudo-spire
+#                  packages to take
 #                  instead of building them
 #                  (no docker needed); VERSION then defaults to testudo's
 #   RELEASE        1: also write the release of this image for updates
@@ -49,7 +50,7 @@ debs="$root/dist/appliance/debs"
 rm -rf "$debs" && mkdir -p "$debs"
 
 if [ -n "${PACKAGES:-}" ]; then
-	cp "$PACKAGES"/testudo_*.deb "$PACKAGES"/testudo-freeradius_*.deb "$PACKAGES"/testudo-guacd_*.deb "$PACKAGES"/testudo-traefik_*.deb "$debs/"
+	cp "$PACKAGES"/testudo_*.deb "$PACKAGES"/testudo-freeradius_*.deb "$PACKAGES"/testudo-guacd_*.deb "$PACKAGES"/testudo-traefik_*.deb "$PACKAGES"/testudo-spire_*.deb "$debs/"
 	deb=$(ls "$debs"/testudo_*.deb | tail -1)
 else
 	deb=$(sh scripts/build-deb.sh | tail -1)
@@ -59,6 +60,7 @@ else
 	sh scripts/guacd/build.sh --target debian-13 >/dev/null
 	cp "$(ls dist/guacd/debian-13/testudo-guacd_*~debian13_*.deb | tail -1)" "$debs/"
 	cp "$(sh scripts/traefik/build.sh --arch amd64)" "$debs/"
+	cp "$(sh scripts/spire/build.sh --arch amd64)" "$debs/"
 fi
 version=${VERSION:-$(dpkg-deb -f "$deb" Version 2>/dev/null || basename "$deb" | sed 's/^testudo_//; s/_[^_]*\.deb$//')}
 
