@@ -87,12 +87,14 @@ or copied, so their terms do not extend to Testudo's source.
 | `github.com/smallstep/pkcs7` | v0.2.3 | MIT |
 | `github.com/smallstep/scep` | v0.1.0 | MIT |
 | `github.com/spiffe/go-spiffe/v2` | v2.11.0 | Apache-2.0 (SPIFFE IDs and SVIDs; later the Workload API, which brings `google.golang.org/grpc` and `google.golang.org/protobuf`, Apache-2.0 and BSD-3-Clause) |
+| `github.com/spiffe/spire-api-sdk` | v1.16.1 | Apache-2.0 (the SPIRE server API's client) |
 | `github.com/strongswan/govici` | v0.8.2 | MIT |
 | `github.com/vishvananda/netlink` | v1.3.1 | Apache-2.0 |
 | `golang.org/x/crypto` | v0.57.0 | BSD-3-Clause |
 | `golang.org/x/net` | v0.60.0 | BSD-3-Clause |
-| `golang.org/x/oauth2` | v0.23.0 | BSD-3-Clause |
+| `golang.org/x/oauth2` | v0.36.0 | BSD-3-Clause |
 | `golang.org/x/sys` | v0.49.0 | BSD-3-Clause |
+| `google.golang.org/grpc` | v1.85.1 | Apache-2.0 (local SPIRE APIs only; brings `google.golang.org/protobuf`, BSD-3-Clause) |
 | `golang.zx2c4.com/wireguard/wgctrl` | v0.0.0-20241231184526-a9ab2273dd10 | MIT |
 | `gopkg.in/yaml.v3` | v3.0.1 | MIT |
 | `kernel.org/pub/linux/libs/security/libcap/psx` | v1.2.78 | BSD-3-Clause or GPL-2.0-only |
