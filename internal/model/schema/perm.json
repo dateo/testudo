@@ -1216,6 +1216,30 @@
       "risk": "high"
     },
     {
+      "resource": "iam.spiffe_settings",
+      "kind": "spiffe_settings",
+      "label": "SPIFFE settings",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "high"
+    },
+    {
       "resource": "iam.tacacs_server",
       "kind": "tacacs_server",
       "label": "TACACS+ server",

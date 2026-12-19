@@ -11021,6 +11021,108 @@
       ]
     },
     {
+      "kind": "spiffe_settings",
+      "label": "SPIFFE settings",
+      "doc": "SPIFFESettings are how the cluster issues SPIFFE identities: whether it does, the name of its trust domain and the lifetimes SPIRE issues with. There is at most one, global. SPIFFE stays off until it is enabled.",
+      "risk": "high",
+      "propose": true,
+      "fields": [
+        {
+          "path": "agent_ttl",
+          "doc": "How long a SPIRE agent's own SVID lasts, such as 24h; empty is 24h."
+        },
+        {
+          "path": "ca_ttl",
+          "doc": "How long the SPIRE server's signing certificate lasts, such as 168h; empty is 168h (7 days). SPIRE guarantees no SVID, the agents' own included, a lifetime longer than a sixth of it, and never more than 7 days."
+        },
+        {
+          "path": "component_svid_ttl",
+          "doc": "How long the X.509-SVIDs of Testudo's own components (the engine, the proxy) last, such as 12h; empty is 12h."
+        },
+        {
+          "path": "enabled",
+          "doc": "Starts the SPIRE agent on every node and the SPIRE server on the cluster's leader, so Testudo's components and registered workloads get SPIFFE identities. Off by default."
+        },
+        {
+          "path": "meta.created_at",
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.created_by",
+          "doc": "The person or process that created the object; set by the server."
+        },
+        {
+          "path": "meta.description",
+          "doc": "Free text for people: what the object is for. Empty says nothing."
+        },
+        {
+          "path": "meta.id",
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.labels",
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them."
+        },
+        {
+          "path": "meta.made_with",
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made."
+        },
+        {
+          "path": "meta.made_with.id",
+          "doc": "The identifier of the object named.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.made_with.kind",
+          "doc": "The kind of the object named, such as nat_rule."
+        },
+        {
+          "path": "meta.name",
+          "doc": "Unique per type; letters digits dot dash underscore."
+        },
+        {
+          "path": "meta.overrides",
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere."
+        },
+        {
+          "path": "meta.overrides.scope",
+          "doc": "The site or node where the values apply."
+        },
+        {
+          "path": "meta.overrides.values",
+          "doc": "The fields replaced there and their values, by JSON name."
+        },
+        {
+          "path": "meta.scope",
+          "doc": "Global or one site or one node."
+        },
+        {
+          "path": "meta.updated_at",
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.updated_by",
+          "doc": "The person or process that last changed the object; set by the server."
+        },
+        {
+          "path": "meta.version",
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none"
+        },
+        {
+          "path": "trust_domain",
+          "doc": "The cluster's SPIFFE trust domain, a DNS name the organisation controls such as fw.example.com: lowercase letters, digits, dots, dashes and underscores. Empty is <the UUID of these settings>.testudo.invalid, a name of this cluster alone that federation partners cannot use. Changing it means a new trust domain: every identity is issued again."
+        },
+        {
+          "path": "x509_svid_ttl",
+          "doc": "How long a workload's X.509-SVID lasts, such as 1h; empty is 1h. Shorter limits what a stolen key is worth, longer keeps workloads working through a longer loss of the cluster's quorum."
+        }
+      ]
+    },
+    {
       "kind": "update_policy",
       "label": "Update policy",
       "doc": "UpdatePolicy says where a node finds signed releases of Testudo (a channel or a pinned version at a source), how often it checks, and when it may install them and reboot: in its maintenance window, by itself only with auto_install. The narrowest policy that applies to a node is the node's; without one a node checks nothing.",
