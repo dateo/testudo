@@ -30703,6 +30703,15 @@
           ]
         },
         {
+          "name": "poc_allow",
+          "label": "Allowed workload (proof of concept)",
+          "type": "string",
+          "order": 70,
+          "help": "One SPIFFE ID of this trust domain that may call the mTLS listener on 127.0.0.1:8444. Empty lets none in",
+          "doc": "The one SPIFFE ID, of this trust domain, that the proof of concept's mTLS listener (127.0.0.1:8444) lets in; empty lets none in.",
+          "perm_group": "general"
+        },
+        {
           "name": "scope",
           "label": "Scope",
           "type": "string",

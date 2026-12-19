@@ -3,6 +3,8 @@ package confstore
 import (
 	"time"
 
+	"github.com/spiffe/go-spiffe/v2/spiffeid"
+
 	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/spiffeids"
 )
@@ -27,6 +29,19 @@ func spiffeChecks(s *State, add func(e model.Entity, field, format string, args 
 	if st.TrustDomain != "" {
 		if _, err := spiffeids.TrustDomain(st.TrustDomain); err != nil {
 			add(st, "trust_domain", "%q is not a trust domain: lowercase letters, digits, dots, dashes and underscores only", st.TrustDomain)
+		}
+	}
+	if st.PoCAllow != "" {
+		td, err := spiffeids.TrustDomain(st.TrustDomain)
+		if st.TrustDomain == "" {
+			td, err = spiffeids.DefaultTrustDomain(st.ID)
+		}
+		id, perr := spiffeid.FromString(st.PoCAllow)
+		switch {
+		case perr != nil:
+			add(st, "poc_allow", "%q is not a SPIFFE ID", st.PoCAllow)
+		case err == nil && !id.MemberOf(td):
+			add(st, "poc_allow", "%q is not of the trust domain %s", st.PoCAllow, td)
 		}
 	}
 	svid, component, ca, agent := st.TTLs()

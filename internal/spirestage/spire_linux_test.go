@@ -2,7 +2,13 @@ package spirestage
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/x509"
+	"encoding/json"
+	"net"
+	"net/http"
 	"os"
 	"strconv"
 	"testing"
@@ -10,12 +16,14 @@ import (
 
 	"github.com/spiffe/go-spiffe/v2/bundle/x509bundle"
 	"github.com/spiffe/go-spiffe/v2/spiffeid"
+	"github.com/spiffe/go-spiffe/v2/spiffetls/tlsconfig"
 	"github.com/spiffe/go-spiffe/v2/svid/x509svid"
 	"github.com/spiffe/go-spiffe/v2/workloadapi"
 
 	"github.com/dateo/testudo/internal/confstore"
 	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/spiffeauth"
 	"github.com/dateo/testudo/internal/spiffeids"
 	"github.com/dateo/testudo/internal/spirectl"
 	"github.com/dateo/testudo/internal/spirerender"
@@ -125,6 +133,10 @@ func TestNetnsSPIRESingleNode(t *testing.T) {
 		t.Errorf("component SVID lasts %s, want 12h", ttl)
 	}
 
+	// PR 5: the mTLS listener on the engine's SVID from the agent lets
+	// in the one ID allowed, with the bundle the Workload API hands out.
+	whoami(t, ctx, auth, td, core)
+
 	// A second apply changes nothing and keeps the same entry.
 	apply()
 	if again, _ := c.ListEntries(ctx); len(again) != 1 {
@@ -155,4 +167,40 @@ func logs(s *Stage) string {
 		out = append(out, b...)
 	}
 	return string(out)
+}
+
+func whoami(t *testing.T, ctx context.Context, auth *Authority, td spiffeid.TrustDomain, core spiffeid.ID) {
+	t.Helper()
+	src, err := spiffeauth.WorkloadSource(ctx, spirerender.AgentSocket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer src.Close()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	poc := spiffeid.RequireFromPath(td, "/workload/poc")
+	go func() { _ = spiffeauth.Serve(lctx, ln, src, func() (spiffeid.ID, bool) { return poc, true }) }()
+
+	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	certPEM, err := auth.IssueSVID(poc, &key.PublicKey, time.Now(), time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	me := &x509svid.SVID{ID: poc, Certificates: []*x509.Certificate{pemCert(t, certPEM)}, PrivateKey: key}
+	c := &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{
+		TLSClientConfig: tlsconfig.MTLSClientConfig(me, src, tlsconfig.AuthorizeID(core))}}
+	defer c.CloseIdleConnections()
+	resp, err := c.Get("https://" + ln.Addr().String() + spiffeauth.WhoamiPath)
+	if err != nil {
+		t.Fatalf("whoami: %v", err)
+	}
+	defer resp.Body.Close()
+	var w spiffeauth.Whoami
+	if err := json.NewDecoder(resp.Body).Decode(&w); err != nil || resp.StatusCode != http.StatusOK || w.SPIFFEID != poc.String() {
+		t.Fatalf("whoami: %s %+v %v", resp.Status, w, err)
+	}
 }
