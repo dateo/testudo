@@ -41,6 +41,7 @@ import (
 	"github.com/dateo/testudo/internal/pathmon"
 	"github.com/dateo/testudo/internal/pki"
 	"github.com/dateo/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/spirestage"
 	"github.com/dateo/testudo/internal/storage"
 	"github.com/dateo/testudo/internal/svcstage"
 	"github.com/dateo/testudo/internal/wgstage"
@@ -79,6 +80,9 @@ type confCore struct {
 	wifi *wifistage.Stage
 	// guacd for the managed remote gateway (ADR 0046).
 	guacd *guacstage.Stage
+	// spire runs the SPIRE agent, and on the leader its server, while
+	// SPIFFE is enabled (ADR 0052).
+	spire *spirestage.Stage
 	// ipsec runs charon and loads the IPsec tunnels into it.
 	ipsec   *ipsecstage.Stage
 	ips     *ipsstage.Stage
@@ -138,6 +142,9 @@ const (
 	// guacdRunDir is where guacd is supervised from where it runs as a
 	// child (no systemd).
 	guacdRunDir = "/run/testudo-guacd"
+	// spireRunDir is where SPIRE's daemons are supervised from where they
+	// run as children (no systemd).
+	spireRunDir = "/run/testudo-spire"
 )
 
 // ConfigDir is where the configuration log and the pending-apply marker live.
@@ -240,6 +247,12 @@ func (e *Engine) openConfig() {
 	if e.netops != nil {
 		c.guacd.Runner = e.netops
 	}
+	// SPIRE comes after the network is up and before the daemons that
+	// will take their identities from it.
+	c.spire = &spirestage.Stage{Locate: e.locate, Leads: e.LeadsCluster, RunDir: spireRunDir}
+	if e.netops != nil {
+		c.spire.Runner = e.netops
+	}
 	// The proxy comes last: its backends are reached over the routes and
 	// tunnels the earlier stages set up.
 	c.proxy = &lbstage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "proxy"), SecretsDir: c.secrets.Dir,
@@ -251,7 +264,7 @@ func (e *Engine) openConfig() {
 	// The stages that render secrets get them from their credentials.
 	fill := func(st *confstore.State) *confstore.State { return st.WithSecrets(e.credentialBytes) }
 	c.apply, c.err = confapply.New(c.store, confapply.Options{Dir: dir, Notify: e.configNotice}, withSecrets(c.ifaces, fill), withSecrets(c.wifi, fill), c.wg, c.xdp, c.ips, stage,
-		withSecrets(c.ipsec, fill), withSecrets(c.routing, fill), withSecrets(c.ha, fill), withSecrets(c.services, fill), e.nac.stage, c.guacd, c.proxy)
+		withSecrets(c.ipsec, fill), withSecrets(c.routing, fill), withSecrets(c.ha, fill), withSecrets(c.services, fill), e.nac.stage, c.spire, c.guacd, c.proxy)
 	if c.err != nil {
 		log.Printf("config: apply engine unavailable: %v", c.err)
 		c.store.Close()
