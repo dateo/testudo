@@ -56,12 +56,14 @@ on, as it does today.
 ### 2. Session entries are named by a hash of the token
 
 The token in the cookie (or the phone's bearer token) is never stored.
-A cluster session is `session-<sha256(token)>`; a member session is
-`session-n<node id>-<sha256(token)>`. A member looks a request up under
-these two names only, its own node ID in the second, so a member never
+A cluster session is `session-<key>`, the key being the first 128 bits
+of the token's SHA-256; a member session is `session-n<tag>-<key>`, the
+tag being the first 64 bits of the SHA-256 of the member's name (the
+secret store takes names of 63 characters). A member looks a request up
+under these two names only, its own tag in the second, so a member never
 reads another member's sessions. Access tickets and grants of published
 services follow the same rule (`access-t-`, `access-g-`) and refer to
-their session by the hash.
+their session by its key.
 
 ### 3. The leader holds the names
 
@@ -72,9 +74,11 @@ The leader accepts from a member that does not lead:
   verified certificate;
 - the entries that decide nothing about who is signed in (preferences,
   phone push tokens) under the prefixes the engine names;
-- nothing else, including new entries. Passwords, second factors,
-  cluster sessions, phone pairings and logins, and access requests are
-  written by the leader only.
+- the deletion of a cluster session, ticket or grant (a logout, access
+  withdrawn);
+- nothing that decides who someone is or how they sign in, new or not:
+  passwords, second factors, cluster sessions, and phone pairings and
+  logins are written by the leader only.
 
 ### 4. Forwarded requests name their session
 
@@ -89,14 +93,32 @@ left them.
 
 Changing one's own password or second factor, and confirming a required
 second factor, are forwarded to the leader. They need a cluster session,
-and a password change also the current password. The PAM request and
-decision routes, the phone pairing routes and the setup claim are
-forwarded to the leader like `/api/v1` writes.
+and a password change also the current password; a member session may
+only set up a second factor the account has none of yet. Pairing a
+phone needs a cluster session; the phone's pairing, its sign-in and
+unpairing it go to the leader. The setup claim is a sign-in.
 
 ### 6. Moving over
 
 Sessions under the old names are dropped when every member runs the
 fixed build: people sign in again once. Nothing else moves.
+
+## As built
+
+- A member passes a sign-in on as the request it is, with its cookies
+  (`cluster.Manager.ForwardWith`); the leader answers it with its own
+  handlers, so the sign-in's steps (the code step, the identity
+  provider's state, the SAML request ID, which counts once) live on the
+  leader. The leader passes a host account's sign-in back to the member,
+  and a member keeps a step it began itself.
+- A member asks the leader for the ticket of a cluster session, and to
+  renew a cluster session at the identity provider
+  (`cluster.Manager.AskLeader`).
+- Access requests (`access-r-`) and their decisions stay where they are
+  made, as do the other entries members keep for their own work: they
+  move with the entries under "Out of scope".
+- A member may still create other secrets the cluster does not have yet;
+  that too moves with "Out of scope".
 
 ## Consequences
 
@@ -111,13 +133,15 @@ fixed build: people sign in again once. Nothing else moves.
 
 ## Out of scope
 
-- The other entries members keep for their own work (`nac-enrol-`,
-  `ssh-hc-`, `portal-voucher-used-`, `lookups-`) decide nothing about who
-  is signed in. They move under the namespace rule in a later change.
+- The other entries members keep for their own work (`access-r-`,
+  `nac-enrol-`, `ssh-hc-`, `portal-voucher-used-`, `lookups-`), and the
+  secrets a member creates, decide nothing about who is signed in. They
+  move under the namespace rule in a later change.
 - Sealing the secret store at rest (ADR 0049, H12).
 
 ## Docs
 
 - `docs/architecture/cluster-and-ha.md`: the trust between members
   section gains the two kinds of session.
-- `docs/identity.md`: which sign-ins are good on every member.
+- `docs/architecture/identity-and-permissions.md`: which sign-ins are
+  good on every member.

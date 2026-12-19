@@ -95,10 +95,19 @@ with MFA enrolled must supply the code on the login form.
 
 ## Web sessions
 
-* A session is stored in the secret store, which a cluster replicates: a
-  login on one member is good on all of them, and a logout or an expired
-  session ends everywhere. What a session may do is worked out from the
-  model on each member, so a role change takes effect at once.
+* A session is stored in the secret store, which a cluster replicates,
+  under a hash of its token, never the token itself. What a session may
+  do is worked out from the model on each member, so a role change takes
+  effect at once.
+* In a cluster the leader checks every sign-in itself: a member passes
+  the sign-in on (local password and code, directory, single sign-on,
+  phone), and the session the leader records is good on every member. A
+  logout or an expired session ends everywhere. A sign-in only one member
+  can check (its host's accounts, or any while it cannot reach the
+  leader) is good on that member only, and through the leader it reaches
+  that member's node only.[^adr51]
+* Changing one's own password or second factor, and pairing a phone,
+  happen on the leader and need a sign-in the leader checked.
 * **CSRF**: state-changing requests must be same-origin (`Origin` /
   `Sec-Fetch-Site` check) and the session cookie is `SameSite=Lax`,
   `HttpOnly`, `Secure` under TLS.
@@ -127,3 +136,5 @@ recorded by the engine with the actor as well.
 
 Secrets rule: passwords, TOTP secrets, WireGuard private keys and session ids
 never appear in audit args.
+
+[^adr51]: [ADR 0051: A sign-in counts on every member only when the leader proved it](../decisions/0051-sign-ins-the-leader-proves.md)
