@@ -156,9 +156,56 @@ func Payload() map[string]any {
 	}}
 }
 
+// Activity is one update of a Live Activity: the state of the grant it
+// shows and when its time ends. Like a notice it names nothing: the
+// resource's name is the phone's own, set when the activity started.
+type Activity struct {
+	State  string    // active | waiting | ended
+	EndsAt time.Time // zero while the grant's time has not started
+	End    bool      // the activity ends (and leaves the lock screen soon)
+}
+
+// ActivityPayload is a Live Activity push. content-state is what the
+// app's ActivityAttributes.ContentState decodes: state and ends_at, the
+// end in seconds since 1970 (0: not started).
+func ActivityPayload(a Activity, now time.Time) map[string]any {
+	ends := 0.0
+	if !a.EndsAt.IsZero() {
+		ends = float64(a.EndsAt.Unix())
+	}
+	aps := map[string]any{
+		"timestamp":     now.Unix(),
+		"event":         "update",
+		"content-state": map[string]any{"state": a.State, "ends_at": ends},
+	}
+	if !a.EndsAt.IsZero() && a.State == "active" {
+		aps["stale-date"] = a.EndsAt.Unix()
+	}
+	if a.End {
+		aps["event"] = "end"
+		aps["dismissal-date"] = now.Add(activityLinger).Unix()
+	}
+	return map[string]any{"aps": aps}
+}
+
+// activityLinger is how long an ended activity stays on the lock screen.
+const activityLinger = 15 * time.Minute
+
+// SendActivity updates or ends a Live Activity on one device; d.Token is
+// the activity's own push token, not the device's.
+func (s *Sender) SendActivity(ctx context.Context, d Device, a Activity) Result {
+	raw, _ := json.Marshal(ActivityPayload(a, time.Now()))
+	return s.post(ctx, d, raw, "liveactivity", s.cfg.Topic+".push-type.liveactivity", "")
+}
+
 // Send delivers the notice to one device. collapse (up to 64 bytes, opaque)
 // lets a newer notice replace an older one on the phone.
 func (s *Sender) Send(ctx context.Context, d Device, collapse string) Result {
+	raw, _ := json.Marshal(Payload())
+	return s.post(ctx, d, raw, "alert", s.cfg.Topic, collapse)
+}
+
+func (s *Sender) post(ctx context.Context, d Device, raw []byte, pushType, topic, collapse string) Result {
 	var res Result
 	jwt, err := s.token()
 	if err != nil {
@@ -169,7 +216,6 @@ func (s *Sender) Send(ctx context.Context, d Device, collapse string) Result {
 	if d.Environment == "sandbox" {
 		base = s.cfg.SandboxURL
 	}
-	raw, _ := json.Marshal(Payload())
 	ctx, cancel := context.WithTimeout(ctx, sendTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimSuffix(base, "/")+"/3/device/"+d.Token, bytes.NewReader(raw))
@@ -178,9 +224,9 @@ func (s *Sender) Send(ctx context.Context, d Device, collapse string) Result {
 		return res
 	}
 	req.Header.Set("authorization", "bearer "+jwt)
-	req.Header.Set("apns-push-type", "alert")
+	req.Header.Set("apns-push-type", pushType)
 	req.Header.Set("apns-priority", "10")
-	req.Header.Set("apns-topic", s.cfg.Topic)
+	req.Header.Set("apns-topic", topic)
 	req.Header.Set("apns-expiration", strconv.FormatInt(time.Now().Add(expiration).Unix(), 10))
 	if collapse != "" {
 		if len(collapse) > 64 {

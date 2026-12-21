@@ -544,6 +544,7 @@ func (s *Server) handleMyDeviceDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	s.shared.del(mobileLoginEntry + id)
 	s.forgetPush(id)
+	s.forgetActivity(id)
 	posture.Forget(s.Engine.LocalSecrets(), id)
 	s.dropSessions(func(x *sessionRecord) bool { return x.device == id })
 	w.WriteHeader(http.StatusNoContent)

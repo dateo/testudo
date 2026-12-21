@@ -34,6 +34,8 @@ type pushSender interface {
 type pushState struct {
 	mu   sync.Mutex
 	told map[string]string // device ID -> newest notice ID it was told about
+	// activity is what each phone's Live Activity was last pushed.
+	activity map[string]string
 	// sender and the configuration it was made from.
 	sender pushSender
 	cfgKey string
@@ -144,7 +146,8 @@ func (s *Server) pushRound(ctx context.Context, now time.Time) {
 		return
 	}
 	var a *pam.Activity
-	if m := s.accessManager(); m != nil {
+	m := s.accessManager()
+	if m != nil {
 		act, err := m.Activity(ctx, 200)
 		if err != nil {
 			log.Printf("push: reading the access log: %v", err)
@@ -195,6 +198,11 @@ func (s *Server) pushRound(ctx context.Context, now time.Time) {
 			s.forgetPush(dev.ID)
 		default:
 			log.Printf("push: to %s failed: %d %s", dev.ID, res.Status, res.Reason)
+		}
+	}
+	if m != nil {
+		if ov, err := m.Overview(ctx); err == nil {
+			s.activityRound(ctx, snd, m, ov, st)
 		}
 	}
 }

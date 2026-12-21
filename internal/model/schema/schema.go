@@ -1008,6 +1008,14 @@ func OpenAPI() ([]byte, error) {
 				"environment": map[string]any{"type": "string", "enum": []any{"sandbox", "production"}}}, "apns_token", "environment"))})),
 		"delete": app(op("unregister_push", "End the calling phone's push registration; works with push off too",
 			map[string]any{"204": resp("Not registered", nil), "403": problem("Not a device token.", nil)}))}
+	paths["/api/v1/me/devices/current/activity"] = map[string]any{
+		"put": app(op("register_activity", "Register the calling phone's Live Activity for one of its user's grants, with the activity's own APNs push token (hex). The node pushes when the grant comes into force, waits or ends; a push carries the state and the end time only. The token is kept in the node's secret store",
+			map[string]any{"204": resp("Registered", nil), "400": problem("Not a hex token, or environment is not sandbox or production.", nil),
+				"403": problem("Not a device token.", nil), "404": problem("No such grant of the caller's.", nil), "409": problem("Push is off on this node; the activity counts down on its own.", nil)},
+			map[string]any{"requestBody": jsonBody(obj(map[string]any{"push_token": str, "grant_id": str,
+				"environment": map[string]any{"type": "string", "enum": []any{"sandbox", "production"}}}, "push_token", "environment", "grant_id"))})),
+		"delete": app(op("unregister_activity", "End the calling phone's Live Activity registration; works with push off too",
+			map[string]any{"204": resp("Not registered", nil), "403": problem("Not a device token.", nil)}))}
 	// Device posture (docs/decisions/0043-access-workflows-and-device-posture.md, decision 2).
 	paths["/api/v1/me/devices/current/posture"] = map[string]any{
 		"post": app(op("report_posture", "Report the calling device's posture: its OS and version, screen lock, encrypted storage and management, signed by the device key over testudo-mobile-posture, the device id, the unix time, os, os_version, screen_lock, disk_encrypted, managed (true or false) and app_version (empty when not sent), one per line, then mdm_serial on a line of its own when sent. The node keeps the newest report per device, stamped with its own clock; access policies with a device step open only to devices whose report meets them. A report with mdm_serial (the serial number an MDM pushed to the app as testudo.mdm_serial) lets the node look the device up in its MDM connections (ADR 0044)",

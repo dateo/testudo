@@ -398,6 +398,8 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("POST /api/v1/me/access/grants/{id}/decision", s.protect(s.handleAccessDecide))
 	mux.HandleFunc("PUT /api/v1/me/devices/current/push", s.protect(s.handleMyPushPut))
 	mux.HandleFunc("DELETE /api/v1/me/devices/current/push", s.protect(s.handleMyPushDelete))
+	mux.HandleFunc("PUT /api/v1/me/devices/current/activity", s.protect(s.handleMyActivityPut))
+	mux.HandleFunc("DELETE /api/v1/me/devices/current/activity", s.protect(s.handleMyActivityDelete))
 	mux.HandleFunc("GET /api/v1/me/devices/current/vpn", s.protect(s.handleMyVPNGet))
 	mux.HandleFunc("PUT /api/v1/me/devices/current/vpn", s.protect(s.handleMyVPNPut))
 	mux.HandleFunc("DELETE /api/v1/me/devices/current/vpn", s.protect(s.handleMyVPNDelete))

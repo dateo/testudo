@@ -119,8 +119,10 @@ var routeNeeds = map[string]routeNeed{
 	"GET /api/v1/me/access/approvals":             session,
 	"POST /api/v1/me/access/grants/{id}/decision": {approve: true, device: true},
 	// Push registration is the calling phone's own.
-	"PUT /api/v1/me/devices/current/push":    {session: true, device: true},
-	"DELETE /api/v1/me/devices/current/push": {session: true, device: true},
+	"PUT /api/v1/me/devices/current/push":        {session: true, device: true},
+	"DELETE /api/v1/me/devices/current/push":     {session: true, device: true},
+	"PUT /api/v1/me/devices/current/activity":    {session: true, device: true},
+	"DELETE /api/v1/me/devices/current/activity": {session: true, device: true},
 	// The calling phone's own VPN peer: the phone holds the private key.
 	"GET /api/v1/me/devices/current/vpn":    {session: true, device: true},
 	"PUT /api/v1/me/devices/current/vpn":    {session: true, device: true},
@@ -304,6 +306,8 @@ var deviceRoutes = map[string]bool{
 	"POST /api/v1/me/access/grants/{id}/decision": true,
 	"PUT /api/v1/me/devices/current/push":         true,
 	"DELETE /api/v1/me/devices/current/push":      true,
+	"PUT /api/v1/me/devices/current/activity":     true,
+	"DELETE /api/v1/me/devices/current/activity":  true,
 	"GET /api/v1/me/devices/current/vpn":          true,
 	"PUT /api/v1/me/devices/current/vpn":          true,
 	"DELETE /api/v1/me/devices/current/vpn":       true,
