@@ -93,9 +93,10 @@ ADR 0042 plans releases from CI later; this page is the manual way.[^adr]
    App Store Connect team. Turn on *automatic distribution* if every new
    build should go to the group without step 3 below.
 7. **Push for the TestFlight build.** A TestFlight build registers for
-   production push. If `<id>` is not `com.dateo.testudo`, set
-   `apns_topic` in the node settings to `<id>`, and `apns_team_id` to your
-   team ([node settings](../model/node_settings.md)).
+   production push. If `<id>` is not `com.dateo.testudo`, dateo's push
+   relay cannot reach it: run your own with your team's APNs key and
+   `--topic <id>`, and set **Push relay** in the node settings to it
+   ([Running a push relay](../user/users-groups-and-roles.md#running-a-push-relay)).
 
 ## Each release
 
@@ -160,9 +161,9 @@ ADR 0042 plans releases from CI later; this page is the manual way.[^adr]
   Store, raise `MARKETING_VERSION` in the project before the next upload.
 - **"error: … exists already".** A build with that number was archived
   in this minute already. Wait a minute or pass `--build-number`.
-- **No push in the TestFlight build.** The node sends to the topic
-  `com.dateo.testudo` unless `apns_topic` names your bundle ID; see setup
-  step 7.
+- **No push in the TestFlight build.** The relay sends to the topic it
+  was started with (`--topic`, default `com.dateo.testudo`); a build with
+  another bundle ID needs its own relay, see setup step 7.
 - **The first archive fails on the OpenAPIGenerator plugin.** The script
   passes `-skipPackagePluginValidation`; if Xcode still asks, open the
   project once in Xcode and trust the plugin.

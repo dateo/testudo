@@ -3,7 +3,9 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log"
+	"net/http"
 	"sync"
 	"time"
 
@@ -12,6 +14,7 @@ import (
 	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/pam"
 	"github.com/dateo/testudo/internal/push"
+	"github.com/dateo/testudo/internal/pushrelay"
 )
 
 // Sending pushes (ADR 0042, M2). Who is told what follows the notices:
@@ -26,21 +29,27 @@ import (
 
 const pushTick = 30 * time.Second
 
-// pushSender is push.Sender; tests replace it.
+// pushSender is the push relay's client (internal/pushrelay); tests
+// replace it. A push.Device's Token is a relay handle here, never an APNs
+// token.
 type pushSender interface {
 	Send(ctx context.Context, d push.Device, collapse string) push.Result
+	SendActivity(ctx context.Context, d push.Device, a push.Activity) push.Result
+	Handle(ctx context.Context, token, environment, kind string) (string, int, error)
 }
 
 type pushState struct {
 	mu   sync.Mutex
 	told map[string]string // device ID -> newest notice ID it was told about
-	// sender and the configuration it was made from.
+	// activity is what each phone's Live Activity was last pushed.
+	activity map[string]string
+	// sender and the relay URL it was made for.
 	sender pushSender
 	cfgKey string
-	// newSender makes a sender and config reads the node settings; tests
-	// replace them.
-	newSender func(push.Config) (pushSender, error)
-	config    func() (push.Config, bool, error)
+	// newSender makes a sender for a relay and config reads the node
+	// settings; tests replace them.
+	newSender func(ctx context.Context, url string) (pushSender, error)
+	config    func() (string, bool, error)
 	lastErr   string
 }
 
@@ -69,17 +78,64 @@ func (s *Server) pushLoop(ctx context.Context, kick <-chan struct{}) {
 	}
 }
 
+// pushRelayEntry keeps the node's registration with the relay in the
+// secret store, shared by the members of a cluster.
+const pushRelayEntry = "push-relay-node"
+
+type pushRelayDoc struct {
+	URL    string `json:"url"`
+	NodeID string `json:"node_id"`
+	Secret string `json:"secret"`
+}
+
+// relayClient is the relay's client with this node's registration; the
+// node registers when it has none for this relay.
+func (s *Server) relayClient(ctx context.Context, url string) (pushSender, error) {
+	sec := s.Engine.LocalSecrets()
+	if sec == nil {
+		return nil, errors.New("no secret store")
+	}
+	var doc pushRelayDoc
+	if raw, err := sec.Get(pushRelayEntry); err == nil {
+		_ = json.Unmarshal(raw, &doc)
+	}
+	c := &pushrelay.Client{URL: url}
+	if doc.URL != url || doc.NodeID == "" {
+		id, secret, err := c.Register(ctx)
+		if err != nil {
+			return nil, err
+		}
+		doc = pushRelayDoc{URL: url, NodeID: id, Secret: secret}
+		b, _ := json.Marshal(doc)
+		if err := sec.Put(pushRelayEntry, b); err != nil {
+			return nil, err
+		}
+		log.Printf("push: registered with the relay %s as %s", url, id)
+	}
+	c.NodeID, c.Secret = doc.NodeID, doc.Secret
+	return c, nil
+}
+
+// forgetRelay drops the node's registration: the relay no longer knows it.
+func (s *Server) forgetRelay() {
+	if sec := s.Engine.LocalSecrets(); sec != nil && sec.Has(pushRelayEntry) {
+		_ = sec.Delete(pushRelayEntry)
+	}
+	s.push.mu.Lock()
+	s.push.sender, s.push.cfgKey = nil, ""
+	s.push.mu.Unlock()
+}
+
 // pushConfigured is the sender for the node settings, or nil while push is
-// off or not set up.
-func (s *Server) pushConfigured() pushSender {
+// off, no relay is set or the relay cannot be reached.
+func (s *Server) pushConfigured(ctx context.Context) pushSender {
 	p := &s.push
 	read := p.config
 	if read == nil {
-		read = s.Engine.PushConfig
+		read = s.Engine.PushRelay
 	}
-	cfg, ok, err := read()
+	url, ok, err := read()
 	p.mu.Lock()
-	defer p.mu.Unlock()
 	if err != nil || !ok {
 		if err != nil && err.Error() != p.lastErr {
 			log.Printf("push: off: %v", err)
@@ -88,17 +144,21 @@ func (s *Server) pushConfigured() pushSender {
 			p.lastErr = err.Error()
 		}
 		p.sender, p.cfgKey = nil, ""
+		p.mu.Unlock()
 		return nil
 	}
-	key := cfg.KeyID + "|" + cfg.TeamID + "|" + cfg.Topic + "|" + string(cfg.Key)
-	if p.sender != nil && p.cfgKey == key {
+	if p.sender != nil && p.cfgKey == url {
+		defer p.mu.Unlock()
 		return p.sender
 	}
 	mk := p.newSender
+	p.mu.Unlock()
 	if mk == nil {
-		mk = func(c push.Config) (pushSender, error) { return push.New(c) }
+		mk = s.relayClient
 	}
-	snd, err := mk(cfg)
+	snd, err := mk(ctx, url)
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	if err != nil {
 		if err.Error() != p.lastErr {
 			log.Printf("push: off: %v", err)
@@ -106,9 +166,27 @@ func (s *Server) pushConfigured() pushSender {
 		p.lastErr = err.Error()
 		return nil
 	}
-	p.sender, p.cfgKey, p.lastErr = snd, key, ""
-	log.Printf("push: APNs on (key %s, team %s)", cfg.KeyID, cfg.TeamID)
+	p.sender, p.cfgKey, p.lastErr = snd, url, ""
+	log.Printf("push: through the relay %s", url)
 	return snd
+}
+
+// relayHandle trades a phone's APNs token for the relay's handle; the
+// node registers again once when the relay no longer knows it.
+func (s *Server) relayHandle(ctx context.Context, token, environment, kind string) (string, error) {
+	for try := 0; try < 2; try++ {
+		snd := s.pushConfigured(ctx)
+		if snd == nil {
+			return "", errors.New("the push relay is not set up or cannot be reached")
+		}
+		h, status, err := snd.Handle(ctx, token, environment, kind)
+		if status == http.StatusUnauthorized {
+			s.forgetRelay()
+			continue
+		}
+		return h, err
+	}
+	return "", errors.New("the push relay does not take this node")
 }
 
 // deviceSubject is who a phone acts as now, as its tokens would: false for
@@ -137,14 +215,15 @@ func (s *Server) pushRound(ctx context.Context, now time.Time) {
 	if !s.Engine.LeadsCluster() {
 		return
 	}
-	snd := s.pushConfigured()
+	snd := s.pushConfigured(ctx)
 	sec := s.Engine.LocalSecrets()
 	st := s.modelState()
 	if snd == nil || sec == nil || st == nil {
 		return
 	}
 	var a *pam.Activity
-	if m := s.accessManager(); m != nil {
+	m := s.accessManager()
+	if m != nil {
 		act, err := m.Activity(ctx, 200)
 		if err != nil {
 			log.Printf("push: reading the access log: %v", err)
@@ -186,7 +265,7 @@ func (s *Server) pushRound(ctx context.Context, now time.Time) {
 			p.setTold(dev.ID, newest) // first round since the start: only take note
 			continue
 		}
-		res := snd.Send(ctx, push.Device{Token: reg.Token, Environment: reg.Environment}, newest)
+		res := snd.Send(ctx, push.Device{Token: reg.Handle}, newest)
 		switch {
 		case res.OK:
 			p.setTold(dev.ID, newest)
@@ -195,6 +274,11 @@ func (s *Server) pushRound(ctx context.Context, now time.Time) {
 			s.forgetPush(dev.ID)
 		default:
 			log.Printf("push: to %s failed: %d %s", dev.ID, res.Status, res.Reason)
+		}
+	}
+	if m != nil {
+		if ov, err := m.Overview(ctx); err == nil {
+			s.activityRound(ctx, snd, m, ov, st)
 		}
 	}
 }

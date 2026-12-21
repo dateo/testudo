@@ -28,6 +28,7 @@ import (
 	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/pam"
 	"github.com/dateo/testudo/internal/posture"
+	"github.com/dateo/testudo/internal/pushrelay"
 	"github.com/dateo/testudo/internal/storage"
 )
 
@@ -70,6 +71,9 @@ type mobilePairDoc struct {
 	Login   identity.Login `json:"login"`
 	Expires time.Time      `json:"expires"`
 	Claim   *mobileClaim   `json:"claim,omitempty"`
+	// Challenge is the PKCE challenge of a code made by signing in from the
+	// app (mobilesignin.go): the claim must bring its verifier.
+	Challenge string `json:"challenge,omitempty"`
 }
 
 // mobileClaim is the phone that claimed a code and the device it becomes.
@@ -167,36 +171,11 @@ func (s *Server) tlsPins() ([]string, error) {
 // handleMobilePairStart makes a pairing code for the caller.
 func (s *Server) handleMobilePairStart(w http.ResponseWriter, r *http.Request) {
 	rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord)
-	switch {
-	case rec == nil || rec.login == nil || rec.device != "":
-		// An API token or a phone has no person behind it to pair for.
-		http.Error(w, "pair a phone from a signed-in console session", http.StatusConflict)
-		return
-	case rec.principal.BreakGlass:
-		http.Error(w, "a break-glass sign-in cannot pair a phone", http.StatusForbidden)
+	code, server, pins, ok := s.newPairCode(w, r, rec, "")
+	if !ok {
 		return
 	}
-	// A phone signs in on every member: it pairs from a sign-in that does.
-	if !s.clusterSession(w, rec) {
-		return
-	}
-	u := identity.UserFor(s.modelState(), *rec.login)
-	if u == nil {
-		http.Error(w, "you have no user object in the model: ask an administrator to make one, then pair the phone", http.StatusConflict)
-		return
-	}
-	pins, err := s.tlsPins()
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusConflict)
-		return
-	}
-	code := newSessionID()
 	exp := time.Now().Add(mobilePairTTL)
-	if err := s.shared.put(pairKey(code), mobilePairDoc{User: rec.user, UserID: u.ID, Login: *rec.login, Expires: exp}); err != nil {
-		writeErr(w, err)
-		return
-	}
-	server := "https://" + r.Host
 	q := url.Values{"server": {server}, "code": {code}}
 	for _, p := range pins {
 		q.Add("pin", p)
@@ -221,6 +200,8 @@ func (s *Server) handleMobilePair(w http.ResponseWriter, r *http.Request) {
 		Name      string `json:"name"`
 		Platform  string `json:"platform"`
 		PublicKey string `json:"public_key"`
+		// Verifier is the PKCE verifier of a code from an in-app sign-in.
+		Verifier string `json:"code_verifier"`
 	}
 	if !readJSONProblem(w, r, &in) {
 		return
@@ -232,7 +213,8 @@ func (s *Server) handleMobilePair(w http.ResponseWriter, r *http.Request) {
 	var doc mobilePairDoc
 	key := pairKey(in.Code)
 	if in.Code == "" || !s.shared.get(key, &doc) || time.Now().After(doc.Expires) ||
-		(doc.Claim != nil && doc.Claim.PublicKey != in.PublicKey) {
+		(doc.Claim != nil && doc.Claim.PublicKey != in.PublicKey) ||
+		(doc.Challenge != "" && !verifierMatches(in.Verifier, doc.Challenge)) {
 		s.loginFailed(from)
 		writeProblem(w, http.StatusNotFound, "no such pairing code: a code is good for one phone, for five minutes")
 		return
@@ -544,6 +526,7 @@ func (s *Server) handleMyDeviceDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	s.shared.del(mobileLoginEntry + id)
 	s.forgetPush(id)
+	s.forgetActivity(id)
 	posture.Forget(s.Engine.LocalSecrets(), id)
 	s.dropSessions(func(x *sessionRecord) bool { return x.device == id })
 	w.WriteHeader(http.StatusNoContent)
@@ -827,17 +810,16 @@ func (s *Server) handleAccessDecide(w http.ResponseWriter, r *http.Request) {
 }
 
 // Push registration (ADR 0042, M2). A phone gives the node its APNs token;
-// the token is kept in the node's secret store (replicated to the other
-// members), never in the model, the logs or SQLite. The node's push sender
-// gives dateo's relay only the token and "something new".
+// the node trades it at the push relay for an opaque handle and keeps only
+// the handle, in its secret store (replicated to the other members). The
+// node gives the relay the handle and "something new", nothing else.
 
 const mobilePushEntry = "mobile-push-" // + device ID
 
 // mobilePushDoc is what the secret store keeps for a phone.
 type mobilePushDoc struct {
-	Token       string    `json:"apns_token"`
-	Environment string    `json:"environment"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	Handle    string    `json:"handle"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // pushAvailable says whether this node lets phones register for push.
@@ -894,7 +876,12 @@ func (s *Server) handleMyPushPut(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusConflict, "push is off on this node; the app shows what is new when it opens")
 		return
 	}
-	b, _ := json.Marshal(mobilePushDoc{Token: in.Token, Environment: in.Environment, UpdatedAt: time.Now().UTC()})
+	h, err := s.relayHandle(r.Context(), in.Token, in.Environment, pushrelay.KindNotice)
+	if err != nil {
+		writeProblem(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	b, _ := json.Marshal(mobilePushDoc{Handle: h, UpdatedAt: time.Now().UTC()})
 	if err := s.Engine.LocalSecrets().Put(mobilePushEntry+rec.device, b); err != nil {
 		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
 		return

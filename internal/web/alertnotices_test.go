@@ -10,7 +10,6 @@ import (
 	"github.com/dateo/testudo/internal/events"
 	"github.com/dateo/testudo/internal/identity"
 	"github.com/dateo/testudo/internal/model"
-	"github.com/dateo/testudo/internal/push"
 )
 
 func TestAlertLogKeeps(t *testing.T) {
@@ -82,8 +81,8 @@ func TestAlertNotices(t *testing.T) {
 
 	// A new alert is pushed to her registered phone.
 	snd := &fakeSender{gone: map[string]bool{}}
-	s.push.config = func() (push.Config, bool, error) { return push.Config{KeyID: "K", TeamID: "T"}, true, nil }
-	s.push.newSender = func(push.Config) (pushSender, error) { return snd, nil }
+	s.push.config = func() (string, bool, error) { return "https://relay.test", true, nil }
+	s.push.newSender = func(context.Context, string) (pushSender, error) { return snd, nil }
 	_ = s.Engine.Settings().Update(func(th *config.Thresholds) { th.MobilePushEnabled = true })
 	if c := do(t, s, bearerJSON("PUT", "/api/v1/me/devices/current/push", tok, map[string]any{"apns_token": strings.Repeat("cd", 32), "environment": "sandbox"}), nil); c != 204 {
 		t.Fatalf("register: %d", c)

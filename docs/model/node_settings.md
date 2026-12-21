@@ -4,14 +4,14 @@ title: "Node settings (node_settings)"
 description: "NodeSettings are a node's monitoring thresholds and integrations; the kind's fields, validation, references and permissions."
 tags: [model, configuration, node-settings]
 status: stable
-timestamp: "2026-12-12T14:53:40Z"
+timestamp: "2026-12-21T09:33:30Z"
 resource: "testudo:model/node_settings"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-12T14:53:40Z }
+generated: { by: process:docgen, at: 2026-12-21T09:33:30Z }
 ---
 
 # Node settings
@@ -31,10 +31,6 @@ NodeSettings are a node's monitoring thresholds and integrations. The object wit
 
 | Field | Type | Validation | Sensitivity | Field group | AI | Meaning |
 | --- | --- | --- | --- | --- | --- | --- |
-| `apns_credential` | Ref[Credential] | - | none | integrations | read | The credential holding the APNs key file (.p8) pushes are signed with; the node sends to Apple directly. |
-| `apns_key_id` | string | omitempty,max=32 | none | integrations | read | The ten characters Apple shows with the key (also in AuthKey_<KEY ID>.p8). |
-| `apns_team_id` | string | omitempty,max=32 | none | integrations | read | The team ID of the Apple Developer account that signs the app. |
-| `apns_topic` | string | omitempty,max=128 | none | integrations | read | Empty is com.dateo.testudo; set it when you sign the app with your own bundle ID. |
 | `assistant_audit_text` | bool | - | none | assistant | read | Whether the audit log keeps the words of questions and answers (redacted); off keeps what was checked and proposed. |
 | `assistant_cloud_budget` | float64 | min=0,max=1000000 | none | assistant | read | What cloud models may cost in a month, in the endpoints' price currency; empty or 0: no cloud model is asked. |
 | `assistant_enabled` | bool | - | none | assistant | read | The assistant (docs/decisions/0034-ai-assistant.md, AI1): off until an endpoint is named; switched off here for a whole site at once. |
@@ -90,6 +86,7 @@ NodeSettings are a node's monitoring thresholds and integrations. The object wit
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `mobile_push_enabled` | bool | - | none | integrations | read | Paired Testudo apps may register for push; a notice says only that something is new and goes through dateo's relay (ADR 0042). |
+| `mobile_push_relay` | string | omitempty,url,max=256 | none | integrations | read | The base URL of the push relay that holds the app's APNs key (dateo's, or one you run with testudo push-relay serve). The node registers with it on first use and gives it only opaque handles and "something new" (ADR 0042). |
 | `mobile_vpn_enabled` | bool | - | none | integrations | read | Paired Testudo apps may register their own WireGuard peer; what it reaches is still up to access grants and the filter rules (ADR 0042). |
 | `mobile_vpn_tunnel` | Ref[WGTunnel] | - | none | integrations | read | The tunnel phones get their peer on; empty takes the only road-warrior tunnel. |
 | `ntp_mode` | string | omitempty,oneof=system custom | none | name_resolution_time | read | System: the time service's servers when it runs here and otherwise the operating system's. |
@@ -113,7 +110,6 @@ NodeSettings are a node's monitoring thresholds and integrations. The object wit
 
 # References
 
-- `apns_credential` (authenticates_with: authenticates with)
 - `assistant_endpoint` (uses: uses)
 - `maxmind_credential` (authenticates_with: authenticates with)
 - `mobile_vpn_tunnel` (uses: uses)

@@ -91,6 +91,20 @@ permissions and no more.
 2. In the app, scan the QR code. The code is good once, for five minutes.
 3. The phone appears under **My phones**. **Unpair** signs it out at once.
 
+Without a QR code, for example on a managed phone, sign in from the app:
+
+1. In the app, choose **Sign in** and type the console's address.
+2. The console's sign-in page opens in the app: sign in as in the console,
+   with your second factor, or with your identity provider.
+3. The app pairs itself. The browser's console session ends at once; the
+   phone keeps only its own key and its short tokens.
+
+Signing in needs a certificate the phone trusts (from a public CA, or a
+CA that your device management installed): the sign-in page opens in the
+system browser, which does not know this console's own certificate. The
+code that the sign-in gives is good only for the app that asked for it
+(PKCE), once, for five minutes.
+
 If you are an approver or an administrator, the app also lists the
 requests waiting for a decision (never your own) and lets you approve or
 deny them. Each decision needs Face ID on the phone and is signed by the
@@ -104,23 +118,46 @@ Without push, the app shows what is new when it opens. With push, a phone
 hears within seconds about a request to decide, about its own grants
 (granted, denied, waiting, back, ending in ten minutes, ended), and about
 warnings and worse alerts of the node in an area its user may view (as the
-console's alert list). The node
-sends to Apple directly, with your own APNs key, as marathon does:
+console's alert list). While a grant is in force, the lock screen and
+the Dynamic Island count down its time (a Live Activity), and the node
+updates it when the grant waits, comes back or ends.
 
-1. In the Apple Developer account that signs the app, create a key with
-   **Apple Push Notifications service (APNs)** and download the `.p8` file.
-   Note its key ID and your team ID.
-2. Under **Credentials**, add a credential with the content of the `.p8`
-   file.
-3. In the node settings (**Integrations**), turn on **Push notices to
-   phones**, and set **APNs key ID**, **APNs team ID**, **APNs key (.p8)**
-   and, if you sign the app with your own bundle ID, **App bundle ID**.
-4. In the app, turn on **Account › Notify me**.
+Apple delivers pushes only to whoever holds the app's APNs key, so the
+node sends them through a **push relay** that holds it: dateo runs one for
+the app from the App Store, and anyone who signs the app with their own
+bundle ID runs their own (below).
 
-A push says only "Something new in Testudo": Apple learns nothing about
-what happened or for whom. The app fetches the details from the node with
-its own token. The phone's push token is kept in the node's secret store,
-and goes when the phone is unpaired or Apple no longer takes it.
+1. In the node settings (**Integrations**), turn on **Push notices to
+   phones** and set **Push relay** to the relay's URL.
+2. In the app, turn on **Account › Notify me**.
+
+The node registers with the relay on first use. When a phone registers,
+the node trades the phone's push token at the relay for an opaque handle
+and keeps only the handle, in its secret store; the relay keeps no tokens
+at all. A push the node asks for names only the handle: "Something new in
+Testudo", or for a Live Activity the grant's state and end time. Neither
+the relay nor Apple learns what happened or for whom: the app fetches the
+details from the node with its own token, and the resource's name on the
+lock screen is the phone's own. A registration goes when the phone is
+unpaired or Apple no longer takes the token.
+
+#### Running a push relay
+
+    testudo push-relay serve --apns-key AuthKey_ABC123DEFG.p8 \
+      --apns-key-id ABC123DEFG --apns-team-id TEAMID1234 \
+      --topic <your bundle ID> --data /var/lib/testudo-push-relay \
+      --tls-cert cert.pem --tls-key key.pem
+
+- The key is an **Apple Push Notifications service (APNs)** key of the
+  account that signs the app (`.p8`, with its key ID and your team ID).
+- `--data` keeps the relay's handle key (made on the first start) and the
+  nodes it knows, by a hash of their secret. Losing the handle key makes
+  every handle useless; phones register again when the app opens.
+- Without `--tls-cert` it serves plain HTTP for a proxy in front; give
+  `--trust-proxy` when that proxy sets `X-Forwarded-For`.
+- It limits new nodes per address (10 an hour), requests per node (600 a
+  minute) and pushes per phone (30 a minute). Its log names nodes and
+  outcomes, never handles or tokens.
 
 ### VPN on the phone
 

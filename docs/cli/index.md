@@ -13,6 +13,7 @@
 * [testudo live](live.md) - The command line, testudo live: start live capture + TUI (default).
 * [testudo nat](nat.md) - The command line, testudo nat: the model's NAT rules on this node (running daemon).
 * [testudo probe](probe.md) - The command line, testudo probe: one-shot probe (icmp/tcp/udp/dns/throughput/traceroute).
+* [testudo push-relay](push-relay.md) - The command line, testudo push-relay: the push relay phones' notices go through (ADR 0042).
 * [testudo replay](replay.md) - The command line, testudo replay: open a past session in the replay TUI.
 * [testudo routes](routes.md) - The command line, testudo routes: show kernel routing table.
 * [testudo sessions](sessions.md) - The command line, testudo sessions: interactive session browser.
