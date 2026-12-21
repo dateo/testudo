@@ -868,3 +868,7 @@ questions:
     question: "Is the SPIRE agent running on every Testudo node, and why does it run as root?"
     answer: "The package testudo-spire installs it, but Testudo starts it only while SPIFFE is enabled (the units are not enabled and need the configuration Testudo writes). It runs as root with only CAP_SYS_PTRACE and CAP_DAC_READ_SEARCH because its unix and systemd attestors read other processes' /proc entries and ask systemd which unit a process belongs to."
     concepts: [technologies/daemons/spire, decisions/0052-spire-on-the-appliance]
+  - id: q230
+    question: "Someone added a registration entry by hand with spire-server entry create and it disappeared a minute later. Why?"
+    answer: "The SPIRE server is Testudo's: internal/spirectl reconciles its entries from the model over the Entry API (spire-api-sdk, gRPC on the server's local socket) and deletes any entry the model does not explain. Entries Testudo sets have IDs starting with testudo-; register workloads in the model instead."
+    concepts: [technologies/go/spire-api-sdk, decisions/0053-spiffe-registration-from-the-model]

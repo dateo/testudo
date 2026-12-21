@@ -41,6 +41,10 @@ type SPIFFESettings struct {
 	CATTL string `json:"ca_ttl,omitempty" yaml:"ca_ttl,omitempty" validate:"omitempty,duration" ui:"label=Signing certificate lifetime,order=50,help=Empty is 168h (7 days). SPIRE issues no certificate for longer than a sixth of it" doc:"How long the SPIRE server's signing certificate lasts, such as 168h; empty is 168h (7 days). SPIRE guarantees no SVID, the agents' own included, a lifetime longer than a sixth of it, and never more than 7 days." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	// AgentTTL is how long an agent's own SVID lasts; empty is 24h.
 	AgentTTL string `json:"agent_ttl,omitempty" yaml:"agent_ttl,omitempty" validate:"omitempty,duration" ui:"label=Agent certificate lifetime,order=60,help=Empty is 24h" doc:"How long a SPIRE agent's own SVID lasts, such as 24h; empty is 24h." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
+	// PoCAllow is the one workload identity the proof of concept's
+	// mTLS listener lets in (ADR 0051 §9, PR 5); empty lets none in.
+	// The API listener's policies replace it.
+	PoCAllow string `json:"poc_allow,omitempty" yaml:"poc_allow,omitempty" validate:"omitempty,max=2048" ui:"label=Allowed workload (proof of concept),order=70,help=One SPIFFE ID of this trust domain that may call the mTLS listener on 127.0.0.1:8444. Empty lets none in" doc:"The one SPIFFE ID, of this trust domain, that the proof of concept's mTLS listener (127.0.0.1:8444) lets in; empty lets none in." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 }
 
 func (SPIFFESettings) Kind() Kind { return KindSPIFFESettings }

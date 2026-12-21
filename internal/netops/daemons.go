@@ -232,6 +232,14 @@ var daemonSpecs = map[string]daemonSpec{
 			}
 			return args
 		}},
+	// SPIRE (docs/decisions/0052-spire-on-the-appliance.md): Testudo's
+	// package, whose units run the server as testudo-spire and the agent
+	// as root with the fixed configuration files Testudo writes. Where
+	// the units are missing (the namespace tests) they run as children.
+	"spire-server": {paths: []string{"/usr/lib/testudo/spire/bin/spire-server"}, conf: "server.conf", unit: "testudo-spire-server",
+		args: func(r DaemonRequest) []string { return []string{"run", "-config", r.ConfigFile} }},
+	"spire-agent": {paths: []string{"/usr/lib/testudo/spire/bin/spire-agent"}, conf: "agent.conf", unit: "testudo-spire-agent",
+		args: func(r DaemonRequest) []string { return []string{"run", "-config", r.ConfigFile} }},
 	"hostapd": {paths: []string{"/usr/sbin/hostapd", "/sbin/hostapd"}, perIface: true, ifaceConf: ".hostapd.conf", unit: "testudo-hostapd@",
 		args: func(r DaemonRequest) []string { return []string{r.ConfigFile} }},
 }
