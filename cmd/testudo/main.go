@@ -114,6 +114,8 @@ func run() error {
 		return cmdProbe(args)
 	case "doctor":
 		return cmdDoctor(args)
+	case "push-relay":
+		return cmdPushRelay(args)
 	case "version":
 		fmt.Println(engine.VersionLine())
 		return nil
@@ -160,6 +162,7 @@ func usage() {
 	fmt.Println("  user role <name> <role> | disable | enable      change role or block logins")
 	fmt.Println("  user passwd [name]                             set a password (default: testudo); talks to the running daemon")
 	fmt.Println("  user totp <enroll|disable> <name>              MFA (TOTP) - enroll prints the otpauth URI once")
+	fmt.Println("  push-relay serve --apns-key F --apns-key-id K --apns-team-id T  the push relay phones' notices go through (ADR 0042)")
 	fmt.Println("  version           print version")
 	fmt.Println("  help              show this message")
 	fmt.Println()

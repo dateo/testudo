@@ -102,6 +102,16 @@ receive a push, or keep a key in the Secure Enclave. A native app can.
    - Neither the relay nor Apple learns what happened, or for whom.
    - Push is opt-in per node. A node with push off still works: the app
      shows what is new when it opens.
+   - How the relay keeps nothing (`testudo push-relay serve`,
+     `internal/pushrelay`): a node registers with it and keeps its
+     credential in the secret store. When a phone registers, the node
+     trades the phone's APNs token for a handle: the token sealed with
+     the relay's own key (AES-256-GCM). The node keeps only the handle,
+     the relay keeps no tokens, only the nodes it knows by a hash of their
+     secret. A Live Activity's push token is traded the same way; its
+     pushes carry the grant's state and end time, never the resource.
+     The relay limits new nodes per address, requests per node and
+     pushes per phone, and logs no handles or tokens.
 8. **Need-to-know on the phone.** The app shows only what the token's
    permissions allow. A push for an alert goes only to users who may see
    the alert's area. Nothing sensitive is cached outside the Keychain and

@@ -14,31 +14,6 @@ import (
 	"github.com/dateo/testudo/internal/storage"
 )
 
-// activitySenderFake records Live Activity pushes as token|state|ends|end.
-type activitySenderFake struct {
-	fakeSender
-	acts []string
-}
-
-func (f *activitySenderFake) SendActivity(_ context.Context, d push.Device, a push.Activity) push.Result {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	ends := int64(0)
-	if !a.EndsAt.IsZero() {
-		ends = a.EndsAt.Unix()
-	}
-	f.acts = append(f.acts, fmt.Sprintf("%s|%s|%d|%v", d.Token, a.State, ends, a.End))
-	return push.Result{OK: true, Status: 200}
-}
-
-func (f *activitySenderFake) takeActs() []string {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	out := f.acts
-	f.acts = nil
-	return out
-}
-
 // TestLiveActivityPushes: a phone registers its Live Activity for its own
 // grant only; the node pushes the grant's state once per change, ends the
 // activity when the grant ends and then forgets the registration. A push
@@ -53,9 +28,9 @@ func TestLiveActivityPushes(t *testing.T) {
 	t.Cleanup(func() { db.Close() })
 	f := accessFakes{res: storage.PAMResource{ID: "db1", Name: "prod-db", Kind: "host", CIDR: "10.0.0.5/32", Proto: "tcp"}}
 	s.testPAM = pam.New(db, f, f, f, nil, pam.Options{Device: "wg0"})
-	snd := &activitySenderFake{fakeSender: fakeSender{gone: map[string]bool{}}}
-	s.push.config = func() (push.Config, bool, error) { return push.Config{KeyID: "K", TeamID: "T"}, true, nil }
-	s.push.newSender = func(push.Config) (pushSender, error) { return snd, nil }
+	snd := &fakeSender{gone: map[string]bool{}}
+	s.push.config = func() (string, bool, error) { return "https://relay.test", true, nil }
+	s.push.newSender = func(context.Context, string) (pushSender, error) { return snd, nil }
 	ctx := context.Background()
 
 	start := time.Now().Add(-time.Minute).UTC().Truncate(time.Second)
@@ -89,12 +64,12 @@ func TestLiveActivityPushes(t *testing.T) {
 		t.Fatal("the registration is not in the secret store")
 	}
 	var doc mobileActivityDoc
-	if json.Unmarshal(raw, &doc) != nil || doc.GrantID != "ga" || doc.Token != tokenA {
+	if json.Unmarshal(raw, &doc) != nil || doc.GrantID != "ga" || doc.Handle != "h-"+tokenA || strings.Contains(string(raw), `"`+tokenA) {
 		t.Fatalf("kept %s", raw)
 	}
 
 	s.pushRound(ctx, time.Now())
-	want := fmt.Sprintf("%s|active|%d|false", tokenA, end.Unix())
+	want := fmt.Sprintf("h-%s|active|%d|false", tokenA, end.Unix())
 	if got := snd.takeActs(); len(got) != 1 || got[0] != want {
 		t.Fatalf("in force: %v, want [%s]", got, want)
 	}

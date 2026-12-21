@@ -12,6 +12,7 @@ import (
 	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/pam"
 	"github.com/dateo/testudo/internal/push"
+	"github.com/dateo/testudo/internal/pushrelay"
 )
 
 // Live Activities (ADR 0042, M4). The app shows the grant in force on the
@@ -19,16 +20,16 @@ import (
 // own push token. The node pushes when the grant's state changes: it comes
 // into force, waits behind another grant, or ends. The push carries the
 // state and the end time only; the resource's name stays on the phone.
-// Like the device's push token, the activity's lives in the secret store.
+// Like the device's push token, the activity's is traded at the relay for
+// a handle, and the secret store keeps the handle.
 
 const mobileActivityEntry = "mobile-activity-" // + device ID
 
 // mobileActivityDoc is what the secret store keeps for a phone's activity.
 type mobileActivityDoc struct {
-	Token       string    `json:"push_token"`
-	Environment string    `json:"environment"`
-	GrantID     string    `json:"grant_id"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	Handle    string    `json:"handle"`
+	GrantID   string    `json:"grant_id"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // handleMyActivityPut registers the calling phone's Live Activity for a
@@ -78,7 +79,12 @@ func (s *Server) handleMyActivityPut(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusNotFound, "no such grant of yours")
 		return
 	}
-	b, _ := json.Marshal(mobileActivityDoc{Token: in.Token, Environment: in.Environment, GrantID: in.GrantID, UpdatedAt: time.Now().UTC()})
+	h, err := s.relayHandle(r.Context(), in.Token, in.Environment, pushrelay.KindActivity)
+	if err != nil {
+		writeProblem(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	b, _ := json.Marshal(mobileActivityDoc{Handle: h, GrantID: in.GrantID, UpdatedAt: time.Now().UTC()})
 	if err := s.Engine.LocalSecrets().Put(mobileActivityEntry+rec.device, b); err != nil {
 		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
 		return
@@ -129,17 +135,11 @@ func activityOf(m *pam.Manager, subj pam.Subject, ov pam.Overview, gc grantConte
 	return push.Activity{State: "ended", End: true}
 }
 
-// activitySender is the part of push.Sender the activity round needs.
-type activitySender interface {
-	SendActivity(ctx context.Context, d push.Device, a push.Activity) push.Result
-}
-
 // activityRound pushes to every registered activity whose grant changed
 // since the last push; an ended one is pushed once and then forgotten.
 func (s *Server) activityRound(ctx context.Context, snd pushSender, m *pam.Manager, ov pam.Overview, st *confstore.State) {
-	as, ok := snd.(activitySender)
 	sec := s.Engine.LocalSecrets()
-	if !ok || sec == nil {
+	if sec == nil {
 		return
 	}
 	gc := grantContextOf(m, ov)
@@ -163,7 +163,7 @@ func (s *Server) activityRound(ctx context.Context, snd pushSender, m *pam.Manag
 		if s.push.activitySent(dev.ID) == key {
 			continue
 		}
-		res := as.SendActivity(ctx, push.Device{Token: reg.Token, Environment: reg.Environment}, a)
+		res := snd.SendActivity(ctx, push.Device{Token: reg.Handle}, a)
 		switch {
 		case res.OK && a.End, res.Gone:
 			s.forgetActivity(dev.ID)

@@ -28,6 +28,7 @@ import (
 	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/pam"
 	"github.com/dateo/testudo/internal/posture"
+	"github.com/dateo/testudo/internal/pushrelay"
 	"github.com/dateo/testudo/internal/storage"
 )
 
@@ -828,17 +829,16 @@ func (s *Server) handleAccessDecide(w http.ResponseWriter, r *http.Request) {
 }
 
 // Push registration (ADR 0042, M2). A phone gives the node its APNs token;
-// the token is kept in the node's secret store (replicated to the other
-// members), never in the model, the logs or SQLite. The node's push sender
-// gives dateo's relay only the token and "something new".
+// the node trades it at the push relay for an opaque handle and keeps only
+// the handle, in its secret store (replicated to the other members). The
+// node gives the relay the handle and "something new", nothing else.
 
 const mobilePushEntry = "mobile-push-" // + device ID
 
 // mobilePushDoc is what the secret store keeps for a phone.
 type mobilePushDoc struct {
-	Token       string    `json:"apns_token"`
-	Environment string    `json:"environment"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	Handle    string    `json:"handle"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // pushAvailable says whether this node lets phones register for push.
@@ -895,7 +895,12 @@ func (s *Server) handleMyPushPut(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusConflict, "push is off on this node; the app shows what is new when it opens")
 		return
 	}
-	b, _ := json.Marshal(mobilePushDoc{Token: in.Token, Environment: in.Environment, UpdatedAt: time.Now().UTC()})
+	h, err := s.relayHandle(r.Context(), in.Token, in.Environment, pushrelay.KindNotice)
+	if err != nil {
+		writeProblem(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	b, _ := json.Marshal(mobilePushDoc{Handle: h, UpdatedAt: time.Now().UTC()})
 	if err := s.Engine.LocalSecrets().Put(mobilePushEntry+rec.device, b); err != nil {
 		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
 		return

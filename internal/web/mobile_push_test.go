@@ -1,7 +1,11 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
+	"github.com/dateo/testudo/internal/push"
+	"github.com/dateo/testudo/internal/pushrelay"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -10,10 +14,24 @@ import (
 )
 
 // TestMobilePushRegistration: a phone registers its APNs token while push
-// is on, the token lands in the secret store only, a console session
-// cannot register, and unpairing drops the registration (ADR 0042, M2).
+// is on; the node registers itself with the push relay, trades the token
+// for a handle and keeps only the handle, in the secret store; a console
+// session cannot register, and unpairing drops the registration (ADR
+// 0042, M2).
 func TestMobilePushRegistration(t *testing.T) {
 	s, _ := mobileServer(t)
+	relay, err := pushrelay.New(t.TempDir(), &fakeSender{gone: map[string]bool{}}, pushrelay.Limits{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hs := httptest.NewServer(relay.Handler())
+	defer hs.Close()
+	s.push.config = func() (string, bool, error) {
+		if !s.Engine.Settings().Snapshot().MobilePushEnabled {
+			return "", false, nil
+		}
+		return hs.URL, true, nil
+	}
 	ph, tok := pairedPhone(t, s, "alice-phone")
 	apns := strings.Repeat("ab", 32)
 	body := map[string]any{"apns_token": apns, "environment": "sandbox"}
@@ -55,8 +73,15 @@ func TestMobilePushRegistration(t *testing.T) {
 		t.Fatal(err)
 	}
 	var doc mobilePushDoc
-	if err := json.Unmarshal(raw, &doc); err != nil || doc.Token != apns || doc.Environment != "sandbox" {
+	if err := json.Unmarshal(raw, &doc); err != nil || doc.Handle == "" || strings.Contains(string(raw), apns) {
 		t.Fatalf("the secret: %s %v", raw, err)
+	}
+	if !s.Engine.LocalSecrets().Has(pushRelayEntry) {
+		t.Fatal("the node kept no registration with the relay")
+	}
+	// The relay takes the handle.
+	if res := s.pushConfigured(context.Background()).Send(context.Background(), push.Device{Token: doc.Handle}, ""); !res.OK {
+		t.Fatalf("a push through the relay: %+v", res)
 	}
 	// Not in the model.
 	for _, k := range model.Kinds() {

@@ -14844,32 +14844,6 @@
       "NodeSettings": {
         "additionalProperties": false,
         "properties": {
-          "apns_credential": {
-            "description": "The credential holding the APNs key file (.p8) pushes are signed with; the node sends to Apple directly.",
-            "format": "uuid",
-            "title": "APNs key (.p8)",
-            "type": "string",
-            "x-ref": "credential",
-            "x-role": "authenticates_with"
-          },
-          "apns_key_id": {
-            "description": "The ten characters Apple shows with the key (also in AuthKey_<KEY ID>.p8).",
-            "maxLength": 32,
-            "title": "APNs key ID",
-            "type": "string"
-          },
-          "apns_team_id": {
-            "description": "The team ID of the Apple Developer account that signs the app.",
-            "maxLength": 32,
-            "title": "APNs team ID",
-            "type": "string"
-          },
-          "apns_topic": {
-            "description": "Empty is com.dateo.testudo; set it when you sign the app with your own bundle ID.",
-            "maxLength": 128,
-            "title": "App bundle ID",
-            "type": "string"
-          },
           "assistant_audit_text": {
             "description": "Whether the audit log keeps the words of questions and answers (redacted); off keeps what was checked and proposed.",
             "title": "Questions and answers in the audit log",
@@ -15215,6 +15189,13 @@
             "description": "Paired Testudo apps may register for push; a notice says only that something is new and goes through dateo's relay (ADR 0042).",
             "title": "Push notices to phones",
             "type": "boolean"
+          },
+          "mobile_push_relay": {
+            "description": "The base URL of the push relay that holds the app's APNs key (dateo's, or one you run with testudo push-relay serve). The node registers with it on first use and gives it only opaque handles and \"something new\" (ADR 0042).",
+            "format": "uri",
+            "maxLength": 256,
+            "title": "Push relay",
+            "type": "string"
           },
           "mobile_vpn_enabled": {
             "description": "Paired Testudo apps may register their own WireGuard peer; what it reaches is still up to access grants and the filter rules (ADR 0042).",
