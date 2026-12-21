@@ -23,6 +23,9 @@ sources:
   - id: adr50
     resource: "../decisions/0050-cluster-authorities.md"
     title: "ADR 0050: Member keys and one authority per voter"
+  - id: adr55
+    resource: "../decisions/0055-sign-ins-the-leader-proves.md"
+    title: "ADR 0055: Sign-ins the leader proves"
 timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
@@ -120,6 +123,17 @@ the member API. What a member trusts is replicated state:[^adr50]
 - **Upgrades.** A cluster made before moves once every member runs a
   build that knows the bundle: the voters add their authorities, every
   member renews, and the first authority and its key leave every member.
+- **Sign-ins.** The leader checks every sign-in and records its
+  session; a member passes sign-ins on, and passes a change on with the
+  request's own credential, which the leader checks itself. A member
+  writes sessions only in its own namespace, good on that member only,
+  and nothing that decides how someone signs in. **The protection applies
+  once every member runs this build: upgrade all members promptly.** The
+  cluster status shows which member holds the move back, and an
+  administrator can move without it (`testudo cluster move-sign-ins` on
+  the leader, or the cluster screen). At the move everyone signs in once
+  more; the cluster stays moved, and a node of an older build no longer
+  joins or takes part.[^adr55]
 
 # Applying in a cluster
 
@@ -156,6 +170,7 @@ holding the addresses twice.
 - `confapply`: [Applying in a cluster](https://github.com/dateo/testudo/blob/main/internal/confapply/cluster.go)
 - `nat`: [ADR 0048: NAT traversal](../decisions/0048-nat-traversal.md)
 - `adr50`: [ADR 0050: Member keys and one authority per voter](../decisions/0050-cluster-authorities.md)
+- `adr55`: [ADR 0055: Sign-ins the leader proves](../decisions/0055-sign-ins-the-leader-proves.md)
 
 [^cluster]: Package cluster
 [^adr2]: ADR 0002: hashicorp/raft for the control-plane log
@@ -163,3 +178,4 @@ holding the addresses twice.
 [^confapply]: Applying in a cluster
 [^nat]: ADR 0048: NAT traversal
 [^adr50]: ADR 0050: Member keys and one authority per voter
+[^adr55]: ADR 0055: Sign-ins the leader proves

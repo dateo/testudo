@@ -3547,6 +3547,13 @@ async function clusterView() {
       (c.pending ? ` · change ${c.pending.index} by ${c.pending.actor} waits for confirmation` : '') +
       (c.rollout && c.rollout.phase === 'canary' ? ` · rollout: only ${c.rollout.canary} so far` : '') +
       (c.cert_expiry ? ` · certificate until ${new Date(c.cert_expiry).toLocaleDateString()}` : '') }),
+    c.member && !c.sign_ins_moved && (c.sign_ins_held_by || []).length ? el('div', { class: 'banner banner-warning', role: 'status' },
+      el('p', { text: `The leader checks every sign-in once every member runs this build; ${c.sign_ins_held_by.join(', ')} does not yet: upgrade it.` }),
+      admin && c.quorum ? el('button', { type: 'button', text: 'Move sign-ins without it', onclick: async () => {
+        if (await Feedback.confirm({ title: 'Move sign-ins to the leader?', danger: true, confirmLabel: 'Move sign-ins', typeToConfirm: 'move sign-ins',
+          body: 'From now on the leader checks every sign-in, for good. Members of an older build can no longer announce themselves, and no node of such a build joins.',
+          impact: [`${c.sign_ins_held_by.join(', ')} stops taking part until it is upgraded`, 'Everyone signs in once more'] })) act('POST', '/cluster/sign-ins/move');
+      } }) : null) : null,
     el('table', { class: 'cfg-table' },
       el('thead', {}, el('tr', {}, ['Member', 'Role', 'Configuration', 'Build', 'Address', ''].map(h => el('th', { text: h })))),
       el('tbody', {}, (c.members || []).map(m => el('tr', {},

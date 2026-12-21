@@ -495,6 +495,7 @@ func (s *Server) routes() {
 	m.HandleFunc("POST /api/v1/cluster/join", s.clusterJoin)
 	m.HandleFunc("POST /api/v1/cluster/token", s.clusterToken)
 	m.HandleFunc("POST /api/v1/cluster/transfer", s.clusterTransfer)
+	m.HandleFunc("POST /api/v1/cluster/sign-ins/move", s.clusterMoveSignIns)
 	m.HandleFunc("POST /api/v1/cluster/snapshot", s.clusterSnapshot)
 	m.HandleFunc("POST /api/v1/ha/stonith", s.stonith)
 	m.HandleFunc("GET /api/v1/fence-devices/{id}/status", s.fenceStatus)

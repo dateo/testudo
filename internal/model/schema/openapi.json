@@ -32478,6 +32478,38 @@
         ]
       }
     },
+    "/api/v1/cluster/sign-ins/move": {
+      "post": {
+        "operationId": "cluster_move_sign_ins",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Members with role and last apply report, leader, quorum, pending change, rollout, consensus numbers, local override",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Cluster status"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Refused; the message says why."
+          }
+        },
+        "summary": "Move the cluster's sign-ins to the leader without waiting for every member to run a build that keeps them so; audited",
+        "tags": [
+          "cluster"
+        ]
+      }
+    },
     "/api/v1/cluster/snapshot": {
       "post": {
         "operationId": "cluster_snapshot",

@@ -23,6 +23,9 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) *model.User {
 		http.Error(w, "only local users keep a password here; change it where your account lives", http.StatusConflict)
 		return nil
 	}
+	if !s.clusterSession(w, rec) {
+		return nil
+	}
 	u := localauth.Find(s.modelState(), rec.user)
 	if u == nil {
 		http.Error(w, "no such local user", http.StatusNotFound)
@@ -67,7 +70,9 @@ func (s *Server) handleMeTOTPEnroll(w http.ResponseWriter, r *http.Request) {
 	// A session that has to set up its second factor just proved who it
 	// is: the code it confirms the secret with is the check (mfa.go).
 	if rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord); rec != nil && rec.enroll {
-		s.setupTOTP(w, rec)
+		if s.clusterSession(w, rec) {
+			s.setupTOTP(w, rec)
+		}
 		return
 	}
 	u := s.me(w, r)

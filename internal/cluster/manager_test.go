@@ -2,11 +2,13 @@ package cluster
 
 import (
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -58,7 +60,26 @@ func (b *box) up(t *testing.T) {
 		if b.onForward != nil {
 			b.onForward()
 		}
-		fmt.Fprintf(w, "served by %s", b.id)
+		if identity == "not-mine" {
+			w.Header().Set(HereHeader, "1")
+			w.WriteHeader(http.StatusMisdirectedRequest)
+			return
+		}
+		// As the member API answers on a member that just lost the lead.
+		if identity == "lost" || (identity == "lost-once" && len(b.forwarded) == 1) {
+			w.Header().Set(NotLeaderHeader, "1")
+			http.Error(w, "this member does not lead", http.StatusMisdirectedRequest)
+			return
+		}
+		fmt.Fprintf(w, "served by %s cookie %q host %s", b.id, r.Header.Get("Cookie"), r.Host)
+	}
+	if cfg.Ask == nil {
+		cfg.Ask = func(from, op string, body []byte) ([]byte, error) {
+			if op == "refuse" {
+				return nil, errors.New("no, " + from)
+			}
+			return []byte(fmt.Sprintf(`{"from":%q,"op":%q,"at":%q,"body":%s}`, from, op, b.id, body)), nil
+		}
 	}
 	mgr, err := NewManager(cfg)
 	if err != nil {
@@ -347,7 +368,7 @@ func TestWritesAreForwardedToTheLeader(t *testing.T) {
 	rec := httptest.NewRecorder()
 	follower.mgr.Forward(rec, req, `{"name":"alice","permissions":["firewall:write"]}`)
 	body, _ := io.ReadAll(rec.Result().Body)
-	if rec.Code != 200 || string(body) != "served by "+l.id {
+	if rec.Code != 200 || string(body) != `served by `+l.id+` cookie "" host example.com` {
 		t.Fatalf("forwarded request: %d %q", rec.Code, body)
 	}
 	want := `POST /api/v1/zones?changeset=x as {"name":"alice","permissions":["firewall:write"]} via ` + follower.id
@@ -597,7 +618,13 @@ func TestAMemberReadsTheSecretItJustWrote(t *testing.T) {
 // cluster has and join tokens are the leader's (GHSA-7fc2-j2m6-3r6q).
 func TestMembersChangeOnlyWhatIsTheirs(t *testing.T) {
 	a, b, c := trio(t, func(cfg *Config) {
-		cfg.MemberSecret = func(name string) bool { return strings.HasPrefix(name, "session-") }
+		cfg.MemberSecret = func(from, name string, exists, remove bool) bool {
+			// Each member its own sessions.
+			if rest, ok := strings.CutPrefix(name, "session-"); ok {
+				return strings.HasPrefix(rest, from+"-")
+			}
+			return !exists
+		}
 	})
 	l := leaderOf(t, a, b, c)
 	var f *box
@@ -607,7 +634,8 @@ func TestMembersChangeOnlyWhatIsTheirs(t *testing.T) {
 			break
 		}
 	}
-	for name, v := range map[string]string{"cred-1": "leader's", "session-1": "leader's"} {
+	own, other := "session-"+f.id+"-1", "session-"+l.id+"-1"
+	for name, v := range map[string]string{"cred-1": "leader's", own: "leader's", other: "leader's"} {
 		if err := l.mgr.PutSecret(name, []byte(v), false); err != nil {
 			t.Fatal(err)
 		}
@@ -616,11 +644,15 @@ func TestMembersChangeOnlyWhatIsTheirs(t *testing.T) {
 	if err := f.mgr.PutSecret("cred-2", []byte("new"), false); err != nil {
 		t.Errorf("a member creates a secret: %v", err)
 	}
-	if err := f.mgr.PutSecret("session-1", []byte("member's"), false); err != nil {
+	if err := f.mgr.PutSecret(own, []byte("member's"), false); err != nil {
 		t.Errorf("a member changes its own kind of secret: %v", err)
 	}
-	if err := f.mgr.PutSecret("session-1", nil, true); err != nil {
+	if err := f.mgr.PutSecret(own, nil, true); err != nil {
 		t.Errorf("a member deletes its own kind of secret: %v", err)
+	}
+	// The member is the one its certificate names (ADR 0055).
+	if err := f.mgr.PutSecret(other, []byte("member's"), false); err == nil {
+		t.Errorf("%s wrote another member's session", f.id)
 	}
 	for _, try := range []struct {
 		name   string
@@ -643,5 +675,277 @@ func TestMembersChangeOnlyWhatIsTheirs(t *testing.T) {
 	}
 	if _, ok := l.mgr.Node().State().Tokens[tokenHash("made-up")]; ok {
 		t.Error("the made-up token is in the state")
+	}
+}
+
+// A sign-in goes to the leader with its cookies and comes back to the
+// member when the leader passes it back, has gone, or cannot be reached
+// (ADR 0055).
+func TestSignInsGoToTheLeaderWithTheirProof(t *testing.T) {
+	a, b, c := trio(t)
+	l := leaderOf(t, a, b, c)
+	var f *box
+	for _, n := range []*box{a, b, c} {
+		if n != l {
+			f = n
+			break
+		}
+	}
+	served := ""
+	here := func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		served = string(body)
+		fmt.Fprint(w, "served here")
+	}
+	signIn := func(identity string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("POST", "/login", strings.NewReader("username=alice"))
+		req.Header.Set("Cookie", "testudo_step=s1")
+		req.GetBody = func() (io.ReadCloser, error) { return io.NopCloser(strings.NewReader("username=alice")), nil }
+		rec := httptest.NewRecorder()
+		f.mgr.ForwardWith(rec, req, ForwardOptions{Identity: identity, Credentials: true, Here: here})
+		return rec
+	}
+	rec := signIn(`{"sign_in":true}`)
+	if body := rec.Body.String(); rec.Code != 200 || body != `served by `+l.id+` cookie "testudo_step=s1" host example.com` {
+		t.Fatalf("sign-in at the leader: %d %q", rec.Code, body)
+	}
+	rec = signIn("not-mine")
+	if rec.Body.String() != "served here" || served != "username=alice" {
+		t.Fatalf("passed back: %q, the member read %q", rec.Body.String(), served)
+	}
+	// The leader gone: the member answers.
+	served = ""
+	l.down()
+	wait(t, f.id+" sees no leader", func() bool { return f.mgr.LeaderAPI() == "" || f.mgr.LeaderAPI() != l.cfg.APIBind })
+	if rec = signIn(`{"sign_in":true}`); rec.Body.String() != "served here" && !strings.HasPrefix(rec.Body.String(), "served by ") {
+		t.Fatalf("without the old leader: %q", rec.Body.String())
+	}
+}
+
+// A forward that reaches a member which just lost the lead goes once more
+// to the leader; then a sign-in is the member's own, and anything else is
+// refused as unavailable, never the old leader's refusal as the answer.
+func TestAForwardToAFormerLeaderGoesAgain(t *testing.T) {
+	a, b, c := trio(t)
+	l := leaderOf(t, a, b, c)
+	var f *box
+	for _, n := range []*box{a, b, c} {
+		if n != l {
+			f = n
+			break
+		}
+	}
+	send := func(identity string, here http.HandlerFunc) *httptest.ResponseRecorder {
+		l.forwarded = nil
+		req := httptest.NewRequest("POST", "/login", strings.NewReader("username=alice"))
+		req.GetBody = func() (io.ReadCloser, error) { return io.NopCloser(strings.NewReader("username=alice")), nil }
+		rec := httptest.NewRecorder()
+		f.mgr.ForwardWith(rec, req, ForwardOptions{Identity: identity, Credentials: true, Here: here})
+		return rec
+	}
+	if rec := send("lost-once", nil); rec.Code != 200 || !strings.HasPrefix(rec.Body.String(), "served by "+l.id) || len(l.forwarded) != 2 {
+		t.Errorf("the leader again: %d %q after %d tries", rec.Code, rec.Body.String(), len(l.forwarded))
+	}
+	if rec := send("lost", nil); rec.Code != http.StatusServiceUnavailable || len(l.forwarded) != 2 {
+		t.Errorf("no leader to take it: %d %q after %d tries", rec.Code, rec.Body.String(), len(l.forwarded))
+	}
+	body := ""
+	rec := send("lost", func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		body = string(b)
+		fmt.Fprint(w, "served here")
+	})
+	if rec.Body.String() != "served here" || body != "username=alice" {
+		t.Errorf("a sign-in the leader could not take: %q, read %q", rec.Body.String(), body)
+	}
+}
+
+// Sign-ins move to the leader only once every member runs a build that
+// keeps them so; a cluster upgraded one member at a time keeps the
+// former way until the last one is, and shows who holds the move back.
+// Moved, the cluster stays so: a member may not announce, and a node may
+// not join with, a build that cannot.
+func TestSignInsMoveWhenTheLastMemberCan(t *testing.T) {
+	var mu sync.Mutex
+	var told []string
+	tell := func(moved bool, held []string) {
+		mu.Lock()
+		told = append(told, fmt.Sprint(moved, held))
+		mu.Unlock()
+	}
+	a, b, c := trio(t, func(cfg *Config) { cfg.beforeSignIns = true; cfg.SignIns = tell })
+	all := []*box{a, b, c}
+	for i, n := range all {
+		n.down()
+		n.cfg.beforeSignIns = false
+		n.up(t)
+		if i < len(all)-1 {
+			time.Sleep(3 * time.Second)
+			for _, m := range all {
+				if m.mgr != nil && m.mgr.SignInsAtLeader() {
+					t.Fatalf("%s moved with %d of %d members upgraded", m.id, i+1, len(all))
+				}
+			}
+			if st := leaderOf(t, all...).mgr.Status(); st.SignIns || len(st.SignInsHeldBy) != len(all)-1-i {
+				t.Errorf("status with %d upgraded: moved %v, held by %v", i+1, st.SignIns, st.SignInsHeldBy)
+			}
+		}
+	}
+	for _, n := range all {
+		n := n
+		wait(t, n.id+" moves", func() bool { return n.mgr.SignInsAtLeader() && n.mgr.Node().State().SignIns })
+	}
+	wait(t, "the leader tells of the move", func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		return len(told) > 0 && told[len(told)-1] == "true []"
+	})
+	mu.Lock()
+	if !slices.ContainsFunc(told, func(s string) bool { return strings.HasPrefix(s, "false [") && s != "false []" }) {
+		t.Errorf("never told who held the move back: %v", told)
+	}
+	mu.Unlock()
+
+	// A member that announces an older build is refused.
+	l := leaderOf(t, all...)
+	var x *box
+	for _, n := range all {
+		if n != l {
+			x = n
+			break
+		}
+	}
+	lower := map[string]int{}
+	for k, v := range Supported {
+		if k != CapSignIns {
+			lower[k] = v
+		}
+	}
+	me := l.mgr.Node().State().Members[x.id]
+	me.Commands = lower
+	cmd, _ := command(CmdMember, "", me)
+	if err := x.mgr.propose(ctx, cmd); err == nil {
+		t.Error("a member announced a build that keeps sign-ins the former way")
+	}
+	if got := l.mgr.Node().State().Members[x.id].Commands[CapSignIns]; got < 1 {
+		t.Error("the announcement went through")
+	}
+	// A node of such a build does not join; one that can does, and is in
+	// the new mode.
+	old := newBox(t, "d", func(cfg *Config) { cfg.beforeSignIns = true })
+	tok, _ := l.mgr.NewToken(time.Minute, false)
+	if err := old.mgr.Join(ctx, tok); err == nil {
+		t.Error("a node of an older build joined")
+	}
+	e := newBox(t, "e")
+	tok, _ = l.mgr.NewToken(time.Minute, false)
+	if err := e.mgr.Join(ctx, tok); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, "e moved", func() bool { return e.mgr.Node() != nil && e.mgr.Node().State().SignIns && e.mgr.SignInsAtLeader() })
+}
+
+// An administrator moves the sign-ins without a member that will never
+// be upgraded; that member then announces nothing that holds it back.
+func TestSignInsMovedByAnAdministrator(t *testing.T) {
+	a, b, c := trio(t, func(cfg *Config) { cfg.beforeSignIns = true })
+	// a and b are upgraded; c never will be.
+	for _, n := range []*box{a, b} {
+		n.down()
+		n.cfg.beforeSignIns = false
+		n.up(t)
+	}
+	time.Sleep(3 * time.Second)
+	for _, n := range []*box{a, b} {
+		if n.mgr.SignInsAtLeader() {
+			t.Fatalf("%s moved while c holds it back", n.id)
+		}
+	}
+	all := []*box{a, b, c}
+	l := leaderOf(t, all...)
+	for _, n := range all {
+		if n != l {
+			if err := n.mgr.MoveSignIns(ctx); err == nil {
+				t.Errorf("%s, which does not lead, moved the sign-ins", n.id)
+			}
+			break
+		}
+	}
+	if err := l.mgr.MoveSignIns(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []*box{a, b} {
+		n := n
+		wait(t, n.id+" moved", n.mgr.SignInsAtLeader)
+	}
+	if st := l.mgr.Status(); !st.SignIns {
+		t.Error("the status does not show the move")
+	}
+}
+
+// A join a member of an older build passes on loses what the node runs;
+// the node joins, and its own announcement decides.
+func TestAJoinPassedOnByAnOlderMember(t *testing.T) {
+	a, b, c := trio(t, func(cfg *Config) { cfg.beforeSignIns = true })
+	for _, n := range []*box{b, c} {
+		n.down()
+		n.cfg.beforeSignIns = false
+		n.up(t)
+	}
+	all := []*box{a, b, c}
+	// a, of the older build, leads, moves the sign-ins without itself,
+	// hands out a token, and then leads no more: it passes the join on.
+	for i := 0; leaderOf(t, all...) != a; i++ {
+		if i > 10 {
+			t.Skip("a never came to lead")
+		}
+		_ = leaderOf(t, all...).mgr.TransferLeadership()
+		time.Sleep(time.Second)
+	}
+	if err := a.mgr.MoveSignIns(ctx); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, "moved", func() bool { return a.mgr.Node().State().SignIns })
+	tok, err := a.mgr.NewToken(time.Minute, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.mgr.TransferLeadership(); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, "a new leader", func() bool { l := leaderOf(t, all...); return l != a && a.mgr.LeaderAPI() == l.cfg.APIBind })
+	e := newBox(t, "e")
+	if err := e.mgr.Join(ctx, tok); err != nil {
+		t.Fatalf("a node of this build, passed on by a: %v", err)
+	}
+	wait(t, "e announced", func() bool {
+		return e.mgr.Node() != nil && leaderOf(t, all...).mgr.Node().State().Members["e"].Commands[CapSignIns] == 1
+	})
+}
+
+// AskLeader runs the question on the leader, with the asker as its
+// certificate names it; on the leader it runs there.
+func TestAskLeader(t *testing.T) {
+	a, b, c := trio(t)
+	l := leaderOf(t, a, b, c)
+	for _, n := range []*box{a, b, c} {
+		out, err := n.mgr.AskLeader(ctx, "ping", []byte(`{"x":1}`))
+		want := fmt.Sprintf(`{"from":%q,"op":"ping","at":%q,"body":{"x":1}}`, n.id, l.id)
+		if err != nil || string(out) != want {
+			t.Errorf("%s asked: %s %v, want %s", n.id, out, err, want)
+		}
+		_, err = n.mgr.AskLeader(ctx, "refuse", nil)
+		var le *LeaderError
+		if !errors.As(err, &le) || le.Msg != "no, "+n.id {
+			t.Errorf("%s: refusal %v", n.id, err)
+		}
+	}
+	// Not without a member certificate.
+	anon := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}
+	if res, err := anon.Post("https://"+l.cfg.APIBind+"/cluster/v1/ask", "application/json", strings.NewReader(`{"op":"ping"}`)); err == nil {
+		res.Body.Close()
+		if res.StatusCode != http.StatusUnauthorized {
+			t.Errorf("asked without a certificate: %d", res.StatusCode)
+		}
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/dateo/testudo/internal/auth"
 	"github.com/dateo/testudo/internal/identity"
 	"github.com/dateo/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/signins"
 )
 
 // A session that has to set up its second factor reaches the page, who it
@@ -58,7 +59,7 @@ func TestSetupSessionReachesOnlyTheSetup(t *testing.T) {
 		}
 	}
 	var d sessionDoc
-	if !s.shared.get(sessionEntry+sid, &d) || !d.Enroll {
+	if !s.shared.get(signins.Name(sessionEntry, "", signins.Key(sid)), &d) || !d.Enroll {
 		t.Fatal("the stored session lost that it may only set up its second factor")
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -19,6 +20,7 @@ import (
 	"github.com/dateo/testudo/internal/identity"
 	"github.com/dateo/testudo/internal/mesh"
 	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/signins"
 	"github.com/dateo/testudo/internal/storage"
 )
 
@@ -35,6 +37,7 @@ type clusterCore struct {
 	// forwarded serves console API requests another member passed on; the
 	// web layer installs it.
 	forwarded func(http.ResponseWriter, *http.Request, string)
+	ask       func(from, op string, body []byte) ([]byte, error)
 }
 
 // openCluster prepares cluster membership. It runs after openConfig: the
@@ -98,8 +101,20 @@ func (e *Engine) openCluster() {
 		Partner: e.haPartner,
 		// The fabric key is this member's own; everything else the node
 		// kept before goes to the cluster when it starts one.
-		LocalOnly:    func(name string) bool { return name == mesh.KeyRef },
-		MemberSecret: memberSecret,
+		LocalOnly: func(name string) bool { return name == mesh.KeyRef },
+		SignIns:   e.signInsAlert,
+		MemberSecret: func(from, name string, exists, remove bool) bool {
+			if !e.SignInsAtLeader() {
+				return formerMemberSecret(name, exists)
+			}
+			return memberSecret(from, name, exists, remove)
+		},
+		Ask: func(from, op string, body []byte) ([]byte, error) {
+			if cl.ask == nil {
+				return nil, errors.New("this member does not serve the console")
+			}
+			return cl.ask(from, op, body)
+		},
 		FailedOver: func(dead, partner string) {
 			log.Printf("cluster: voter %s unreachable; its HA partner %s votes for the site now", dead, partner)
 			go e.recordVoterFailover(dead, partner)
@@ -270,6 +285,53 @@ func (e *Engine) SetClusterForwarded(h func(http.ResponseWriter, *http.Request, 
 	e.cluster.forwarded = h
 }
 
+// SetClusterAsk installs the answers to the questions members ask the
+// leader (cluster.Manager.AskLeader).
+func (e *Engine) SetClusterAsk(h func(from, op string, body []byte) ([]byte, error)) {
+	e.cluster.ask = h
+}
+
+// MemberName is this node's name in its cluster, or "" when it is in
+// none.
+func (e *Engine) MemberName() string {
+	if e.cluster.mgr == nil || e.cluster.mgr.Node() == nil {
+		return ""
+	}
+	return e.cluster.id
+}
+
+// SignInsAtLeader reports whether sign-ins are kept as ADR 0055 has it:
+// in no cluster, or once every member of it runs a build that does.
+func (e *Engine) SignInsAtLeader() bool {
+	if e.cluster.mgr == nil || e.cluster.mgr.Node() == nil {
+		return true
+	}
+	return e.cluster.mgr.SignInsAtLeader()
+}
+
+// LeadsSignIns reports whether this node records sign-ins that count on
+// every member: it leads its cluster, or it is in none (ADR 0055).
+func (e *Engine) LeadsSignIns() bool {
+	w, _ := e.ClusterWritable()
+	return w
+}
+
+// AskLeader has the cluster's leader answer op (on the leader, or with no
+// cluster, this node answers itself).
+func (e *Engine) AskLeader(ctx context.Context, op string, body []byte) ([]byte, error) {
+	if e.cluster.mgr == nil || e.cluster.mgr.Node() == nil {
+		if e.cluster.ask == nil {
+			return nil, errors.New("this node answers no questions")
+		}
+		out, err := e.cluster.ask(e.cluster.id, op, body)
+		if err != nil {
+			return nil, &cluster.LeaderError{Msg: err.Error()}
+		}
+		return out, nil
+	}
+	return e.cluster.mgr.AskLeader(ctx, op, body)
+}
+
 var errNoCluster = errors.New("this node was started without cluster addresses (--cluster-raft, --cluster-api)")
 
 // ClusterStatus describes the cluster from this member.
@@ -347,6 +409,36 @@ func (e *Engine) ClusterMember(id, action string) error {
 		return mgr.Demote(id)
 	}
 	return errors.New("unknown action " + action)
+}
+
+// ClusterMoveSignIns moves the cluster's sign-ins to the leader without
+// waiting for every member (ADR 0055): for a member that will never be
+// upgraded, or one not trusted to say what it runs.
+func (e *Engine) ClusterMoveSignIns(ctx context.Context, actor string) error {
+	err := errNoCluster
+	if e.cluster.mgr != nil {
+		err = e.cluster.mgr.MoveSignIns(ctx)
+	}
+	e.Audit(actor, "cluster_move_sign_ins", "{}", err)
+	return err
+}
+
+// signInsAlert tells, on the leader, that the cluster's sign-ins wait for
+// members of an older build (WARN), or that they moved (INFO).
+func (e *Engine) signInsAlert(moved bool, heldBy []string) {
+	sev, msg := events.SevInfo, "the cluster's sign-ins moved to its leader: every sign-in now counts on every member only when the leader checked it"
+	if !moved {
+		if len(heldBy) == 0 {
+			return
+		}
+		sev, msg = events.SevWarn, fmt.Sprintf("the cluster keeps sign-ins the former way until %s runs this build: upgrade it, or move the sign-ins without it (testudo cluster move-sign-ins)", strings.Join(heldBy, ", "))
+	}
+	log.Printf("cluster: %s", msg)
+	if e.bus == nil {
+		return
+	}
+	e.bus.Publish(events.Event{Kind: events.KindAnomaly, Time: time.Now(), Source: "cluster",
+		Payload: events.AnomalyPayload{Severity: string(sev), Message: msg}})
 }
 
 // ClusterTransfer hands leadership to another voter.
@@ -467,14 +559,36 @@ func (e *Engine) driftAlert(what string) {
 			Message: "the node had drifted from the model and applied it again: " + what}})
 }
 
-// memberSecret names the secrets a member that does not lead changes for
-// the people who use it, and the records it keeps of its own work: console
-// and access sessions, phone pairings and logins, preferences, second
-// factors and passwords (a user changes theirs where they are signed in),
-// enrolment codes it used up, host certificates and HA lookups. Every
-// other secret a member may only create; the leader changes what exists
-// (GHSA-7fc2-j2m6-3r6q).
-func memberSecret(name string) bool {
+// memberSecret decides what a member that does not lead may write to the
+// replicated secret store (GHSA-7fc2-j2m6-3r6q, GHSA-fg3q-fv4j-xwrg, ADR
+// 0055): sign-ins only in its own namespace (a cluster entry, written by
+// the leader, it may only end), and nothing that decides who someone is
+// or how they sign in.
+func memberSecret(from, name string, exists, remove bool) bool {
+	if kind := signins.Kind(name); kind != "" {
+		tag, _, ok := signins.Parse(kind, name)
+		return ok && (tag == signins.Tag(from) || (tag == "" && remove))
+	}
+	for _, p := range []string{"user-", "mfa-", "mobile-pair-", "mobile-login-", "setup-code"} {
+		if strings.HasPrefix(name, p) {
+			return false
+		}
+	}
+	for _, p := range []string{"access-r-", "mobile-push-", "prefs-", "nac-enrol-", "ssh-hc-", "portal-voucher-used-", "lookups-"} {
+		if strings.HasPrefix(name, p) {
+			return true
+		}
+	}
+	return !exists
+}
+
+// formerMemberSecret is the policy of the builds before ADR 0055, kept
+// while one of them is still a member: a member creates any secret, and
+// changes the ones of sign-ins and of its own work.
+func formerMemberSecret(name string, exists bool) bool {
+	if !exists {
+		return true
+	}
 	for _, p := range []string{"session-", "access-t-", "access-g-", "access-r-", "mobile-pair-", "mobile-login-",
 		"mobile-push-", "prefs-", "nac-enrol-", "ssh-hc-", "portal-voucher-used-", "lookups-"} {
 		if strings.HasPrefix(name, p) {

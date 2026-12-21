@@ -176,6 +176,10 @@ func (s *Server) handleMobilePairStart(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "a break-glass sign-in cannot pair a phone", http.StatusForbidden)
 		return
 	}
+	// A phone signs in on every member: it pairs from a sign-in that does.
+	if !s.clusterSession(w, rec) {
+		return
+	}
 	u := identity.UserFor(s.modelState(), *rec.login)
 	if u == nil {
 		http.Error(w, "you have no user object in the model: ask an administrator to make one, then pair the phone", http.StatusConflict)
@@ -440,7 +444,7 @@ func (s *Server) handleMobileToken(w http.ResponseWriter, r *http.Request) {
 		rec.index = st.Index()
 	}
 	sid := newSessionID()
-	if err := s.saveSession(sid, rec); err != nil {
+	if err := s.newSession(sid, rec); err != nil {
 		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
@@ -456,10 +460,10 @@ func (s *Server) deviceSession(sid string) *sessionRecord {
 		return nil
 	}
 	if _, ok := s.mobileDevice(rec.device); !ok {
-		s.endSession(sid)
+		s.endSession(rec)
 		return nil
 	}
-	if !s.current(sid, rec) {
+	if !s.current(rec) {
 		return nil
 	}
 	return rec
@@ -507,6 +511,9 @@ func (s *Server) handleMyDevices(w http.ResponseWriter, r *http.Request) {
 // handleMyDeviceDelete unpairs one of the caller's phones.
 func (s *Server) handleMyDeviceDelete(w http.ResponseWriter, r *http.Request) {
 	rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord)
+	if !s.clusterSession(w, rec) {
+		return
+	}
 	id := r.PathValue("id")
 	u := s.myUser(rec)
 	st := s.modelState()

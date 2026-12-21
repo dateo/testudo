@@ -1,12 +1,16 @@
 package cluster
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
+	"io"
 	"testing"
 	"time"
 
 	"github.com/hashicorp/raft"
 
+	"github.com/dateo/testudo/internal/confstore"
 	"github.com/dateo/testudo/internal/secrets"
 )
 
@@ -75,5 +79,33 @@ func TestOwnSecretAheadOfItsEntry(t *testing.T) {
 	// No index (a leader that did not answer one): nothing.
 	if err := f.own(0, SecretOp{Name: "session-y", Sealed: sealed}); err != nil || sec.Has("session-y") {
 		t.Fatal("written without an index")
+	}
+}
+
+// A snapshot from before the move of the sign-ins (a backup put back)
+// does not take the move back; one from after brings it.
+func TestRestoreKeepsTheMove(t *testing.T) {
+	store, err := confstore.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	key, _ := NewKey()
+	f := &fsm{store: store, secrets: secrets.Store{Dir: t.TempDir()}, key: func() []byte { return key }, state: newState()}
+	restore := func(moved bool) {
+		st := newState()
+		st.SignIns = moved
+		data, _ := json.Marshal(snapshot{Model: store.Snapshot(), Cluster: st})
+		if err := f.Restore(io.NopCloser(bytes.NewReader(data))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	restore(true)
+	if !f.State().SignIns {
+		t.Fatal("a snapshot after the move did not bring it")
+	}
+	restore(false)
+	if !f.State().SignIns {
+		t.Error("a snapshot from before the move took it back")
 	}
 }

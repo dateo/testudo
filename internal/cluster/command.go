@@ -39,11 +39,17 @@ const (
 	CmdTrust   = "trust"        // the trust bundle changes (TrustOp)
 )
 
+// CapSignIns is a capability, never a command: the member's build keeps
+// sign-ins as ADR 0055 has it. Members keep the former way until every
+// member announces it (Manager.SignInsAtLeader).
+const CapSignIns = "sign_ins"
+
 // Supported lists the command types this build can apply and the highest
 // format version of each. A member announces this map; the leader proposes
 // a command only when every voter can apply it.
 var Supported = map[string]int{
 	CmdRecord: 1, CmdSeed: 1, CmdResult: 1, CmdPending: 1, CmdRollout: 1, CmdMember: 1, CmdSecret: 1, CmdRevoke: 1, CmdToken: 1, CmdTrust: 1,
+	CapSignIns: 1,
 }
 
 // Member is what a node announces about itself.
@@ -97,11 +103,14 @@ const (
 )
 
 // TrustOp changes the trust bundle: adds an authority, removes one, or
-// turns on the checks of member keys.
+// turns on the checks of member keys; or moves the cluster's sign-ins
+// (ADR 0055).
 type TrustOp struct {
 	Add    *Authority `json:"add,omitempty"`
 	Remove string     `json:"remove,omitempty"`
 	Pin    bool       `json:"pin,omitempty"`
+	// SignIns moves the sign-ins to the leader for good (State.SignIns).
+	SignIns bool `json:"sign_ins,omitempty"`
 }
 
 // Result is a member's report on applying the model up to Index.
@@ -193,6 +202,10 @@ type State struct {
 	// Pinned: a member's certificate counts only for a current member and
 	// only with the key recorded for it.
 	Pinned bool `json:"pinned,omitempty"`
+	// SignIns: the cluster's sign-ins moved to the leader (ADR 0055), when
+	// every member could or an administrator moved them. It stays so: no
+	// member may announce, and no node join with, a build that cannot.
+	SignIns bool `json:"sign_ins,omitempty"`
 	// Dropped are the authorities that left the bundle; none of them is
 	// added again, as its key may be a copy.
 	Dropped map[string]bool `json:"dropped,omitempty"`
@@ -227,7 +240,7 @@ func (s *State) clone() *State {
 	for k, v := range s.Dropped {
 		c.Dropped[k] = v
 	}
-	c.Pinned = s.Pinned
+	c.Pinned, c.SignIns = s.Pinned, s.SignIns
 	if s.Pending != nil {
 		p := *s.Pending
 		c.Pending = &p

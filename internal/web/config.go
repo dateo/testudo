@@ -138,7 +138,7 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 			if !ok || rec == nil {
 				return confapi.Identity{}, false
 			}
-			return apiIdentity(rec), true
+			return s.modelIdentity(rec), true
 		},
 	}
 	s.Engine.SetConfigNotify(api.Notice)
@@ -161,7 +161,7 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 			// that does not lead passes the request on, with who is asking.
 			// What concerns this member alone stays here.
 			if _, forward := s.Engine.ClusterWritable(); forward && !localOnly(r.URL.Path) {
-				id, _ := json.Marshal(forwardedIdentity(rec))
+				id, _ := json.Marshal(s.forwardedIdentity(r, rec))
 				s.Engine.Cluster().Forward(w, r, string(id))
 				return
 			}
@@ -170,28 +170,52 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 	})
 	// The other side of that: requests members pass on to this one. Only
 	// members reach the endpoint; even so the leader works out who is
-	// asking itself (ADR Z1): a login is resolved again from the model, a
-	// token found again, the system actor gets write on the kinds it
-	// changes only, and only a break-glass login is taken as the member
-	// states it; the last two are audited.
-	s.Engine.SetClusterForwarded(func(w http.ResponseWriter, r *http.Request, id string) {
-		var fw forwarded
-		if json.Unmarshal([]byte(id), &fw) != nil || fw.Name == "" {
-			http.Error(w, "no identity", http.StatusBadRequest)
-			return
-		}
-		p, err := s.verifyForwarded(s.modelState(), fw, r.Header.Get("X-Testudo-Via"))
-		if err == nil && p.Source == "system" && !systemPath(r.URL.Path) {
-			err = errors.New("the system actor writes access grants, users, endpoints and device certificates only")
-		}
-		if err != nil {
-			http.Error(w, "forbidden: "+err.Error(), http.StatusForbidden)
-			return
-		}
-		rec := &sessionRecord{user: p.Name, role: p.LegacyRole(), principal: p}
-		api.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), sessionCtxKey, rec)))
-	})
+	// asking itself (ADR Z1, ADR 0055): a session or a token it finds
+	// again by the request's own credential, the system actor with write
+	// on the kinds it changes only, and a member's break-glass access
+	// scoped to that member's node; the last two are audited.
+	s.Engine.SetClusterForwarded(func(w http.ResponseWriter, r *http.Request, id string) { s.serveMember(w, r, id, api) })
+	s.Engine.SetClusterAsk(s.answerMember)
 	return nil
+}
+
+// serveMember serves, on the leader, a request the member X-Testudo-Via
+// passed on with who asks (id): a sign-in, a change of the session's own
+// (leaderRoutes), or a request of the configuration API (api).
+func (s *Server) serveMember(w http.ResponseWriter, r *http.Request, id string, api http.Handler) {
+	var fw forwarded
+	if json.Unmarshal([]byte(id), &fw) != nil || (fw.Name == "" && fw.Token == "" && !fw.SignIn) {
+		http.Error(w, "no identity", http.StatusBadRequest)
+		return
+	}
+	via := r.Header.Get("X-Testudo-Via")
+	if fw.SignIn {
+		s.serveForwarded(w, r, fw, via, nil)
+		return
+	}
+	rec, err := s.verifyForwarded(s.modelState(), fw, via)
+	if err == nil && rec.principal.Source == "system" && !systemPath(r.URL.Path) {
+		err = errors.New("the system actor writes access grants, users, endpoints and device certificates only")
+	}
+	if err != nil {
+		http.Error(w, "forbidden: "+err.Error(), http.StatusForbidden)
+		return
+	}
+	if s.serveForwarded(w, r, fw, via, rec) {
+		return
+	}
+	api.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), sessionCtxKey, rec)))
+}
+
+// modelIdentity is a session as the configuration API sees it. A sign-in
+// only its member checked reaches the model as far as that member's node,
+// wherever it is used, on the leader too (ADR 0055).
+func (s *Server) modelIdentity(rec *sessionRecord) confapi.Identity {
+	id := apiIdentity(rec)
+	if rec.member != "" {
+		id.Permissions = nodeScoped(id.Permissions, nodeIDOf(s.modelState(), rec.member))
+	}
+	return id
 }
 
 // nodeScoped limits each permission to the node id.
@@ -240,12 +264,25 @@ func localOnly(path string) bool {
 // the identity it decided on, and what the leader needs to decide again.
 type forwarded struct {
 	confapi.Identity
+	// Token is the request's credential: its session's token, or its API
+	// token. The leader finds the session or the token by it itself (ADR
+	// 0055); the name a session is stored by proves nothing, every
+	// member can list it.
+	Token string `json:"token,omitempty"`
+	// Login is the sign-in as the member states it: what the builds from
+	// before ADR 0055 go by, sent and taken only while one of them is a
+	// member (former).
 	Login      *identity.Login `json:"login,omitempty"`
 	TokenOwner string          `json:"token_owner,omitempty"`
 	TokenName  string          `json:"token_name,omitempty"`
 	// System is the member's own engine acting as the actor system (access
 	// grants; users a sign-in registers; device certificates), not a person.
 	System bool `json:"system,omitempty"`
+	// SignIn is a sign-in, with its proof in the request: Client is the
+	// browser's address, TLS whether it reached the member over TLS.
+	SignIn bool   `json:"sign_in,omitempty"`
+	Client string `json:"client,omitempty"`
+	TLS    bool   `json:"tls,omitempty"`
 }
 
 // systemKinds are what the system actor writes through the leader: a
@@ -273,35 +310,71 @@ func systemPath(path string) bool {
 	return false
 }
 
-func forwardedIdentity(rec *sessionRecord) forwarded {
-	fw := forwarded{Identity: apiIdentity(rec), Login: rec.login}
+// forwardedIdentity is who asks, as a member passes the request r of the
+// session rec on to the leader.
+func (s *Server) forwardedIdentity(r *http.Request, rec *sessionRecord) forwarded {
+	fw := forwarded{Identity: apiIdentity(rec)}
 	if rec.principal.Source == identity.SourceToken {
 		fw.TokenOwner, fw.TokenName, _ = strings.Cut(rec.principal.Name, "/")
+	}
+	if rec.key != "" || fw.TokenOwner != "" {
+		fw.Token = requestToken(r)
+	}
+	if s.former() {
+		fw.Login = rec.login
 	}
 	return fw
 }
 
 // verifyForwarded works out on the leader who a forwarded request is
-// from and what they may do.
-func (s *Server) verifyForwarded(st *confstore.State, fw forwarded, via string) (identity.Principal, error) {
+// from and what they may do: a session the leader looks up itself, a
+// token it finds again, the member's engine as the system actor, or the
+// member's break-glass access without a session (its control socket).
+func (s *Server) verifyForwarded(st *confstore.State, fw forwarded, via string) (*sessionRecord, error) {
+	principal := func(p identity.Principal) *sessionRecord {
+		return &sessionRecord{user: p.Name, role: p.LegacyRole(), principal: p}
+	}
 	if st == nil && !fw.BreakGlass {
-		return identity.Principal{}, errors.New("the leader has no model to check against")
+		return nil, errors.New("the leader has no model to check against")
 	}
 	switch {
 	case fw.TokenOwner != "":
-		for _, e := range st.List(model.KindAPIToken) {
-			t := e.(*model.APIToken)
-			if t.Owner == fw.TokenOwner && t.Name == fw.TokenName && !t.Disabled && (t.ExpiresAt == nil || time.Now().Before(*t.ExpiresAt)) {
-				return identity.Principal{Name: fw.Name, Source: identity.SourceToken, Permissions: t.Permissions}, nil
-			}
+		// The token itself, checked against its hash as on any request;
+		// a member from before ADR 0055 names it only.
+		t, ok := confapi.FindToken(st, fw.Token, time.Now())
+		if fw.Token == "" && s.former() {
+			t, ok = namedToken(st, fw.TokenOwner, fw.TokenName)
 		}
-		return identity.Principal{}, errors.New("the token is not valid on the leader")
-	case fw.Login != nil:
+		if !ok || t.Owner != fw.TokenOwner || t.Name != fw.TokenName {
+			return nil, errors.New("the token is not valid on the leader")
+		}
+		return principal(identity.Principal{Name: t.Owner + "/" + t.Name, Source: identity.SourceToken, Permissions: t.Permissions}), nil
+	case fw.Token != "":
+		// A cluster session, or one of the forwarding member's own, whose
+		// rights then reach that member only (ADR 0055).
+		tok := strings.TrimPrefix(fw.Token, mobileTokenPrefix)
+		if !validEntryID(tok) {
+			return nil, errors.New("the leader does not know this session")
+		}
+		key := s.keyOf(tok)
+		rec := s.sessionAt("", key)
+		if rec == nil && via != "" {
+			rec = s.sessionAt(via, key)
+		}
+		if rec == nil || time.Now().After(rec.expiresAt) || !s.current(rec) {
+			return nil, errors.New("the leader does not know this session")
+		}
+		if rec.member != "" && s.Engine != nil && rec.principal.BreakGlass {
+			s.Engine.Audit(rec.user, "authz_forwarded_breakglass", fmt.Sprintf(`{"via":%q}`, via), nil)
+		}
+		return rec, nil
+	case fw.Login != nil && s.former():
+		// A member from before ADR 0055 states the login.
 		p, err := identity.Resolve(st, *fw.Login)
 		if err != nil {
-			return identity.Principal{}, err
+			return nil, err
 		}
-		return p, nil
+		return principal(p), nil
 	case fw.System:
 		allowed := map[string]bool{}
 		for _, k := range systemKinds {
@@ -317,24 +390,35 @@ func (s *Server) verifyForwarded(st *confstore.State, fw forwarded, via string) 
 		}
 		sort.Strings(perms)
 		if fw.Name != "system" {
-			return identity.Principal{}, errors.New("the system actor is called system")
+			return nil, errors.New("the system actor is called system")
 		}
 		if s.Engine != nil {
 			s.Engine.Audit("system", "authz_forwarded_system", fmt.Sprintf(`{"via":%q,"permissions":%q}`, via, strings.Join(perms, ",")), nil)
 		}
-		return identity.Principal{Name: "system", Source: "system", Permissions: perms}, nil
+		return principal(identity.Principal{Name: "system", Source: "system", Permissions: perms}), nil
 	case fw.BreakGlass:
 		// A member's break-glass account is that member's: through the
 		// leader it reaches what is scoped to that node and nothing else
 		// (GHSA-cmf6-w93v-4r68).
 		if via == "" {
-			return identity.Principal{}, errors.New("a break-glass login names its member")
+			return nil, errors.New("a break-glass login names its member")
 		}
-		p := identity.Principal{Name: fw.Name, Source: "cluster", Permissions: nodeScoped(fw.Permissions, via), BreakGlass: true}
+		p := identity.Principal{Name: fw.Name, Source: "cluster", Permissions: nodeScoped(fw.Permissions, nodeIDOf(st, via)), BreakGlass: true}
 		if s.Engine != nil {
 			s.Engine.Audit(fw.Name, "authz_forwarded_breakglass", fmt.Sprintf(`{"via":%q}`, via), nil)
 		}
-		return p, nil
+		return principal(p), nil
 	}
-	return identity.Principal{}, errors.New("the leader cannot tell who this is")
+	return nil, errors.New("the leader cannot tell who this is")
+}
+
+// namedToken is the API token owner/name, while it is good.
+func namedToken(st *confstore.State, owner, name string) (*model.APIToken, bool) {
+	for _, e := range st.List(model.KindAPIToken) {
+		t := e.(*model.APIToken)
+		if t.Owner == owner && t.Name == name && !t.Disabled && (t.ExpiresAt == nil || time.Now().Before(*t.ExpiresAt)) {
+			return t, true
+		}
+	}
+	return nil, false
 }

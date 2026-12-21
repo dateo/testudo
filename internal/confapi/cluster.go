@@ -23,6 +23,7 @@ type ClusterAdmin interface {
 	ClusterToken(ttl time.Duration, voter bool) (string, error)
 	ClusterMember(id, action string) error
 	ClusterTransfer() error
+	ClusterMoveSignIns(ctx context.Context, actor string) error
 	ClusterSnapshot() error
 	ClusterOverride(ctx context.Context, actor, reason string, ops []confstore.Op) (confapply.LocalOverride, error)
 	ClusterResolveOverride(ctx context.Context, actor string) (confapply.LocalOverride, error)
@@ -124,6 +125,15 @@ func (s *Server) clusterMember(w http.ResponseWriter, r *http.Request) {
 func (s *Server) clusterTransfer(w http.ResponseWriter, r *http.Request) {
 	if s.clusterWrite(w, r) {
 		s.clusterDone(w, s.Cluster.ClusterTransfer())
+	}
+}
+
+// clusterMoveSignIns moves the cluster's sign-ins to the leader without
+// waiting for every member to run a build that keeps them so (ADR 0055):
+// for a member that will never be upgraded, or one that is suspected.
+func (s *Server) clusterMoveSignIns(w http.ResponseWriter, r *http.Request) {
+	if s.clusterWrite(w, r) {
+		s.clusterDone(w, s.Cluster.ClusterMoveSignIns(r.Context(), who(r).Name))
 	}
 }
 

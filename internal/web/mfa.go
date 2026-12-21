@@ -118,9 +118,12 @@ func (s *Server) handleMeTOTPConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord)
-	c, err := r.Cookie(sessionCookieName)
-	if rec == nil || err != nil || !rec.enroll || rec.login == nil {
+	if rec == nil || !rec.enroll || rec.login == nil {
 		http.Error(w, "nothing to confirm: this session has no second factor to set up", http.StatusConflict)
+		return
+	}
+	// Only a sign-in the leader checked sets up a second factor (ADR 0055).
+	if !s.clusterSession(w, rec) {
 		return
 	}
 	s.mu.RLock()
@@ -135,7 +138,7 @@ func (s *Server) handleMeTOTPConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	entry := factorEntry(s.modelState(), *rec.login)
-	err = fmt.Errorf("the user is gone")
+	err := fmt.Errorf("the user is gone")
 	if entry != "" {
 		err = s.Engine.LocalSecrets().Put(entry, []byte(secret))
 	}
@@ -147,7 +150,7 @@ func (s *Server) handleMeTOTPConfirm(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	rec.enroll, rec.pendingTOTP = false, ""
 	s.mu.Unlock()
-	_ = s.saveSession(c.Value, rec)
+	_ = s.storeSession(rec)
 	writeOK(w)
 }
 

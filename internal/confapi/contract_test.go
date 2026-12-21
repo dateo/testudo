@@ -129,6 +129,7 @@ var contract = map[string]contractCase{
 	"POST /api/v1/cluster/join":                  {"POST", "/api/v1/cluster/join", []string{"admin"}},
 	"POST /api/v1/cluster/token":                 {"POST", "/api/v1/cluster/token", []string{"admin"}},
 	"POST /api/v1/cluster/transfer":              {"POST", "/api/v1/cluster/transfer", []string{"admin"}},
+	"POST /api/v1/cluster/sign-ins/move":         {"POST", "/api/v1/cluster/sign-ins/move", []string{"admin"}},
 	"POST /api/v1/cluster/snapshot":              {"POST", "/api/v1/cluster/snapshot", []string{"admin"}},
 	"POST /api/v1/cluster/members/{id}/{action}": {"POST", "/api/v1/cluster/members/x/drain", []string{"admin"}},
 	"DELETE /api/v1/cluster/members/{id}":        {"DELETE", "/api/v1/cluster/members/x", []string{"admin"}},

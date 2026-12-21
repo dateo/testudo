@@ -2,8 +2,11 @@ package web
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/dateo/testudo/internal/cluster"
+	"github.com/dateo/testudo/internal/signins"
 	"log"
 	"net"
 	"net/http"
@@ -45,6 +48,10 @@ const (
 
 // clientIP is the address a request came from, for audit rows.
 func clientIP(r *http.Request) string {
+	// A sign-in a member passed on: the browser's address at the member.
+	if v, ok := r.Context().Value(signInKey).(signInVia); ok && v.client != "" {
+		return v.client
+	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
@@ -224,8 +231,12 @@ func (s *Server) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 
 // oidcFresh extends a provider session whose tokens ran out. When the
 // provider no longer vouches for it the session ends. Sessions that did not
-// begin at the provider are always fresh.
-func (s *Server) oidcFresh(ctx context.Context, sid string, rec *sessionRecord) bool {
+// begin at the provider are always fresh. A cluster session is the
+// leader's to renew: a member asks it to with the session's token, and
+// reads the renewed session (ADR 0055). Without the token (a published
+// service's grant) the session is not fresh here: the visitor goes by the
+// console, which renews it.
+func (s *Server) oidcFresh(ctx context.Context, rec *sessionRecord, token string) bool {
 	s.mu.RLock()
 	o := rec.oidc
 	due := o != nil && time.Now().After(o.tokens.Expiry)
@@ -233,19 +244,50 @@ func (s *Server) oidcFresh(ctx context.Context, sid string, rec *sessionRecord) 
 	if !due {
 		return true
 	}
-	// Another member may have renewed the session already.
-	var d sessionDoc
-	if s.shared.get(sessionEntry+sid, &d) && d.OIDC != nil && d.OIDC.Tokens.Expiry.After(o.tokens.Expiry) {
-		s.mu.Lock()
-		rec.oidc = &oidcSession{tokens: d.OIDC.Tokens, subject: d.OIDC.Subject, sessionID: d.OIDC.SessionID}
-		o = rec.oidc
-		s.mu.Unlock()
-		if time.Now().Before(o.tokens.Expiry) {
+	// Another member, or the leader, may have renewed the session already.
+	name := signins.Name(sessionEntry, rec.member, rec.key)
+	reread := func() bool {
+		var d sessionDoc
+		if s.shared.get(name, &d) && d.OIDC != nil && d.OIDC.Tokens.Expiry.After(o.tokens.Expiry) {
+			s.mu.Lock()
+			rec.oidc = &oidcSession{tokens: d.OIDC.Tokens, subject: d.OIDC.Subject, sessionID: d.OIDC.SessionID}
+			o = rec.oidc
+			s.mu.Unlock()
+			return time.Now().Before(o.tokens.Expiry)
+		}
+		return false
+	}
+	if reread() {
+		return true
+	}
+	if rec.member == "" && s.recordsAs() != "" && s.Engine != nil {
+		if token == "" {
+			return false
+		}
+		body, _ := json.Marshal(token)
+		_, err := s.Engine.AskLeader(ctx, opOIDCRefresh, body)
+		var refused *cluster.LeaderError
+		switch {
+		case errors.As(err, &refused):
+			s.mu.Lock()
+			delete(s.sessions, name)
+			s.mu.Unlock()
+			return false
+		case err != nil:
+			// The leader renews it once it can be reached again.
+			log.Printf("oidc: renewing a session through the leader: %v", err)
 			return true
 		}
+		if reread() {
+			return true
+		}
+		s.mu.Lock()
+		delete(s.sessions, name)
+		s.mu.Unlock()
+		return false
 	}
 	end := func(err error) bool {
-		s.endSession(sid)
+		s.endSession(rec)
 		s.Engine.Audit(rec.user, "session_end", `{"reason":"the identity provider did not renew the session"}`, err)
 		return false
 	}
@@ -260,7 +302,7 @@ func (s *Server) oidcFresh(ctx context.Context, sid string, rec *sessionRecord) 
 		return end(err)
 	}
 	login := identity.Login{Source: identity.SourceOIDC, Username: id.Username, Subject: id.Subject, Groups: id.Groups}
-	p, err := identity.Resolve(s.modelState(), login)
+	p, err := s.resolveSession(s.modelState(), rec, login)
 	if err != nil || !consoleAccess(p) {
 		return end(err)
 	}
@@ -268,7 +310,7 @@ func (s *Server) oidcFresh(ctx context.Context, sid string, rec *sessionRecord) 
 	rec.oidc = &oidcSession{tokens: tokens, subject: id.Subject, sessionID: o.sessionID}
 	rec.login, rec.principal, rec.role = &login, p, p.LegacyRole()
 	s.mu.Unlock()
-	_ = s.saveSession(sid, rec)
+	_ = s.storeSession(rec)
 	return true
 }
 

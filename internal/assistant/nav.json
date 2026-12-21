@@ -279,6 +279,7 @@
     "snmp_agent": "settings",
     "snmp_profile": "netdev",
     "snmp_user": "settings",
+    "spiffe_settings": "identity",
     "tacacs_server": "identity",
     "update_policy": "settings",
     "user": "identity",

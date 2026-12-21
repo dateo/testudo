@@ -1,6 +1,9 @@
 package web
 
 import (
+	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -8,8 +11,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dateo/testudo/internal/cluster"
 	"github.com/dateo/testudo/internal/lbrender"
 	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/signins"
 )
 
 // Access to published services. A load-balancer router can require a login
@@ -32,10 +37,13 @@ const (
 )
 
 // accessPass is a ticket (good once, for a minute) or a grant (the cookie
-// of a published service, for as long as the console session lasts). Both
-// are stored for every member: the console that hands out a ticket and the
-// proxy that takes it may run on different members.
+// of a published service, for as long as the console session lasts),
+// named by the hash of its token (internal/signins). A ticket for a
+// cluster session is the leader's, so the proxy that takes it may run on
+// another member than the console that handed it out; a grant is the
+// proxy's member's own.
 type accessPass struct {
+	// SID is the key of the console session (signins.Key of its token).
 	SID     string    `json:"sid"`
 	Host    string    `json:"host"`
 	Expires time.Time `json:"expires"`
@@ -93,17 +101,36 @@ func (s *Server) protectedHost(host string) bool {
 	return false
 }
 
-// liveSession returns the console session with the given id when it is
-// still good, brought up to date with the model and the provider.
-func (s *Server) liveSession(r *http.Request, sid string) *sessionRecord {
-	rec := s.loadSession(sid)
+// liveSession returns the console session with key when it is still
+// good, brought up to date with the model and the provider. token is the
+// session's own, when the request carries it ("" for a grant's).
+func (s *Server) liveSession(r *http.Request, key, token string) *sessionRecord {
+	rec := s.sessionByKey(key)
 	if rec == nil || time.Now().After(rec.expiresAt) {
 		return nil
 	}
-	if !s.current(sid, rec) || !s.oidcFresh(r.Context(), sid, rec) {
+	if !s.current(rec) || !s.oidcFresh(r.Context(), rec, token) {
 		return nil
 	}
 	return rec
+}
+
+// getPass finds the ticket or grant of token this member may use: the
+// cluster's, or its own. name is where it is stored.
+func (s *Server) getPass(prefix, token string, p *accessPass) (name string, ok bool) {
+	if !validEntryID(token) {
+		return "", false
+	}
+	key := s.keyOf(token)
+	if name = signins.Name(prefix, "", key); s.shared.get(name, p) {
+		return name, true
+	}
+	if member, _ := s.signInSelf(); member != "" {
+		if name = signins.Name(prefix, member, key); s.shared.get(name, p) {
+			return name, true
+		}
+	}
+	return "", false
 }
 
 // handleForwardAuth answers the proxy: 2xx lets the request through, and
@@ -133,17 +160,17 @@ func (s *Server) handleForwardAuth(w http.ResponseWriter, r *http.Request) {
 		q.Del(ticketParam)
 		u.RawQuery = q.Encode()
 		var t accessPass
-		ok := validEntryID(ticket) && s.shared.get(ticketEntry+ticket, &t)
+		name, ok := s.getPass(ticketEntry, ticket, &t)
 		if ok {
-			s.shared.del(ticketEntry + ticket) // a ticket is good once
+			s.shared.del(name) // a ticket is good once
 		}
 		if ok && time.Now().Before(t.Expires) && t.Host == hostOnly(host) {
 			id := newSessionID()
 			expires := time.Now().Add(sessionTTL)
-			if rec := s.loadSession(t.SID); rec != nil {
+			if rec := s.sessionByKey(t.SID); rec != nil {
 				expires = rec.expiresAt
 			}
-			_ = s.shared.put(grantEntry+id, accessPass{SID: t.SID, Host: t.Host, Expires: expires})
+			_ = s.shared.put(signins.Name(grantEntry, s.recordsAs(), s.keyOf(id)), accessPass{SID: t.SID, Host: t.Host, Expires: expires})
 			http.SetCookie(w, &http.Cookie{Name: accessCookie, Value: id, Path: "/", HttpOnly: true,
 				Secure: proto == "https", SameSite: http.SameSiteLaxMode})
 			// Absolute: the proxy would resolve a relative address against
@@ -154,10 +181,10 @@ func (s *Server) handleForwardAuth(w http.ResponseWriter, r *http.Request) {
 		uri = u.RequestURI() // fall through and ask for a login again
 	}
 
-	if c, err := r.Cookie(accessCookie); err == nil && validEntryID(c.Value) {
+	if c, err := r.Cookie(accessCookie); err == nil {
 		var g accessPass
-		if s.shared.get(grantEntry+c.Value, &g) && g.Host == hostOnly(host) {
-			if rec := s.liveSession(r, g.SID); rec != nil {
+		if name, ok := s.getPass(grantEntry, c.Value, &g); ok && g.Host == hostOnly(host) {
+			if rec := s.liveSession(r, g.SID, ""); rec != nil {
 				if resourceID != "" {
 					s.httpsResourceAnswer(w, rec, resourceID, hostOnly(host))
 					return
@@ -173,7 +200,7 @@ func (s *Server) handleForwardAuth(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, "You are logged in as "+rec.user+", and this service is not open to you.", http.StatusForbidden)
 				return
 			}
-			s.shared.del(grantEntry + c.Value)
+			s.shared.del(name)
 		}
 	}
 
@@ -200,7 +227,11 @@ func (s *Server) handleAccessLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c, err := r.Cookie(sessionCookieName)
-	if err != nil || s.liveSession(r, c.Value) == nil {
+	var rec *sessionRecord
+	if err == nil && validEntryID(c.Value) {
+		rec = s.liveSession(r, s.keyOf(c.Value), c.Value)
+	}
+	if rec == nil {
 		// Log in first, then come back here.
 		http.SetCookie(w, &http.Cookie{Name: nextCookie, Value: url.QueryEscape(r.URL.RequestURI()), Path: "/", HttpOnly: true,
 			Secure: s.TLS.Enabled(), SameSite: http.SameSiteLaxMode, MaxAge: 600})
@@ -208,7 +239,7 @@ func (s *Server) handleAccessLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ticket := newSessionID()
-	if err := s.shared.put(ticketEntry+ticket, accessPass{SID: c.Value, Host: hostOnly(host), Expires: time.Now().Add(ticketTTL)}); err != nil {
+	if err := s.newTicket(r.Context(), rec, c.Value, ticket, hostOnly(host)); err != nil {
 		http.Error(w, "the ticket could not be stored", http.StatusServiceUnavailable)
 		return
 	}
@@ -238,11 +269,69 @@ func (s *Server) afterLogin(w http.ResponseWriter, r *http.Request) string {
 	return next
 }
 
-// dropAccess forgets the grants that hang on a console session.
-func (s *Server) dropAccess(sid string) {
+// newTicket stores the ticket of token for the console session rec (whose
+// own token is session) and host. A cluster session's ticket is the
+// leader's, good on every member's proxy; on a member the leader is asked
+// to store it, and while it cannot be reached the ticket is this
+// member's own.
+func (s *Server) newTicket(ctx context.Context, rec *sessionRecord, session, token, host string) error {
+	key := s.keyOf(token)
+	as := s.recordsAs()
+	if rec.member == "" && as != "" && s.Engine != nil {
+		body, _ := json.Marshal(ticketAsk{Session: session, Ticket: key, Host: host})
+		_, err := s.Engine.AskLeader(ctx, opTicket, body)
+		var refused *cluster.LeaderError
+		if err == nil || errors.As(err, &refused) {
+			return err
+		}
+	}
+	return s.shared.put(signins.Name(ticketEntry, as, key), accessPass{SID: rec.key, Host: host, Expires: time.Now().Add(ticketTTL)})
+}
+
+// ticketAsk is a member's request for a ticket of a cluster session:
+// Session is the session's token, which the browser presented to the
+// member (its entry name, which every member can list, proves nothing).
+type ticketAsk struct {
+	Session string `json:"session"`
+	Ticket  string `json:"ticket"`
+	Host    string `json:"host"`
+}
+
+// askTicket stores, on the leader, the ticket the member from asks for:
+// of a cluster session that is good, for a host that requires a login.
+func (s *Server) askTicket(from string, body []byte) ([]byte, error) {
+	var in ticketAsk
+	if json.Unmarshal(body, &in) != nil || !signins.ValidKey(in.Ticket) || !validEntryID(in.Session) {
+		return nil, errors.New("unreadable ticket")
+	}
+	key := signins.Key(in.Session)
+	rec := s.sessionAt("", key)
+	if rec == nil || time.Now().After(rec.expiresAt) || rec.enroll || rec.device != "" || !s.current(rec) {
+		return nil, errors.New("no such session")
+	}
+	if !s.protectedHost(in.Host) {
+		return nil, errors.New("unknown service")
+	}
+	if s.Engine != nil {
+		s.Engine.Audit(rec.user, "access_ticket", fmt.Sprintf(`{"host":%q,"via":%q}`, hostOnly(in.Host), from), nil)
+	}
+	return nil, s.shared.put(signins.Name(ticketEntry, "", in.Ticket), accessPass{SID: key, Host: hostOnly(in.Host), Expires: time.Now().Add(ticketTTL)})
+}
+
+// dropAccess forgets the grants that hang on a console session, as far as
+// this member may: the cluster's and its own (the leader collects the
+// rest when they run out).
+func (s *Server) dropAccess(key string) {
+	self, _ := s.signInSelf()
 	for _, name := range s.shared.names(grantEntry) {
+		tag, _, ok := signins.Parse(grantEntry, name)
+		// The former builds name a grant by its token.
+		ok = ok || s.former()
+		if ok && tag != "" && tag != signins.Tag(self) {
+			continue
+		}
 		var g accessPass
-		if !s.shared.get(name, &g) || g.SID == sid {
+		if !ok || !s.shared.get(name, &g) || g.SID == key {
 			s.shared.del(name)
 		}
 	}

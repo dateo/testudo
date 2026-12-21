@@ -1299,6 +1299,7 @@ func OpenAPI() ([]byte, error) {
 			"expires_in_minutes": map[string]any{"type": "integer"}}, "token", "voter", "expires_in_minutes")), "409": problem("Refused.", nil)},
 		map[string]any{"requestBody": jsonBody(obj(map[string]any{"ttl_minutes": map[string]any{"type": "integer"}, "voter": map[string]any{"type": "boolean"}}))}), "cluster")}
 	paths["/api/v1/cluster/transfer"] = map[string]any{"post": cl("cluster_transfer", "Hand leadership to another voter")}
+	paths["/api/v1/cluster/sign-ins/move"] = map[string]any{"post": cl("cluster_move_sign_ins", "Move the cluster's sign-ins to the leader without waiting for every member to run a build that keeps them so; audited")}
 	paths["/api/v1/cluster/members/{id}"] = map[string]any{"parameters": []any{pr("id")},
 		"delete": cl("cluster_remove_member", "Remove a member and revoke its certificate")}
 	paths["/api/v1/cluster/members/{id}/{action}"] = map[string]any{"parameters": []any{pr("id"), pr("action")},

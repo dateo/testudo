@@ -193,6 +193,9 @@ func (f *fsm) apply(l *raft.Log) error {
 		if op.Pin {
 			f.state.Pinned = true
 		}
+		if op.SignIns {
+			f.state.SignIns = true
+		}
 	case CmdSecret:
 		var op SecretOp
 		if err := decode(&op); err != nil {
@@ -299,6 +302,11 @@ func (f *fsm) Restore(rc io.ReadCloser) error {
 		fresh.Dropped[k] = v
 	}
 	fresh.Pinned = snap.Cluster.Pinned
+	// Moved stays moved: a snapshot from before the move (a backup put
+	// back) does not take it back (ADR 0055).
+	f.mu.RLock()
+	fresh.SignIns = snap.Cluster.SignIns || (f.state != nil && f.state.SignIns)
+	f.mu.RUnlock()
 	fresh.Pending, fresh.Rollout = snap.Cluster.Pending, snap.Cluster.Rollout
 	f.mu.Lock()
 	f.state, f.seen = fresh, snap.Model.Index

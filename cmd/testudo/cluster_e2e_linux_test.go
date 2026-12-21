@@ -109,13 +109,14 @@ func (n *clusterNode) call(method, path string, body any) (int, []byte, http.Hea
 func (n *clusterNode) login() {
 	n.t.Helper()
 	for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); time.Sleep(200 * time.Millisecond) {
-		m := regexp.MustCompile(`password: (\S+)`).FindStringSubmatch(n.stderr.String())
+		// The password the test keeps for the node wins: once the node is a
+		// member, it is the cluster's administrator's, not its first run's.
 		pw := ""
-		if m != nil {
+		if saved, err := os.ReadFile(filepath.Join(n.dir, "pw")); err == nil {
+			pw = string(saved)
+		} else if m := regexp.MustCompile(`password: (\S+)`).FindStringSubmatch(n.stderr.String()); m != nil {
 			pw = m[1]
 			os.WriteFile(filepath.Join(n.dir, "pw"), []byte(pw), 0o600)
-		} else if saved, err := os.ReadFile(filepath.Join(n.dir, "pw")); err == nil {
-			pw = string(saved)
 		}
 		if pw == "" {
 			continue
@@ -316,6 +317,23 @@ func TestClusterEndToEnd(t *testing.T) {
 		n := n
 		eventually(n.name+" has the first node's model", 30*time.Second, func() bool { return count(n, "zones") == 1 })
 	}
+	// The sessions n2 and n3 started before they joined were never the
+	// leader's to check: once the cluster's sign-ins are the leader's
+	// (ADR 0055) they count on their own member only, and a change made
+	// with them is refused. They sign in again as the cluster's
+	// administrator, the first node's.
+	for _, n := range nodes {
+		n := n
+		eventually(n.name+" sees the sign-ins moved to the leader", 90*time.Second, func() bool {
+			moved, _ := n.status()["sign_ins_moved"].(bool)
+			return moved
+		})
+	}
+	pw1, _ := os.ReadFile(filepath.Join(n1.dir, "pw"))
+	for _, n := range []*clusterNode{n2, n3} {
+		os.WriteFile(filepath.Join(n.dir, "pw"), pw1, 0o600)
+		n.login()
+	}
 
 	// A session started on one member is good on the others, and a logout
 	// ends it on all of them. The first node's administrator is the
@@ -344,6 +362,17 @@ func TestClusterEndToEnd(t *testing.T) {
 			return res.StatusCode
 		}
 		eventually("the session of "+n1.name+" works on "+n3.name, 15*time.Second, func() bool { return on(n3, "/api/me") == 200 })
+		// No member's store names a session by its token (ADR 0055).
+		for _, n := range nodes {
+			files, _ := os.ReadDir(filepath.Join(n.dir, "secrets"))
+			for _, f := range files {
+				for _, c := range cookies {
+					if c.Name == "testudo_sid" && strings.Contains(f.Name(), c.Value) {
+						t.Errorf("%s keeps the session under its token: %s", n.name, f.Name())
+					}
+				}
+			}
+		}
 		req, _ := http.NewRequest("POST", n1.base()+"/api/logout", nil)
 		for _, c := range cookies {
 			req.AddCookie(c)
@@ -434,6 +463,48 @@ func TestClusterEndToEnd(t *testing.T) {
 				intact = intact && c["broken_at"] == nil && c["error"] == nil
 			}
 			return decided && logged && intact
+		})
+
+		// Carol changes her password on a member that does not lead: the
+		// leader makes the change, and it counts everywhere (ADR 0055).
+		var f, other *clusterNode
+		for _, n := range nodes {
+			if !n.leads() && f == nil {
+				f = n
+			} else if other == nil {
+				other = n
+			}
+		}
+		jar2, _ := cookiejar.New(nil)
+		carolF := &http.Client{Jar: jar2, Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		eventually("carol logs in on "+f.name, 20*time.Second, func() bool {
+			r, err := carolF.PostForm(f.base()+"/login", url.Values{"username": {"carol"}, "password": {"carol-Passw0rd-for-test"}})
+			if err != nil {
+				return false
+			}
+			r.Body.Close()
+			return r.StatusCode == http.StatusSeeOther
+		})
+		pw, _ := json.Marshal(map[string]string{"current": "carol-Passw0rd-for-test", "new": "carol-New-Passw0rd-2"})
+		req, _ := http.NewRequest("POST", f.base()+"/api/me/passwd", bytes.NewReader(pw))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Origin", f.base())
+		if r, err := carolF.Do(req); err != nil || r.StatusCode != http.StatusNoContent {
+			data := []byte{}
+			if r != nil {
+				data, _ = io.ReadAll(r.Body)
+			}
+			t.Fatalf("carol's password change on %s: %v %v %s", f.name, err, r, data)
+		}
+		eventually("carol's new password works on "+other.name, 20*time.Second, func() bool {
+			jar, _ := cookiejar.New(nil)
+			c := &http.Client{Jar: jar, Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+			r, err := c.PostForm(other.base()+"/login", url.Values{"username": {"carol"}, "password": {"carol-New-Passw0rd-2"}})
+			if err != nil {
+				return false
+			}
+			r.Body.Close()
+			return r.StatusCode == http.StatusSeeOther
 		})
 	}
 
@@ -651,8 +722,12 @@ func TestClusterEndToEnd(t *testing.T) {
 		t.Fatalf("recover: %v %s", err, out)
 	}
 	n1.start()
-	n1.login()
-	eventually("the survivor leads alone", 40*time.Second, n1.leads)
+	// A sign-in n1 takes before it leads is its own, good for its node only
+	// (ADR 0055): it signs in again until the leader, itself, checked one.
+	eventually("the survivor leads alone", 40*time.Second, func() bool {
+		n1.login()
+		return n1.leads()
+	})
 	if count(n1, "hosts") != want {
 		t.Errorf("after the recovery the survivor has %d hosts, had %d", count(n1, "hosts"), want)
 	}

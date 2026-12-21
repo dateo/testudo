@@ -111,7 +111,7 @@ func (l *loginSteps) end(tok string) {
 
 func setLoginStepCookie(w http.ResponseWriter, r *http.Request, tok string) {
 	c := &http.Cookie{Name: loginStepCookie, Value: tok, Path: "/login", HttpOnly: true,
-		SameSite: http.SameSiteStrictMode, Secure: r.TLS != nil, MaxAge: int(loginStepTTL / time.Second)}
+		SameSite: http.SameSiteStrictMode, Secure: requestTLS(r), MaxAge: int(loginStepTTL / time.Second)}
 	if tok == "" {
 		c.MaxAge = -1
 	}
