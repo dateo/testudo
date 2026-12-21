@@ -835,7 +835,9 @@ func (s *Server) finishLocalLogin(w http.ResponseWriter, r *http.Request, u *mod
 	// The code was checked with the password when the user has one.
 	mfa := s.hasFactor(&login)
 	rec := &sessionRecord{user: p.Name, role: p.LegacyRole(), principal: p, login: &login}
-	s.secondFactor(w, r, rec, "", mfa)
+	if !s.secondFactor(w, r, rec, "", mfa) {
+		return
+	}
 	s.Engine.Audit(u.Username, "login", fmt.Sprintf(`{"source":"local","role":%q,"mfa":%v,"mfa_setup":%v,"from":%q}`, p.LegacyRole(), mfa, rec.enroll, from), nil)
 	http.Redirect(w, r, s.afterLogin(w, r), http.StatusSeeOther)
 }

@@ -131,6 +131,8 @@ const (
 	msgCodeNeeded  = "Enter the one-time code from your authenticator app."
 	msgStepExpired = "The sign-in took too long. Enter your password again."
 	msgHostLogin   = "This host's sign-in service cannot be reached. Try again, or sign in with a local account."
+	// The session could not be kept (a full disk): the password was right.
+	msgSessionNotStored = "Testudo could not keep your sign-in on this system. Its storage may be full: an administrator can check the system's disk."
 )
 
 // invalidWithAttempts is msgInvalid with the attempts this address has left.

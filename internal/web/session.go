@@ -57,13 +57,16 @@ func (s *Server) modelState() *confstore.State {
 
 // startSession records a login and sets the session cookie. login is nil
 // for users of the built-in store, whose role is fixed for the session.
-func (s *Server) startSession(w http.ResponseWriter, p identity.Principal, login *identity.Login, tokens *oidcSession) {
-	s.beginSession(w, &sessionRecord{user: p.Name, role: p.LegacyRole(), principal: p, login: login, oidc: tokens,
+// It reports whether the session began (see beginSession).
+func (s *Server) startSession(w http.ResponseWriter, p identity.Principal, login *identity.Login, tokens *oidcSession) bool {
+	return s.beginSession(w, &sessionRecord{user: p.Name, role: p.LegacyRole(), principal: p, login: login, oidc: tokens,
 		expiresAt: time.Now().Add(sessionTTL)})
 }
 
-// beginSession stores a session record and sets its cookie.
-func (s *Server) beginSession(w http.ResponseWriter, rec *sessionRecord) {
+// beginSession stores a session record and sets its cookie. When the
+// session cannot be stored (a full disk) the sign-in fails: the sign-in
+// page says so with 503, no cookie is set, and it reports false.
+func (s *Server) beginSession(w http.ResponseWriter, rec *sessionRecord) bool {
 	p := rec.principal
 	if st := s.modelState(); st != nil {
 		rec.index = st.Index()
@@ -71,6 +74,9 @@ func (s *Server) beginSession(w http.ResponseWriter, rec *sessionRecord) {
 	sid := newSessionID()
 	if err := s.newSession(sid, rec); err != nil {
 		log.Printf("web: storing the session of %s: %v", p.Name, err)
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_ = s.loginTmpl.Execute(w, s.loginView(loginView{Error: msgSessionNotStored, Username: rec.user}))
+		return false
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name:     sessionCookieName,
@@ -81,6 +87,7 @@ func (s *Server) beginSession(w http.ResponseWriter, rec *sessionRecord) {
 		SameSite: http.SameSiteLaxMode,
 		Expires:  time.Now().Add(sessionTTL),
 	})
+	return true
 }
 
 // dropSessions ends every session the predicate selects and returns how

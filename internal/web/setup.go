@@ -79,7 +79,9 @@ func (s *Server) loginSetup(w http.ResponseWriter, r *http.Request, from string)
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	}
-	s.startSession(w, p, &login, nil)
+	if !s.startSession(w, p, &login, nil) {
+		return
+	}
 	s.Engine.Audit(u.Username, "setup", fmt.Sprintf(`{"result":"administrator made","from":%q}`, from), nil)
 	http.Redirect(w, r, SetupPath, http.StatusSeeOther)
 }
