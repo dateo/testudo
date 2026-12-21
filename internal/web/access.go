@@ -263,7 +263,7 @@ func (s *Server) afterLogin(w http.ResponseWriter, r *http.Request) string {
 	}
 	http.SetCookie(w, &http.Cookie{Name: nextCookie, Value: "", Path: "/", MaxAge: -1})
 	next, err := url.QueryUnescape(c.Value)
-	if err != nil || !strings.HasPrefix(next, "/access/login?") {
+	if err != nil || !(strings.HasPrefix(next, "/access/login?") || afterSignInTarget(next)) {
 		return "/"
 	}
 	return next

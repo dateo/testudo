@@ -54174,6 +54174,10 @@
                   "code": {
                     "type": "string"
                   },
+                  "code_verifier": {
+                    "description": "The PKCE verifier, for a code from signing in in the app (GET /api/v1/mobile/signin)",
+                    "type": "string"
+                  },
                   "name": {
                     "type": "string"
                   },
@@ -54283,7 +54287,7 @@
           }
         },
         "security": [],
-        "summary": "A phone claims a pairing code with the public half of its device key (EC P-256, base64 of the SubjectPublicKeyInfo); no session needed, attempts are rate-limited. The code is the first key's: a retry with the same key within the code's five minutes gets the same device (and counts as no failed attempt), another key gets 404; a failed apply leaves the code usable",
+        "summary": "A phone claims a pairing code with the public half of its device key (EC P-256, base64 of the SubjectPublicKeyInfo); no session needed, attempts are rate-limited. The code is the first key's: a retry with the same key within the code's five minutes gets the same device (and counts as no failed attempt), another key gets 404. A code from signing in in the app needs the verifier of its PKCE challenge; a failed apply leaves the code usable",
         "tags": [
           "mobile"
         ],

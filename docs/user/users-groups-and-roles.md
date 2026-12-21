@@ -91,6 +91,20 @@ permissions and no more.
 2. In the app, scan the QR code. The code is good once, for five minutes.
 3. The phone appears under **My phones**. **Unpair** signs it out at once.
 
+Without a QR code, for example on a managed phone, sign in from the app:
+
+1. In the app, choose **Sign in** and type the console's address.
+2. The console's sign-in page opens in the app: sign in as in the console,
+   with your second factor, or with your identity provider.
+3. The app pairs itself. The browser's console session ends at once; the
+   phone keeps only its own key and its short tokens.
+
+Signing in needs a certificate the phone trusts (from a public CA, or a
+CA that your device management installed): the sign-in page opens in the
+system browser, which does not know this console's own certificate. The
+code that the sign-in gives is good only for the app that asked for it
+(PKCE), once, for five minutes.
+
 If you are an approver or an administrator, the app also lists the
 requests waiting for a decision (never your own) and lets you approve or
 deny them. Each decision needs Face ID on the phone and is signed by the

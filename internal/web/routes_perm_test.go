@@ -52,6 +52,7 @@ var publicRoutes = map[string]struct {
 	"GET /console/wall/state":   {"a wall display's pairing state, keyed by its own code", []int{200, 400, 401, 404}},
 	"GET /console/wall/pair":    {"a wall display asks to be paired", []int{200, 400, 401, 404}},
 	"POST /api/v1/mobile/pair":  {"a phone claims a pairing code a signed-in user made", []int{400, 404, 429}},
+	"GET /api/v1/mobile/signin": {"the app's sign-in: the console's sign-in page, then a code bound to the app's PKCE challenge", []int{400}},
 	"POST /api/v1/mobile/token": {"a paired phone's token, for a signature of its key", []int{400, 401, 429}},
 }
 

@@ -71,6 +71,9 @@ type mobilePairDoc struct {
 	Login   identity.Login `json:"login"`
 	Expires time.Time      `json:"expires"`
 	Claim   *mobileClaim   `json:"claim,omitempty"`
+	// Challenge is the PKCE challenge of a code made by signing in from the
+	// app (mobilesignin.go): the claim must bring its verifier.
+	Challenge string `json:"challenge,omitempty"`
 }
 
 // mobileClaim is the phone that claimed a code and the device it becomes.
@@ -168,36 +171,11 @@ func (s *Server) tlsPins() ([]string, error) {
 // handleMobilePairStart makes a pairing code for the caller.
 func (s *Server) handleMobilePairStart(w http.ResponseWriter, r *http.Request) {
 	rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord)
-	switch {
-	case rec == nil || rec.login == nil || rec.device != "":
-		// An API token or a phone has no person behind it to pair for.
-		http.Error(w, "pair a phone from a signed-in console session", http.StatusConflict)
-		return
-	case rec.principal.BreakGlass:
-		http.Error(w, "a break-glass sign-in cannot pair a phone", http.StatusForbidden)
+	code, server, pins, ok := s.newPairCode(w, r, rec, "")
+	if !ok {
 		return
 	}
-	// A phone signs in on every member: it pairs from a sign-in that does.
-	if !s.clusterSession(w, rec) {
-		return
-	}
-	u := identity.UserFor(s.modelState(), *rec.login)
-	if u == nil {
-		http.Error(w, "you have no user object in the model: ask an administrator to make one, then pair the phone", http.StatusConflict)
-		return
-	}
-	pins, err := s.tlsPins()
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusConflict)
-		return
-	}
-	code := newSessionID()
 	exp := time.Now().Add(mobilePairTTL)
-	if err := s.shared.put(pairKey(code), mobilePairDoc{User: rec.user, UserID: u.ID, Login: *rec.login, Expires: exp}); err != nil {
-		writeErr(w, err)
-		return
-	}
-	server := "https://" + r.Host
 	q := url.Values{"server": {server}, "code": {code}}
 	for _, p := range pins {
 		q.Add("pin", p)
@@ -222,6 +200,8 @@ func (s *Server) handleMobilePair(w http.ResponseWriter, r *http.Request) {
 		Name      string `json:"name"`
 		Platform  string `json:"platform"`
 		PublicKey string `json:"public_key"`
+		// Verifier is the PKCE verifier of a code from an in-app sign-in.
+		Verifier string `json:"code_verifier"`
 	}
 	if !readJSONProblem(w, r, &in) {
 		return
@@ -233,7 +213,8 @@ func (s *Server) handleMobilePair(w http.ResponseWriter, r *http.Request) {
 	var doc mobilePairDoc
 	key := pairKey(in.Code)
 	if in.Code == "" || !s.shared.get(key, &doc) || time.Now().After(doc.Expires) ||
-		(doc.Claim != nil && doc.Claim.PublicKey != in.PublicKey) {
+		(doc.Claim != nil && doc.Claim.PublicKey != in.PublicKey) ||
+		(doc.Challenge != "" && !verifierMatches(in.Verifier, doc.Challenge)) {
 		s.loginFailed(from)
 		writeProblem(w, http.StatusNotFound, "no such pairing code: a code is good for one phone, for five minutes")
 		return

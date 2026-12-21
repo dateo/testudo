@@ -68,9 +68,15 @@ receive a push, or keep a key in the Secure Enclave. A native app can.
    - It carries the user's permissions, never more, worked out again when
      the model changes; a disabled user's phone gets no token.
    - A copied token is worth minutes, not a phone.
-   - Signing in to the app itself (OIDC with PKCE, or a password with
-     TOTP) comes with managed devices (milestone 5), where nobody scans a
-     QR code.
+   - Signing in to the app itself, without a QR code: the app opens
+     `GET /api/v1/mobile/signin` in an ephemeral browser session with a
+     PKCE challenge (S256) and the redirect `testudo://signin`. The
+     console's own sign-in page asks (a password with TOTP, OIDC, a
+     directory), then the node makes a pairing code bound to the
+     challenge, ends the browser's console session and redirects to the
+     app. The app claims the code with its device key and the verifier.
+     The browser must trust the console's certificate: on a managed phone
+     the MDM installs the CA.
 4. **Privileged access moves into `/api/v1`.** The resources the caller
    may request, their grants (including *waiting*), requesting and
    revoking come first (`/api/v1/me/access/requestable`, `…/grants`,

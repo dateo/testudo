@@ -1104,14 +1104,16 @@ func OpenAPI() ([]byte, error) {
 			"401": resp("No console session (text/plain).", nil),
 			"409": resp("No user object for the caller, not a person's session, or the console does not serve HTTPS (text/plain: a route of the console, not of the app).", nil)},
 		map[string]any{"security": []any{map[string]any{"consoleSession": []any{}}}}))}
-	paths["/api/v1/mobile/pair"] = map[string]any{"post": app(op("mobile_pair", "A phone claims a pairing code with the public half of its device key (EC P-256, base64 of the SubjectPublicKeyInfo); no session needed, attempts are rate-limited. The code is the first key's: a retry with the same key within the code's five minutes gets the same device (and counts as no failed attempt), another key gets 404; a failed apply leaves the code usable",
+	paths["/api/v1/mobile/pair"] = map[string]any{"post": app(op("mobile_pair", "A phone claims a pairing code with the public half of its device key (EC P-256, base64 of the SubjectPublicKeyInfo); no session needed, attempts are rate-limited. The code is the first key's: a retry with the same key within the code's five minutes gets the same device (and counts as no failed attempt), another key gets 404. A code from signing in in the app needs the verifier of its PKCE challenge; a failed apply leaves the code usable",
 		map[string]any{"201": resp("Paired, or paired before with this key", strs("device_id", "user")), "400": problem("Not a P-256 public key.", nil),
 			"404": problem("No such code, it ran out, or another key claimed it.", nil),
 			"409": problem("This key claimed the code and its device is still being applied; try again.", nil),
 			"422": problem("The device could not be added to the model; the code stays usable.", nil),
 			"429": problem("Too many attempts from this address.", nil), "503": problem("The configuration model is not running.", nil)},
 		map[string]any{"security": []any{}, "requestBody": jsonBody(obj(map[string]any{"code": str, "name": str,
-			"platform": map[string]any{"type": "string", "enum": []any{"ios", "android"}}, "public_key": str}, "code", "platform", "public_key"))}))}
+			"platform": map[string]any{"type": "string", "enum": []any{"ios", "android"}}, "public_key": str,
+			"code_verifier": map[string]any{"type": "string", "description": "The PKCE verifier, for a code from signing in in the app (GET /api/v1/mobile/signin)"}},
+			"code", "platform", "public_key"))}))}
 	paths["/api/v1/mobile/token"] = map[string]any{"post": app(op("mobile_token", `A device token for fifteen minutes: signature is base64 of the ASN.1 ECDSA signature (SHA-256) with the device key over "testudo-mobile-token\n<device_id>\n<time>", time in Unix seconds within two minutes of the server's clock; each signature is taken once`,
 		map[string]any{"200": resp("Token", obj(map[string]any{"token": str, "user": str, "permissions": strArr,
 			"expires_at": map[string]any{"type": "string", "format": "date-time"}}, "token", "expires_at")),

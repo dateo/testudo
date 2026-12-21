@@ -387,6 +387,8 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("GET /api/v1/me/devices", s.protect(s.handleMyDevices))
 	mux.HandleFunc("DELETE /api/v1/me/devices/{id}", s.protect(s.handleMyDeviceDelete))
 	mux.HandleFunc("GET /api/v1/me", s.protect(s.handleMeV1))
+	// The app signing in (no QR code): the console's sign-in, then a code.
+	mux.HandleFunc("GET /api/v1/mobile/signin", s.handleMobileSignIn)
 	mux.HandleFunc("POST /api/v1/mobile/pair", s.signInAtLeader(s.handleMobilePair))
 	mux.HandleFunc("POST /api/v1/mobile/token", s.signInAtLeader(s.handleMobileToken))
 	mux.HandleFunc("GET /api/v1/me/access/requestable", s.protect(s.handleAccessRequestable))
