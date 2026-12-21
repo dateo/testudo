@@ -3,8 +3,11 @@ package web
 import (
 	"context"
 	"errors"
+	"html/template"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -337,5 +340,32 @@ func TestSharedFallsBackToLocal(t *testing.T) {
 	_ = s.put(name, mobilePairDoc{})
 	if n := s.names(""); len(n) != 1 {
 		t.Fatalf("one store twice: %v", n)
+	}
+}
+
+// A sign-in whose session cannot be kept (a full disk) fails: no cookie,
+// a 503 on the sign-in page that says why, and no session the console
+// would take.
+func TestASessionThatCannotBeKeptIsNoSignIn(t *testing.T) {
+	notADir := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(notADir, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	b, err := assetsFS.ReadFile("assets/login.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := member(notADir)
+	s.loginTmpl = template.Must(template.New("login").Parse(string(b)))
+	login := &identity.Login{Source: identity.SourcePAM, Username: "root", Groups: []string{identity.BreakGlassGroup}}
+	w := httptest.NewRecorder()
+	if s.beginSession(w, &sessionRecord{user: "root", login: login, expiresAt: time.Now().Add(time.Hour)}) {
+		t.Fatal("the session began without being kept")
+	}
+	if w.Code != http.StatusServiceUnavailable || len(w.Result().Cookies()) != 0 {
+		t.Fatalf("status %d, cookies %v", w.Code, w.Result().Cookies())
+	}
+	if !strings.Contains(w.Body.String(), "could not keep your sign-in") {
+		t.Fatal("the sign-in page does not say why")
 	}
 }

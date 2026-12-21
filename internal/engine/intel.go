@@ -107,6 +107,13 @@ func (e *Engine) openIntel(dir string) {
 		done, err := e.jobs.Wait(ctx, j.ID)
 		switch {
 		case err != nil:
+			// A job outlives the context that started it. The store must
+			// not write once the engine stops: stop the download and wait
+			// until it has.
+			_, _ = e.jobs.Cancel(j.ID)
+			wctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			_, _ = e.jobs.Wait(wctx, j.ID)
+			cancel()
 			return err
 		case done.State == jobs.Cancelled:
 			return errors.New("intel: the download was stopped")

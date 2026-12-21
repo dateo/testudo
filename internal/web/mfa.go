@@ -58,13 +58,11 @@ func (s *Server) secondFactor(w http.ResponseWriter, r *http.Request, rec *sessi
 		rec.expiresAt = time.Now().Add(sessionTTL)
 	}
 	if !rec.principal.NeedsMFA || proven || rec.login == nil {
-		s.beginSession(w, rec)
-		return true
+		return s.beginSession(w, rec)
 	}
 	if !s.hasFactor(rec.login) {
 		rec.enroll = true
-		s.beginSession(w, rec)
-		return true
+		return s.beginSession(w, rec)
 	}
 	setLoginStepCookie(w, r, s.steps.startPending(rec, next, clientIP(r), time.Now()))
 	_ = s.loginTmpl.Execute(w, s.loginView(loginView{Step: "code", Username: rec.user}))
@@ -89,7 +87,9 @@ func (s *Server) pendingCode(w http.ResponseWriter, r *http.Request, tok, from s
 	}
 	s.steps.end(tok)
 	setLoginStepCookie(w, r, "")
-	s.beginSession(w, rec)
+	if !s.beginSession(w, rec) {
+		return
+	}
 	s.Engine.Audit(rec.user, "login", fmt.Sprintf(`{"source":%q,"role":%q,"mfa":true,"from":%q}`, rec.principal.Source, rec.role, from), nil)
 	if next == "" {
 		next = s.afterLogin(w, r)

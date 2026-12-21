@@ -122,8 +122,13 @@ func (n *clusterNode) login() {
 			continue
 		}
 		if status, _, _ := n.call("POST", "/login", url.Values{"username": {"testudo"}, "password": {pw}}); status == 200 || status == http.StatusSeeOther {
+			// A sign-in the node took itself, while it could not reach a
+			// leader, reaches that node only (ADR 0055): the test wants one
+			// the leader checked, which may read the cluster.
 			if s, _, _ := n.call("GET", "/api/me", nil); s == 200 {
-				return
+				if s, _, _ := n.call("GET", "/api/v1/cluster", nil); s == 200 {
+					return
+				}
 			}
 		}
 	}
@@ -574,7 +579,11 @@ func TestClusterEndToEnd(t *testing.T) {
 	if err := json.Unmarshal(data, &snap); err != nil {
 		t.Fatalf("export: %v %.300s", err, data)
 	}
-	snap["objects"].(map[string]any)["ldap_directory"] = []any{map[string]any{"id": "5f0c8a52-6a2e-4f0e-9a64-3e1f1b0c2d11",
+	objects, ok := snap["objects"].(map[string]any)
+	if !ok {
+		t.Fatalf("export on %s has no objects: %.300s", other.name, data)
+	}
+	objects["ldap_directory"] = []any{map[string]any{"id": "5f0c8a52-6a2e-4f0e-9a64-3e1f1b0c2d11",
 		"name": "old-ad", "scope": "global", "enabled": false, "url": "ldaps://dc.example.test", "bind_dn": "CN=svc,DC=example,DC=test",
 		"bind_password": "inline-secret", "user_base": "DC=example,DC=test"}}
 	write(other, "POST", "/import", snap)

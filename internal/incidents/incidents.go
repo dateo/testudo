@@ -10,6 +10,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -125,6 +127,7 @@ func (e *Engine) snapshot(ctx context.Context, sessionID string, ts time.Time, p
 		// fall back to db row without path
 		path = ""
 	}
+	prune(e.bundleDir, storage.DefaultMaxIncidents, maxBundleBytes)
 	_ = e.store.InsertIncident(ctx, sessionID, storage.IncidentRow{
 		ID: id, TS: ts, Trigger: p.Severity, Summary: p.Message, BundlePath: path,
 	})
@@ -134,6 +137,40 @@ func (e *Engine) snapshot(ctx context.Context, sessionID string, ts time.Time, p
 			IncidentID: id, Trigger: p.Severity, Summary: p.Message,
 		},
 	})
+}
+
+// maxBundleBytes bounds the bundles on disk together: a bundle holds the
+// top flows and the conntrack table, and a busy node writes one a minute
+// while a CRITICAL lasts.
+const maxBundleBytes = 256 << 20
+
+// prune keeps the newest bundles in dir, at most keep of them and at most
+// maxBytes together; the database keeps as many rows (CapIncidents). Names
+// sort by time (newID), so the oldest go first.
+func prune(dir string, keep int, maxBytes int64) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	var names []string
+	for _, en := range entries {
+		if n := en.Name(); !en.IsDir() && strings.HasPrefix(n, "inc-") && strings.HasSuffix(n, ".json") {
+			names = append(names, n)
+		}
+	}
+	sort.Sort(sort.Reverse(sort.StringSlice(names)))
+	var total int64
+	for i, n := range names {
+		if i < keep {
+			if info, err := os.Stat(filepath.Join(dir, n)); err == nil {
+				total += info.Size()
+			}
+			if total <= maxBytes || i == 0 {
+				continue
+			}
+		}
+		_ = os.Remove(filepath.Join(dir, n))
+	}
 }
 
 func newID(ts time.Time) string {
